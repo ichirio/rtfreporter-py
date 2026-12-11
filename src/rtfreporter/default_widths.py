@@ -178,10 +178,10 @@ def default_table_weights(tbl) -> list[float] | None:
     if not n:
         return None
     columns = [[r[j] if j < len(r) else None for r in tbl.rows] for j in range(n)]
-    hdr = None
-    if tbl.col_header_given:
-        labels = [h.labels for h in tbl.col_header if h.kind == "labels" and h.labels is not None]
-        hdr = labels[-1] if labels else None
+    # the last label row; a table that gave no header has the column names
+    # there, which is what R falls back to
+    labels = [h.labels for h in tbl.col_header if h.kind == "labels" and h.labels is not None]
+    hdr = labels[-1] if labels else None
     try:
         return default_col_weights(columns, tbl.row_title, hdr, list(tbl.column_names), width=120)
     except (TypeError, ValueError):

@@ -29,15 +29,16 @@ doc = rtf_tables(rtf_document(), pages)
 ## Tables
 
 `rtf_tables()` accepts a finished `RtfTable`, or anything `rtftable()` can build
-— a DataFrame, a dict of columns, a list of row dicts — and forwards any extra
-keywords to `rtftable()`:
+— a DataFrame, a dict of columns, a list of row dicts — which becomes one page
+with `rtftable()`'s defaults.  A table's format is set where the table is built,
+on `rtftable()` or `as_rtftables()`, not on `rtf_tables()`:
 
 ```python
 doc = rtf_tables(
     rtf_document(),
-    {"Subject": ["001", "002"], "Age": [34, 45]},
-    col_rel_width=[60, 40],
-    border="tfl",
+    rtftable({"Subject": ["001", "002"], "Age": [34, 45]},
+             col_rel_width=[60, 40],
+             border="tfl"),
 )
 ```
 

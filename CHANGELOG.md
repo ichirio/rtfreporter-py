@@ -53,8 +53,7 @@ wrapped stay (as private helpers where other code still needs them).
   (rows with `file`, `label`, `heading`, `level`).
 - `rtftable(spanning_header=)` (and the `rtf_tables()` override of it) ->
   the spanning row as the first row of `col_header=[<spanning row>,
-  <label row>]`.  A `col_header` override in `rtf_tables()` now replaces the
-  whole header.
+  <label row>]`.
 - `as_rtftables(stub_vars=, stub_label=, stub_indent=,
   stub_group_summary=)` -> `stub=stub_spec(vars, label=, indent=,
   group_summary=)` (or `stub=vars`).
@@ -67,6 +66,19 @@ wrapped stay (as private helpers where other code still needs them).
   separator, or one key per column); `carry=` -> `keep=`; `width="fill"` /
   `"keep"` -> `fit=True` / `False`; `page_order=` -> `order=`.  New, as in R:
   `paginate_cols(every=)`, a block every this many columns.
+- `rtf_tables()`'s table-format arguments (R #790): `font=`,
+  `font_size_half_points=`, `row_height_twips=`, `border=`, `col_header=`,
+  `col_header_align=`, `col_spec=`, `row_title=`, `col_rel_width=`,
+  `table_align=`, `table_width_pct=` and the rest it passed to `rtftable()`
+  or applied over a pre-built table's own -> give them where the table is
+  built, on `rtftable()` or `as_rtftables()`.  `rtf_tables()` now takes the
+  tables, their titles and footnotes, and the `auto_section` / `auto_title`
+  headings only; raw data (a dict of columns, a DataFrame) becomes one page
+  with `rtftable()`'s defaults, as in R.  The cross-check cases
+  `rtf_tables_overrides_auto_title` / `rtf_tables_overrides_header` now give
+  the format to `as_rtftables()` and are renamed
+  `rtf_tables_auto_title_after_titles` / `as_rtftables_header_columns`
+  (golden files unchanged but for the name).
 
 ### Following R 0.8.2.9026
 

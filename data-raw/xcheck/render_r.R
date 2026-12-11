@@ -77,7 +77,7 @@ for (case in cases) {
     a$blank_rows_by_change <- NULL
   }
   for (nm in c("sort_by", "drop_cols", "collapse_repeats", "page_by",
-               "col_rel_width", "col_header")) {
+               "col_rel_width", "col_header", "row_title")) {
     if (!is.null(a[[nm]])) a[[nm]] <- unlist(a[[nm]], use.names = FALSE)
   }
   # stub: {"vars": [...], "layout": , "label_span": , ...} -> stub_spec().
@@ -134,12 +134,9 @@ for (case in cases) {
   if (!is.null(case$tokens)) doc_args$tokens <- case$tokens
   doc <- do.call(rtf_document, doc_args)
 
-  # rtf_tables() arguments: overrides of the pre-built pages, auto_title, ...
+  # rtf_tables() arguments: titles, auto_title, ... (a table's format is
+  # as_rtftables()'s)
   rt <- lapply(case$rtf_tables %||% list(), pick)
-  for (nm in c("col_rel_width", "col_header", "row_title")) {
-    if (!is.null(rt[[nm]])) rt[[nm]] <- unlist(rt[[nm]], use.names = FALSE)
-  }
-  if (!is.null(rt$col_spec)) rt$col_spec <- lapply(rt$col_spec, function(s) s)
   doc <- do.call(rtf_tables, c(list(doc, pages), rt))
   if (!is.null(case$titles)) {
     doc <- do.call(rtf_titles, c(list(doc, list(as_block(case$titles))),

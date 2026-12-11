@@ -145,7 +145,6 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
         nc = out.ncols
         check_col_header_width(header, nc, "set_col_header")
         out.col_header = _normalize_col_header(header, nc, out.column_names)
-        out.col_header_given = header is not None
         if align is not None:
             a = [align] * nc if isinstance(align, str) else list(align)
             if len(a) != nc:
