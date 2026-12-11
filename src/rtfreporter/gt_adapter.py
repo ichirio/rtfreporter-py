@@ -660,7 +660,10 @@ def _spanner_rows(gt, default_vars, stub_off, ncols, sty) -> list[HeaderRow]:
             if any(idxs[k + 1] - idxs[k] != 1 for k in range(len(idxs) - 1)):
                 continue  # non-contiguous under the visible columns; skip
             label = _flatten_label(getattr(sp, "spanner_label", "") or "")
-            cell = SpanCell(start=idxs[0], end=idxs[-1], label=label)
+            # gt centres a spanner unless tab_style(cell_text(align=)) says
+            # otherwise, so the cell is centred, not left to take its first
+            # column's header alignment (R #1023).
+            cell = SpanCell(start=idxs[0], end=idxs[-1], label=label, align="center")
             if sty is not None:
                 s = sty["spanner"].get(str(getattr(sp, "spanner_id", "")))
                 if s is not None:

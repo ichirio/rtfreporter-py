@@ -29,6 +29,8 @@ writes the same bytes:
 - `style_header()` column styling also reaches label rows an earlier call
   turned into cells (R #872).
 - Header and footer bands open with the document font (`\f0`).
+- A gt spanner is centred, as gt prints it, unless `tab_style()` aligns it
+  (R #1023).
 - `align_count_pct` keeps a percent's own decimals ("9.96" stays "9.96",
   R #969).
 
