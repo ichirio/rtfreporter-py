@@ -34,12 +34,13 @@ OUT_OF_SCOPE = frozenset({
 })
 
 #: In scope but deliberately not ported: the R package's AI-assistant manuals
-#: describe the R API.
-NOT_PORTED = frozenset({"rtfreporter_ai_manual"})
+#: describe the R API, and the Python package ships no validation documents
+#: (the xcheck harness and the tests are the port's quality checks).
+NOT_PORTED = frozenset({"rtfreporter_ai_manual", "rtfreporter_validation_kit"})
 
 #: In scope, new in R 0.9.0 and not here yet: ported in a later stage-1 PR.
 NOT_YET_PORTED = frozenset({
-    "default_col_widths", "rtf_layout", "rtf_style", "rtfreporter_validation_kit",
+    "default_col_widths", "rtf_layout", "rtf_style",
 })
 
 

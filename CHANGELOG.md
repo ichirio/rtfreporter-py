@@ -43,6 +43,12 @@ writes the same bytes:
   a right indent before the page-number column and `\keep` (R #1056), and
   no level is indented (R #1068).
 
+### Not ported on purpose
+
+`rtfreporter_validation_kit()` (new in R 0.9.0) is not ported: the Python
+package ships no validation documents. The xcheck comparison with R and the
+test suite are its quality checks. It joins `rtfreporter_ai_manual()`.
+
 ### Removed: the API R removed in 0.9.0 (R #788)
 
 R 0.9.0 removed the API it deprecated in 0.5.0 - 0.8.x; the port removes the
