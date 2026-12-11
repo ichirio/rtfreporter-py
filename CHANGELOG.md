@@ -45,9 +45,8 @@ writes the same bytes:
 
 ### Not ported on purpose
 
-`rtfreporter_validation_kit()` (new in R 0.9.0) is not ported: the Python
-package ships no validation documents. The xcheck comparison with R and the
-test suite are its quality checks. It joins `rtfreporter_ai_manual()`.
+`rtfreporter_ai_manual()`: the R package's AI-assistant manuals describe the
+R API.
 
 ### Removed: the API R removed in 0.9.0 (R #788)
 
