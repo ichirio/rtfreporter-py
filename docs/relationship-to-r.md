@@ -72,6 +72,13 @@ described on [Differences from the R package](r-differences.md).
     in R. The "every R export exists in Python" statement above refers to
     the rendering toolkit and does not include this layer.
 
+### Not ported on purpose
+
+| R export | Why it is not in the Python package |
+|---|---|
+| `rtfreporter_ai_manual()` | The R package's AI-assistant manuals describe the R API. |
+| `rtfreporter_validation_kit()` | The Python package ships no validation documents. Its quality checks are the byte-for-byte comparison with R (the xcheck harness) and the test suite. |
+
 ## Where the two packages necessarily differ
 
 The R package's headline feature is reading **table objects from the wider
@@ -99,7 +106,7 @@ from `tab_style()`, row groups, summary rows and footnotes. See
 | Area | Status |
 |---|---|
 | Followed R version | <span class="rtf-badge ok">0.8.2.9026</span> the R development version after the v0.8.2 release (`main` at 2385a6b), which this port matches |
-| Exported functions | <span class="rtf-badge partial">70 / 75</span> of R 0.9.0's exports outside the ARD / plan engine (114 exports, 39 of them ARD / plan): all but `rtfreporter_ai_manual()` (the R package's AI-assistant manuals, which describe the R API) and the four new in 0.9.0 not ported yet -- `default_col_widths()`, `rtf_layout()`, `rtf_style()`, `rtfreporter_validation_kit()`; `tests/test_api_parity.py` checks it |
+| Exported functions | <span class="rtf-badge partial">70 / 75</span> of R 0.9.0's exports outside the ARD / plan engine (114 exports, 39 of them ARD / plan): all but the two [not ported on purpose](#not-ported-on-purpose) and the three new in 0.9.0 not ported yet -- `default_col_widths()`, `rtf_layout()`, `rtf_style()`; `tests/test_api_parity.py` checks it |
 | Renderer, pagination, borders, styling, listings, figures, assembly, run tokens | <span class="rtf-badge ok">ported</span> — checked byte-for-byte against R 0.8.2.9026 |
 | Table-object adapters | <span class="rtf-badge partial">pandas, polars, great_tables</span> — the R-only frameworks have no Python counterpart |
 | ARD / plan layer (`table_plan()`, `plan_*()`, `normalize_ard()`, …) | <span class="rtf-badge partial">not ported</span> — by design; it consumes `cards` / `cardx` data that exist only in R (to be reconsidered when the Python package is used in earnest) |
