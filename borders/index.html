@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1586,7 +1586,6 @@ one-word preset down to a single cell.</p>
 across tables safely. The vocabulary is small:</p>
 <ul>
 <li><a href="../reference/#rtfreporter.borders.rtf_border_line"><code>rtf_border_line(style, width, color)</code></a>
-  (one line, for any edge; <code>rtf_border_side()</code> is its deprecated old name)
   — one <strong>edge</strong> (a line).</li>
 <li><a href="../reference/#rtfreporter.borders.border"><code>rtf_border(top, bottom, left, right)</code></a>
   — the four edges of one <strong>cell/row</strong> (<a href="../reference/#rtfreporter.borders.Border"><code>Border</code></a>).</li>
@@ -1606,7 +1605,8 @@ string:</p>
   borders. This is the default.</li>
 <li><code>"none"</code> (or <code>None</code>) — no borders anywhere.</li>
 </ul>
-<p><code>"tfl"</code> is exactly <a href="../reference/#rtfreporter.borders.border_tfl"><code>rtf_border_tfl()</code></a>.</p>
+<p><code>"tfl"</code> is also the border of <a href="../reference/#rtfreporter.rtf_table_style.rtf_table_style_tfl"><code>rtf_table_style_tfl()</code></a>,
+a reusable style.</p>
 <h2 id="level-2-zones-with-tableborder">Level 2 — zones with <code>TableBorder</code><a class="headerlink" href="#level-2-zones-with-tableborder" title="Permanent link">&para;</a></h2>
 <p>When the preset is not enough, build the zones yourself. A table has five border
 zones:</p>
@@ -1676,11 +1676,9 @@ colour table.</p>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">navy_rule</span> <span class="o">=</span> <span class="n">Border</span><span class="p">(</span><span class="n">bottom</span><span class="o">=</span><span class="n">BorderSide</span><span class="p">(</span><span class="s2">"single"</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="s2">"#003366"</span><span class="p">))</span>
 </code></pre></div>
-<p>Convenience constructors cover the common shapes:
-<a href="../reference/#rtfreporter.borders.border_top"><code>rtf_border_top</code></a>,
-<a href="../reference/#rtfreporter.borders.border_bottom"><code>rtf_border_bottom</code></a>,
-<a href="../reference/#rtfreporter.borders.border_box"><code>rtf_border_box</code></a>,
-<a href="../reference/#rtfreporter.borders.border_none"><code>rtf_border_none</code></a>.</p>
+<p><a href="../reference/#rtfreporter.borders.rtf_border"><code>rtf_border()</code></a> covers the
+common shapes in one call: <code>rtf_border(top=True)</code>, <code>rtf_border(bottom=True)</code>,
+<code>rtf_border(all=True)</code> (a box), and <code>rtf_border()</code> (no edges).</p>
 
 
 
@@ -1770,10 +1768,10 @@ colour table.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.tabs", "navigation.top", "navigation.indexes", "navigation.tracking", "content.code.copy", "content.tooltips", "toc.follow", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.tabs", "navigation.top", "navigation.indexes", "navigation.tracking", "content.code.copy", "content.tooltips", "toc.follow", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

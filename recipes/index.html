@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1780,16 +1780,16 @@ across pages.</p>
 <a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="n">border</span><span class="o">=</span><span class="s2">"tfl"</span><span class="p">,</span>
 <a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="p">)</span>
 <a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="n">pk_pages</span> <span class="o">=</span> <span class="n">set_decimal_split</span><span class="p">(</span><span class="n">pk_pages</span><span class="p">,</span> <span class="n">cols</span><span class="o">=</span><span class="p">[</span><span class="s2">"Day 1"</span><span class="p">,</span> <span class="s2">"Day 7"</span><span class="p">,</span> <span class="s2">"Day 14"</span><span class="p">,</span> <span class="s2">"Day 28"</span><span class="p">])</span>
-<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="n">pk_pages</span> <span class="o">=</span> <span class="n">paginate_cols</span><span class="p">(</span><span class="n">pk_pages</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">carry</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>   <span class="c1"># split by COLUMN, repeat the stub</span>
+<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="n">pk_pages</span> <span class="o">=</span> <span class="n">paginate_cols</span><span class="p">(</span><span class="n">pk_pages</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>    <span class="c1"># split by COLUMN, repeat the stub</span>
 <a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>
 <a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="n">pk_doc</span> <span class="o">=</span> <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">rtf_page</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s2">"landscape"</span><span class="p">))</span>
 <a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pk_pages</span><span class="p">:</span>
 <a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>    <span class="n">pk_doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">pk_doc</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span>
 <a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">pk_doc</span><span class="p">,</span> <span class="s2">"t-14-2-1.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
-<p><code>at=3</code> and <code>carry=0</code> are 0-based column positions (R's <code>at = 4L</code>,
-<code>carry = 1L</code>): the second page starts at the fourth column, and the stub is
-carried onto it.</p>
+<p><code>at=3</code> and <code>keep=0</code> are 0-based column positions (R's <code>at = 4L</code>,
+<code>keep = 1L</code>): the second page starts at the fourth column, and the stub is
+kept on it.</p>
 <h2 id="4-lb-laboratory-shift">4. LB -- laboratory shift<a class="headerlink" href="#4-lb-laboratory-shift" title="Permanent link">&para;</a></h2>
 <p>Grouped by a column that is never printed.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">lb</span> <span class="o">=</span> <span class="p">{</span>
@@ -1909,10 +1909,10 @@ carried onto it.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.tabs", "navigation.top", "navigation.indexes", "navigation.tracking", "content.code.copy", "content.tooltips", "toc.follow", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.tabs", "navigation.top", "navigation.indexes", "navigation.tracking", "content.code.copy", "content.tooltips", "toc.follow", "search.suggest", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
