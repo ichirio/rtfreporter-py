@@ -1444,8 +1444,8 @@
       }
     },
     {
-      "id": "rtf_tables_overrides_auto_title",
-      "why": "rtf_tables() arguments override the pre-built pages (font, size, row height, placement, widths), and auto_title appends each page name as the last title row after the given titles.",
+      "id": "rtf_tables_auto_title_after_titles",
+      "why": "rtf_tables(auto_title = TRUE) appends each page name as the last title row, after the titles given, aligned by title_label_align; the pages carry their own format from as_rtftables() (font, size, row height, placement, widths).",
       "data": {
         "G": [
           "A",
@@ -1460,16 +1460,7 @@
       },
       "as_rtftables": {
         "split": "by_value",
-        "group_col": "G"
-      },
-      "rtf_tables": {
-        "titles": [
-          [
-            "Table 2"
-          ]
-        ],
-        "auto_title": true,
-        "title_label_align": "center",
+        "group_col": "G",
         "font": "Arial",
         "font_size_half_points": 16,
         "row_height_twips": 300,
@@ -1479,11 +1470,20 @@
           1
         ],
         "table_width_pct": 60
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table 2"
+          ]
+        ],
+        "auto_title": true,
+        "title_label_align": "center"
       }
     },
     {
-      "id": "rtf_tables_overrides_header",
-      "why": "rtf_tables() overrides of a pre-built page's header and columns: col_header, col_header_align, col_spec (by name), row_title re-seeding the default alignments, and border re-resolved with the new header.",
+      "id": "as_rtftables_header_columns",
+      "why": "as_rtftables() passes the header and column format to every page: col_header, col_header_align, col_spec (by name), row_title setting the default alignments, and border resolved with the header.",
       "data": {
         "Param": [
           "Age",
@@ -1498,8 +1498,7 @@
           "12"
         ]
       },
-      "as_rtftables": {},
-      "rtf_tables": {
+      "as_rtftables": {
         "col_header": [
           "Parameter",
           "Result",
