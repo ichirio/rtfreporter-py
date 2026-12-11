@@ -19,6 +19,7 @@ becomes one or more ``\\sect`` sections of the output.
 from __future__ import annotations
 
 import csv
+import inspect
 import os
 import re
 from dataclasses import dataclass
@@ -163,14 +164,6 @@ def _retotal_numpages(lines: list[str], total_pages: int | None) -> list[str]:
         return lines
     repl = r"\g<1>" + str(int(total_pages)) + r"\g<2>"
     return [_NUMPAGES_CACHE_RE.sub(repl, ln) for ln in lines]
-
-
-def _insert_pgnrestart(content: list[str]) -> list[str]:
-    """Insert ``\\pgnrestart\\pgndec`` right after the first ``\\sectd``."""
-    sectd_idx = next((i for i, ln in enumerate(content) if ln.strip() == "\\sectd"), None)
-    if sectd_idx is None:
-        return content
-    return content[: sectd_idx + 1] + ["\\pgnrestart\\pgndec"] + content[sectd_idx + 1 :]
 
 
 def _toc_escape(x) -> str:
@@ -321,11 +314,23 @@ def _normalize_toc(toc, input_files: list[str]) -> list[dict] | None:
 # -- Cover / TOC rendering ----------------------------------------------------
 
 
+# The cover and TOC sections' page: landscape letter with 0.75 in left and
+# right margins (R #1112).  Its text width, 13680 twips, is where the TOC's
+# page numbers end (R #967).
+_TOC_PAGE_W = 15840
+_TOC_PAGE_H = 12240
+_TOC_MARGIN_LR = 1080
+_TOC_TEXT_W = _TOC_PAGE_W - 2 * _TOC_MARGIN_LR
+_TOC_PAGE_LINES = [
+    f"\\pgwsxn{_TOC_PAGE_W}\\pghsxn{_TOC_PAGE_H}",
+    f"\\marglsxn{_TOC_MARGIN_LR}\\margrsxn{_TOC_MARGIN_LR}\\margtsxn1296\\margbsxn1296",
+]
+
+
 def _build_cover_section(cover: dict) -> list[str]:
     blocks = [
         "\\sectd\\sbkpage\\lndscpsxn",
-        "\\pgwsxn15840\\pghsxn12240",
-        "\\marglsxn864\\margrsxn864\\margtsxn1296\\margbsxn1296",
+        *_TOC_PAGE_LINES,
         "{\\pard\\fs18\\par}{\\pard\\fs18\\par}{\\pard\\fs18\\par}",
     ]
     if cover.get("title"):
@@ -346,20 +351,34 @@ def _build_cover_section(cover: dict) -> list[str]:
     return blocks
 
 
-def _toc_indent_for_level(level: int) -> int:
-    return 600 * (max(1, int(level)) - 1)
+def _toc_indent_for_level(level: int, indent: int = 0) -> int:
+    """A level's left indent: ``indent`` twips per level below 1; 0 by
+    default, every level flush left (R #1068)."""
+    return int(indent) * (max(1, int(level)) - 1)
+
+
+def _toc_entry_ri(hp: int, digits: int = 4) -> int:
+    """An entry's right indent in twips: room for the page number (at least
+    4 digits) and 2 characters more, Courier New 0.6 em at ``hp`` half-points
+    (R #1056)."""
+    char = 0.6 * hp * 10
+    return int(round((max(4, digits) + 2) * char))
 
 
 def _build_toc_section(toc_entries, bookmarks, toc_title, toc_leader="dot",
-                       page_numbering="none", entry_pages=None) -> list[str]:
+                       entry_pages=None) -> list[str]:
+    """The TOC section.  It writes no page-number command: its pages carry on
+    the document's one Arabic sequence (R #1049)."""
     leader_cmd = "\\tldot" if toc_leader == "dot" else ""
-    tab_pos = 14400
-    pg_cmd = {"roman": "\\pgnrestart\\pgnlcrm", "decimal": "\\pgnrestart\\pgndec",
-              "none": ""}[page_numbering]
+    # The page numbers sit on a right tab at the right margin (R #967).
+    tab_pos = _TOC_TEXT_W
+    # A long label wraps before the page-number column; \keep: an entry is
+    # never split across two pages (R #1056).
+    digits = len(str(max(entry_pages))) if entry_pages else 1
+    ri_cmd = f"\\ri{_toc_entry_ri(20, digits)}\\keep"
     lines = [
-        f"\\sectd\\sbkpage\\lndscpsxn{pg_cmd}",
-        "\\pgwsxn15840\\pghsxn12240",
-        "\\marglsxn864\\margrsxn864\\margtsxn1296\\margbsxn1296",
+        "\\sectd\\sbkpage\\lndscpsxn",
+        *_TOC_PAGE_LINES,
         f"{{\\pard\\qc\\b\\fs28 {_toc_escape(toc_title)}\\par}}",
         "{\\pard\\fs18\\par}",
     ]
@@ -375,7 +394,7 @@ def _build_toc_section(toc_entries, bookmarks, toc_title, toc_leader="dot",
         if entry_pages is not None and e["file_idx"] < len(entry_pages):
             pg = int(entry_pages[e["file_idx"]])
         lines.append(
-            f"{{\\pard{indent_cmd}\\fs20\\tqr{leader_cmd}\\tx{tab_pos} "
+            f"{{\\pard{indent_cmd}{ri_cmd}\\fs20\\tqr{leader_cmd}\\tx{tab_pos} "
             f'{{\\field{{\\*\\fldinst HYPERLINK \\\\l "{bm}"}}'
             f"{{\\fldrslt {txt}}}}}"
             f"\\tab"
@@ -413,9 +432,14 @@ def _fill_book_page_slots(lines, book_page, total_pages):
 def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
                  cover: dict | None = None, toc=None,
                  toc_title: str = "Table of Contents", toc_leader: str = "dot",
-                 toc_page_numbering: str = "none",
                  bookmark_prefix: str = "tfl_", book_page: str | None = None) -> str:
     """Assemble several rendered RTF files into one deliverable.
+
+    Every page is numbered in one Arabic sequence from the assembled file's
+    first page, and the total is the count of all its pages (R #1049): a
+    cover is page 1, the table of contents comes next, then the inputs, with
+    no restart.  The inputs' ``{AUTO_PAGE}`` / ``{AUTO_TOTAL_PAGES}``,
+    ``book_page`` and the table of contents' page numbers follow it.
 
     Args:
         input_files: Paths to at least two RTF files (from
@@ -432,13 +456,13 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
             dicts or a pandas / polars DataFrame, with ``file`` (the path),
             ``label`` (the entry text) and optionally ``heading`` (a heading
             printed above the row's entry whenever it changes; ``None`` =
-            none), ``level`` (the entry's indent, default 2) and ``order``.
+            none), ``level`` (the entry's level, default 2; every level is printed
+            flush left, R #1068) and ``order``.
             :func:`assemble_folder` makes one from a folder, ready to edit.
             The path of such a table (a ``.csv``, e.g. the one
             ``assemble_folder(spec_file=)`` wrote) works too.
         toc_title: Centred title on the TOC page.
         toc_leader: ``"dot"`` (dotted leader) or ``"none"``.
-        toc_page_numbering: ``"none"`` (default) / ``"roman"`` / ``"decimal"``.
         bookmark_prefix: Prefix for auto-generated bookmark names.
         book_page: Text for the compiled document's page number, put into every
             ``{BOOK_PAGE}`` slot the inputs reserved (R #413); ``None`` leaves
@@ -464,8 +488,6 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
         raise TypeError("assemble_rtf() needs `output_file`.")
     if toc_leader not in ("dot", "none"):
         raise ValueError('`toc_leader` must be "dot" or "none".')
-    if toc_page_numbering not in ("none", "roman", "decimal"):
-        raise ValueError('`toc_page_numbering` must be "none", "roman", or "decimal".')
     input_files = list(input_files) if input_files is not None else []
     if len(input_files) < 2:
         raise ValueError("`input_files` must have at least 2 elements.")
@@ -503,11 +525,10 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
                     r"\.rtf$", "", os.path.basename(input_files[i]), flags=re.IGNORECASE
                 )
 
+        # One page sequence from the first page, a cover and the TOC's own
+        # page included (R #815, #1049).
         npages = [_count_rtf_pages(_read_lines(f)) for f in input_files]
-        if toc_page_numbering == "roman":
-            front = 0
-        else:
-            front = (1 if use_cover else 0) + 1
+        front = (1 if use_cover else 0) + 1
         entry_pages = []
         cum = 0
         for k in range(len(input_files)):
@@ -532,10 +553,10 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
                 front_matter.append("\\sect")
             front_matter += _build_toc_section(
                 toc_entries, bookmarks, toc_title, toc_leader=toc_leader,
-                page_numbering=toc_page_numbering, entry_pages=entry_pages,
+                entry_pages=entry_pages,
             )
-        if use_toc and toc_page_numbering == "roman":
-            tail_lines = _insert_pgnrestart(tail_lines)
+        # No page-number command anywhere: the body runs on from the front
+        # matter (R #1049).
         if use_toc:
             tail_lines = _insert_bookmark(tail_lines, bookmarks[0],
                                           outline_label=file_outline_labels[0])
@@ -741,8 +762,7 @@ def _read_spec(path: str) -> list[dict]:
 
 
 def _assemble_from_spec(spec, output_file, toc_title: str = "Table of Contents",
-                        toc_leader: str = "dot", toc_page_numbering: str = "decimal",
-                        overwrite: bool = False, **kwargs) -> str:
+                        toc_leader: str = "dot", overwrite: bool = False, **kwargs) -> str:
     if isinstance(spec, str):
         spec = _read_spec(spec)
     if not isinstance(spec, list) or not all(
@@ -757,15 +777,25 @@ def _assemble_from_spec(spec, output_file, toc_title: str = "Table of Contents",
     toc = _spec_to_toc(spec)
     return assemble_rtf(
         [r["file"] for r in spec], output_file, overwrite=overwrite, toc=toc,
-        toc_title=toc_title, toc_leader=toc_leader,
-        toc_page_numbering=toc_page_numbering, **kwargs,
+        toc_title=toc_title, toc_leader=toc_leader, **kwargs,
     )
+
+
+def _check_folder_kwargs(kwargs: dict) -> None:
+    """Refuse a keyword :func:`assemble_rtf` does not take up front, as the
+    call itself would (R ``.check_folder_dots()``, #1049).  ``input_files``
+    and ``toc`` are :func:`assemble_folder`'s to give, so they are refused
+    too."""
+    ok = set(inspect.signature(assemble_rtf).parameters) - {"input_files", "toc"}
+    bad = [k for k in kwargs if k not in ok]
+    if bad:
+        raise TypeError("assemble_folder() got unexpected keyword argument(s): "
+                        + ", ".join(repr(k) for k in bad))
 
 
 def assemble_folder(dir, output_file=None, spec_file=None, recursive: bool = False,
                     toc_title: str = "Table of Contents", toc_leader: str = "dot",
-                    toc_page_numbering: str = "decimal", overwrite: bool = False,
-                    **kwargs):
+                    overwrite: bool = False, **kwargs):
     """A folder's table of contents, and the assembled deliverable when asked.
 
     Scans ``dir`` for ``.rtf`` files (natural-sorted, so ``t2`` comes before
@@ -780,7 +810,8 @@ def assemble_folder(dir, output_file=None, spec_file=None, recursive: bool = Fal
     (the table number read from the title, or ``None``), ``heading`` (a
     heading printed above the entry whenever it changes; ``None`` = none),
     ``label`` (the entry text, ``"Table N  <title>"``), ``level`` (the
-    entry's indent, default 2) and ``pages`` (informational).
+    entry's level, default 2; every level is printed flush left) and
+    ``pages`` (informational).
 
     Args:
         dir: The folder to scan.
@@ -788,19 +819,26 @@ def assemble_folder(dir, output_file=None, spec_file=None, recursive: bool = Fal
             (default): return the table of contents only.
         spec_file: Also write the table of contents to this ``.csv``.
         recursive: Scan sub-folders too.
-        toc_title, toc_leader, toc_page_numbering, overwrite, **kwargs: Passed
-            to :func:`assemble_rtf`.
+        toc_title, toc_leader, overwrite, **kwargs: Passed to
+            :func:`assemble_rtf` (``cover``, ``book_page`` ... go in
+            ``**kwargs``).  A keyword :func:`assemble_rtf` does not take is a
+            ``TypeError``, with or without an ``output_file``, before any
+            file is read or written (R #1049).  The pages are numbered as
+            :func:`assemble_rtf` numbers them: one sequence from the first
+            page, a cover and the table of contents included, and the total
+            is all pages.
 
     Returns:
         Without ``output_file``, the table of contents.  With one, a dict with
         ``output`` (the assembled file) and ``spec`` (the table of contents
         used).
     """
+    _check_folder_kwargs(kwargs)
     spec = _assemble_spec(dir=dir, recursive=recursive)
     if spec_file is not None:
         _write_spec(spec, spec_file)
     if output_file is None:
         return spec
     _assemble_from_spec(spec, output_file, toc_title=toc_title, toc_leader=toc_leader,
-                        toc_page_numbering=toc_page_numbering, overwrite=overwrite, **kwargs)
+                        overwrite=overwrite, **kwargs)
     return {"output": output_file, "spec": spec}

@@ -16,7 +16,6 @@ assemble_rtf(
     ["t14_1_1.rtf", "t14_2_1.rtf", "l16_1.rtf"],
     "deliverable.rtf",
     toc="auto",                    # one TOC entry per file, title auto-extracted
-    toc_page_numbering="roman",    # TOC pages i, ii; body restarts at 1
     overwrite=True,
 )
 ```
@@ -38,7 +37,7 @@ next to it is filled in by the viewer.
 A multi-level (chapter / table) table of contents is a **table**: one row per
 file, in order -- a list of dicts or a pandas / polars DataFrame -- with
 `file` and `label`, and optionally `heading` (printed above the row's entry
-whenever it changes; `None` = none), `level` (the entry's indent, default 2)
+whenever it changes; `None` = none), `level` (the entry's level, default 2; every level is printed flush left)
 and `order`.  `input_files` can then be left out: the table's `file` column
 is used.
 
@@ -61,6 +60,24 @@ assemble_rtf(
     overwrite=True,
 )
 ```
+
+## Page numbering
+
+Every page of the assembled file is numbered in one Arabic sequence from its
+first page, and the total is the count of all its pages (R #1049).  The
+cover, when there is one, is page 1; the table of contents' pages come next,
+then the input files' pages, with no restart anywhere.  With a cover, a
+one-page table of contents and 7 pages of tables, the pages read 1 of 9 (the
+cover), 2 of 9 (the table of contents), 3 of 9 (the first table) ... 9 of 9;
+without the cover, 1 of 8 (the table of contents), 2 of 8 (the first table)
+... 8 of 8.
+
+The inputs' `{AUTO_PAGE}` / `{AUTO_TOTAL_PAGES}`, the `book_page` text and
+the page numbers the table of contents shows all follow this sequence.  The
+file is written with the total already in place (every `NUMPAGES` field's
+cached value is the count of all pages) and with each table of contents
+entry's cached page number, so a viewer that does not refresh fields shows
+them too.
 
 ## Folder → table of contents → deliverable
 

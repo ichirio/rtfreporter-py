@@ -118,17 +118,19 @@ def test_assemble_rtf_structured_toc(two_files, tmp_path):
     assert "{\\fldrslt Demographics}" in txt
 
 
-def test_assemble_rtf_cover_and_roman(two_files, tmp_path):
+def test_assemble_rtf_cover_one_page_sequence(two_files, tmp_path):
+    # R #1049: one sequence from the cover (page 1), the TOC page 2, the
+    # first table page 3; no restart anywhere
     f1, f2 = two_files
     out = str(tmp_path / "out.rtf")
     rr.assemble_rtf(
         [f1, f2], out, cover={"title": "Study XYZ", "subtitle": "Final"},
-        toc="auto", toc_page_numbering="roman", overwrite=True,
+        toc="auto", overwrite=True,
     )
     txt = open(out).read()
     assert "Study XYZ" in txt
-    assert "\\pgnlcrm" in txt  # roman TOC numbering
-    assert "\\pgnrestart\\pgndec" in txt  # body restarts decimal
+    assert "\\pgnrestart" not in txt and "\\pgnlcrm" not in txt
+    assert "PAGEREF tfl_t14_1_1 \\\\h}{\\fldrslt 3}" in txt
 
 
 def test_assemble_rtf_requires_two(tmp_path):

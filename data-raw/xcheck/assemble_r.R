@@ -42,5 +42,5 @@ assemble_rtf(inputs, file.path(out_dir, "book_page_none.rtf"), overwrite = TRUE)
 toc <- data.frame(file = inputs, heading = c("EFFICACY", NA),
                   label = c("Table T1  First", "Table T2  Second"), level = c(2L, 1L))
 assemble_rtf(toc = toc, output_file = file.path(out_dir, "toc_table.rtf"),
-             overwrite = TRUE, toc_page_numbering = "decimal")
+             overwrite = TRUE)
 cat("wrote", out_dir, "\n")
