@@ -77,7 +77,7 @@ described on [Differences from the R package](r-differences.md).
 | R export | Why it is not in the Python package |
 |---|---|
 | `rtfreporter_ai_manual()` | The R package's AI-assistant manuals describe the R API. |
-| `rtfreporter_validation_kit()` | The Python package ships no validation documents. Its quality checks are the byte-for-byte comparison with R (the xcheck harness) and the test suite. |
+| `rtfreporter_validation_kit()` | Not in this release; validation documents for the Python package may come later. |
 
 ## Where the two packages necessarily differ
 
