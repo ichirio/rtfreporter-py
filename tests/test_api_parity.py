@@ -16,7 +16,8 @@ SNAPSHOT = Path(__file__).resolve().parents[1] / "data-raw" / "r_api" / "r_expor
 
 #: The R package's ARD / table-plan layer: it consumes cards / cardx analysis
 #: results data, which exist only in R, so it is not ported (see
-#: docs/relationship-to-r.md).  ``plan_header_tokens()`` is new since R v0.8.2.
+#: docs/relationship-to-r.md).  ``plan_header_tokens()`` is new since R v0.8.2,
+#: ``plan_append()`` ... ``plan_total()`` since R 0.8.2.9026.
 OUT_OF_SCOPE = frozenset({
     # ARD
     "normalize_ard", "widen_ard", "pull_ard", "list_ard_keys", "cell_rows",
@@ -28,11 +29,18 @@ OUT_OF_SCOPE = frozenset({
     "plan_paginate_rows", "plan_paginate_cols", "plan_row_group", "plan_hide",
     "plan_sort", "plan_blanks", "plan_style", "plan_col_header", "plan_columns",
     "plan_listing", "plan_titles", "plan_footnotes", "plan_after",
+    "plan_append", "plan_compare", "plan_empty", "plan_filter", "plan_n_candidates",
+    "plan_nest", "plan_stat_groups", "plan_total",
 })
 
 #: In scope but deliberately not ported: the R package's AI-assistant manuals
 #: describe the R API.
 NOT_PORTED = frozenset({"rtfreporter_ai_manual"})
+
+#: In scope, new in R 0.9.0 and not here yet: ported in a later stage-1 PR.
+NOT_YET_PORTED = frozenset({
+    "default_col_widths", "rtf_layout", "rtf_style", "rtfreporter_validation_kit",
+})
 
 
 def _r_exports() -> list[str]:
@@ -42,7 +50,8 @@ def _r_exports() -> list[str]:
 
 def test_every_r_export_outside_ard_plan_is_in_python():
     missing = [n for n in _r_exports()
-               if n not in rr.__all__ and n not in OUT_OF_SCOPE and n not in NOT_PORTED]
+               if n not in rr.__all__ and n not in OUT_OF_SCOPE and n not in NOT_PORTED
+               and n not in NOT_YET_PORTED]
     assert not missing, f"R exports missing from rtfreporter.__all__: {missing}"
 
 
@@ -59,10 +68,10 @@ def test_parity_numbers():
     names = _r_exports()
     in_scope = [n for n in names if n not in OUT_OF_SCOPE]
     ported = [n for n in in_scope if n in rr.__all__]
-    assert len(names) == 125 and len(in_scope) == 94 and len(ported) == 93
-    assert sorted(set(in_scope) - set(ported)) == sorted(NOT_PORTED)
+    assert len(names) == 114 and len(in_scope) == 75 and len(ported) == 70
+    assert sorted(set(in_scope) - set(ported)) == sorted(NOT_PORTED | NOT_YET_PORTED)
 
 
 def test_the_exports_new_since_r_0_8_2_are_here():
-    for n in ("rtf_border_line", "rtf_text_tokens"):
+    for n in ("rtf_border_line", "rtf_text_tokens", "fmt_count_pct"):
         assert n in rr.__all__ and callable(getattr(rr, n))

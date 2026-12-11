@@ -72,7 +72,7 @@ AE_MAX_ROWS = 16
 def fmt_ae(n: int, denom: int) -> str:
     """Format ``n`` and its percentage as an aligned ``n (xx.x%)`` cell.
 
-    Unlike :func:`~rtfreporter.format_count_pct`, a **zero is expanded** to
+    Unlike :func:`~rtfreporter.fmt_count_pct`, a **zero is expanded** to
     ``0 (0.0%)`` rather than collapsed to a bare padded ``0``.  The R article
     does the same: the built-in aligner only pads paren-bearing cells, so
     expanding the zeros is what keeps a column of counts flush.  Every branch

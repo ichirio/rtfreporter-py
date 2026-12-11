@@ -33,7 +33,15 @@ def _max_line_nchar(value) -> int:
     return max((len(line) for line in lines), default=0)
 
 
-def text_width_in(text, font: str = "courier_new", size_half_points: int = 18) -> list[float]:
+def _font_key(font: str | None) -> str:
+    """The width-table key of ``font``; ``None`` is the package font option."""
+    from .config import _opt
+
+    f = font or _opt("font") or "courier_new"
+    return f.strip().lower()
+
+
+def text_width_in(text, font: str | None = None, font_size_half_points: int = 18) -> list[float]:
     """Estimate the display width, in inches, of one or more strings.
 
     Reliable for Courier New (monospace); an average-width approximation for
@@ -41,25 +49,26 @@ def text_width_in(text, font: str = "courier_new", size_half_points: int = 18) -
 
     Args:
         text: A string or an iterable of strings (``None`` is treated as ``""``).
-        font: ``"courier_new"`` (default), ``"courier"``, or ``"arial"``.
+        font: ``"courier_new"``, ``"courier"``, or ``"arial"``.  ``None``
+            (default) is the package font option (``rtfreporter_options()``).
             Unrecognised values fall back to Courier New.
-        size_half_points: Font size in half-points (18 = 9pt).
+        font_size_half_points: Font size in half-points (18 = 9pt).
 
     Returns:
         A list of estimated widths in inches (one per input string).  A single
         string in yields a single-element list.
     """
     items = [text] if isinstance(text, str) or text is None else list(text)
-    size_pt = float(size_half_points) / 2
-    char_w = _char_width_in(font.lower(), size_pt)
+    size_pt = float(font_size_half_points) / 2
+    char_w = _char_width_in(_font_key(font), size_pt)
     return [len("" if t is None else str(t)) * char_w for t in items]
 
 
 def auto_col_widths(
-    df,
+    data,
     col_header=None,
-    font: str = "courier_new",
-    size_half_points: int = 18,
+    font: str | None = None,
+    font_size_half_points: int = 18,
     table_width_twips: int | None = None,
     min_col_width_twips: int = 720,
     col_padding_twips: int = 288,
@@ -71,13 +80,14 @@ def auto_col_widths(
     suitable for :func:`~rtfreporter.rtftable`'s ``column_widths_twips``.
 
     Args:
-        df: A ``(column_names, rows)`` pair, dict of columns, list of row dicts,
+        data: A ``(column_names, rows)`` pair, dict of columns, list of row dicts,
             or a pandas/polars DataFrame.
         col_header: Header labels (``None`` uses the column names).  A list of
             strings, a pipe-delimited string, or a list of header rows (only the
             first row is used for width estimation).
-        font: Font passed to :func:`text_width_in`.
-        size_half_points: Font size in half-points.
+        font: Font passed to :func:`text_width_in`.  ``None`` (default) is the
+            package font option.
+        font_size_half_points: Font size in half-points (default 18 = 9pt).
         table_width_twips: If given, scale the widths so their sum equals this.
         min_col_width_twips: Minimum width per column (default 720 = 0.5in).
         col_padding_twips: Extra twips added per column (default 288 = 0.2in).
@@ -90,10 +100,10 @@ def auto_col_widths(
     """
     from .table import _coerce_data
 
-    names, rows = _coerce_data(df)
+    names, rows = _coerce_data(data)
     ncols = len(names)
-    size_pt = float(size_half_points) / 2
-    char_w = _char_width_in(font.lower(), size_pt)
+    size_pt = float(font_size_half_points) / 2
+    char_w = _char_width_in(_font_key(font), size_pt)
 
     # Resolve header labels (use the first row when multi-row).
     if col_header is None:

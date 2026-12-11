@@ -43,10 +43,10 @@ as_df <- function(cols) {
 
 # A border written as JSON: {"all": true, "inside_h": "double", "top": false}
 # -> rtf_border(...).  A side is TRUE / FALSE / a style name, or an object
-# {"style": , "width": , "color": } -> rtf_border_side().
+# {"style": , "width": , "color": } -> rtf_border_line().
 as_border <- function(b) {
   sides <- lapply(b, function(v) {
-    if (is.list(v)) do.call(rtf_border_side, v) else v
+    if (is.list(v)) do.call(rtf_border_line, v) else v
   })
   do.call(rtf_border, sides)
 }
@@ -76,7 +76,7 @@ for (case in cases) {
     a$blank_rows <- blank_rows_by_change(unlist(a$blank_rows_by_change))
     a$blank_rows_by_change <- NULL
   }
-  for (nm in c("stub_vars", "sort_by", "drop_cols", "collapse_repeats", "page_by",
+  for (nm in c("sort_by", "drop_cols", "collapse_repeats", "page_by",
                "col_rel_width", "col_header")) {
     if (!is.null(a[[nm]])) a[[nm]] <- unlist(a[[nm]], use.names = FALSE)
   }

@@ -4,20 +4,17 @@ Ported from ``R/format_count_pct.R`` and ``R/cell_format.R``.  Clinical TFL
 cells of the form ``"n (xx.x)"`` need consistent display widths so columns line
 up in a monospaced renderer.  The public functions are:
 
-* :func:`format_count_pct` -- build padded ``"n (xx.x)"`` strings from numeric
+* :func:`fmt_count_pct` -- build padded ``"n (xx.x)"`` strings from numeric
   ``count`` / ``pct`` vectors (fixed 10-/11-character width branches).
-* :func:`realign_count_pct` -- re-pad already-formatted ``"n (xx.x)"`` strings
-  to the same fixed width; non-matching strings pass through unchanged.
 * :func:`fmt_right_align` -- right-justify a column to its widest cell.
 * :func:`fmt_count_paren` -- align ``count (parenthetical)`` cells to the
-  column's actual digit widths; bare counts are left untouched.
-* :func:`fmt_count_paren_bare` -- as above, but also pad bare integer counts
-  into the same count field.
+  column's actual digit widths; bare counts are left untouched unless
+  ``bare=True``, which pads them into the same count field.
 * :func:`fmt_value_paren` -- align ``value (parenthetical)`` cells whose value
   is any text (a mean, a median), the parenthetical block right-justified.
 
 Every formatter takes ``na``, the text a missing value prints as (``""``, the
-default, leaves the cell empty), and :func:`format_count_pct` rounds the
+default, leaves the cell empty), and :func:`fmt_count_pct` rounds the
 percent with the package rule (see :func:`~rtfreporter.round_num`).  Padding
 uses a non-breaking space (U+00A0) by default so RTF / Word do not collapse
 the alignment; pass ``nbsp=" "`` for plain-text output.
@@ -67,7 +64,7 @@ def _seq(x):
     return [x]
 
 
-def format_count_pct(
+def fmt_count_pct(
     count,
     pct,
     pct_unit: str = "fraction",
@@ -172,11 +169,13 @@ def _r_num(v) -> str:
 _REALIGN_RE = re.compile(r"^\s*(\d+)\s*\((\d+(?:\.\d+)?)(%?)\)\s*$")
 
 
-def realign_count_pct(x, nbsp: str = NBSP, na: str = "") -> list[str]:
-    """Re-pad existing ``"n (xx.x)"`` strings to a uniform display width.
+def _realign_count_pct(x, nbsp: str = NBSP, na: str = "") -> list[str]:
+    """Re-pad existing ``"n (xx.x)"`` strings to a uniform display width
+    (what ``align_count_pct=True`` and the built-in cell format ``"count_pct"``
+    apply).
 
     Cells matching ``^\\d+ \\(\\d+(\\.\\d+)?%?\\)$`` are reformatted through
-    :func:`format_count_pct`; all others are returned unchanged.  An optional
+    :func:`fmt_count_pct`; all others are returned unchanged.  An optional
     trailing ``%`` inside the parentheses is preserved.  A missing cell (or one
     holding the ``na`` token) is aligned like a missing count, following the
     column's ``%`` -- unless no count/percent cell exists to line it up with.
@@ -195,13 +194,13 @@ def realign_count_pct(x, nbsp: str = NBSP, na: str = "") -> list[str]:
     for i, s in enumerate(out):
         m = matches[i]
         if m:
-            out[i] = format_count_pct(
+            out[i] = fmt_count_pct(
                 int(m.group(1)), float(m.group(2)), pct_unit="percent",
                 nbsp=nbsp, pct_sign=bool(m.group(3)),
             )[0]
         elif na and (_is_na(items[i]) or s.strip() == na):
             out[i] = (
-                format_count_pct(None, None, pct_unit="percent", nbsp=nbsp,
+                fmt_count_pct(None, None, pct_unit="percent", nbsp=nbsp,
                                  pct_sign=col_pct_sign, na=na)[0]
                 if pad_na else na  # shown, but with nothing to line it up with
             )
@@ -235,7 +234,7 @@ _COUNT_CORE_RE = re.compile(r"^\s*(\d+)\s*(\((.*)\))?\s*$")
 
 
 def _fmt_count_core(x, nbsp: str, bare: bool, na: str = "") -> list[str]:
-    """Shared core for :func:`fmt_count_paren` / :func:`fmt_count_paren_bare`.
+    """Shared core for :func:`fmt_count_paren` (``bare=False`` / ``True``).
 
     ``na`` is the text a missing value prints as.  A missing cell is aligned
     like a BARE count whatever ``bare`` says -- asking for the token is asking
@@ -287,23 +286,27 @@ def _fmt_count_core(x, nbsp: str, bare: bool, na: str = "") -> list[str]:
     return out
 
 
-def fmt_count_paren(x, nbsp: str = NBSP, na: str = "") -> list[str]:
+def fmt_count_paren(x, nbsp: str = NBSP, na: str = "", bare: bool = False) -> list[str]:
     """Align ``count (parenthetical)`` cells to the column's digit widths.
 
     Only cells that have parentheses are touched; a lone count such as ``"0"``,
     a continuous statistic like ``"75.2 (8.6)"`` (count is not a bare integer),
     free text, and empty cells are returned unchanged.
+
+    Args:
+        x: The column (a list of cells).
+        nbsp: Padding character (default U+00A0).
+        na: The text a missing value prints as.
+        bare: ``False`` (default) leaves a cell with no parentheses as it is;
+            ``True`` also pads a **bare integer count** (a lone ``"0"``, a raw
+            event total) into the count field, so it lines up under the
+            parenthetical cells.
     """
-    return _fmt_count_core(x, nbsp=nbsp, bare=False, na=na)
+    return _fmt_count_core(x, nbsp=nbsp, bare=bare is True, na=na)
 
 
-def fmt_count_paren_bare(x, nbsp: str = NBSP, na: str = "") -> list[str]:
-    """Like :func:`fmt_count_paren`, but also pad bare integer counts.
-
-    A lone integer with no parentheses (e.g. ``"0"`` for a zero count, or a raw
-    total) is padded into the same count field so it lines up under the
-    parenthetical cells.
-    """
+def _fmt_count_paren_bare(x, nbsp: str = NBSP, na: str = "") -> list[str]:
+    """The built-in cell format ``"count_paren_bare"``: ``fmt_count_paren(bare=True)``."""
     return _fmt_count_core(x, nbsp=nbsp, bare=True, na=na)
 
 
@@ -319,7 +322,7 @@ def fmt_value_paren(x, nbsp: str = NBSP, na: str = "") -> list[str]:
     padding falls BEFORE the ``(`` and every ``)`` lands in the same column.  A
     zero count is one fact, not two: ``"0 (0.0)"`` prints as ``"0"``; and 100%
     prints without decimals, ``"(100.0)"`` -> ``"(100)"`` -- both as
-    :func:`format_count_pct` renders them.  A label with a parenthesis of its
+    :func:`fmt_count_pct` renders them.  A label with a parenthesis of its
     own (``"Mean (SD) by visit"``) matches nothing and is left alone.
     """
     na = check_na_text(na)
@@ -383,10 +386,9 @@ def fmt_value_paren(x, nbsp: str = NBSP, na: str = "") -> list[str]:
 CELL_FORMATS = {
     "right_align": "fmt_right_align",
     "count_paren": "fmt_count_paren",
-    "count_paren_bare": "fmt_count_paren_bare",
+    "count_paren_bare": "_fmt_count_paren_bare",
     "value_paren": "fmt_value_paren",
-    "count_pct": "realign_count_pct",
-    "realign_count_pct": "realign_count_pct",
+    "count_pct": "_realign_count_pct",
 }
 
 
@@ -395,7 +397,7 @@ def builtin_cell_format(name: str, arg: str = "cell_format"):
     key = re.sub(r"^fmt_", "", name.strip())
     fn = CELL_FORMATS.get(key)
     if fn is None:
-        names = ", ".join(f'"{k}"' for k in CELL_FORMATS if k != "realign_count_pct")
+        names = ", ".join(f'"{k}"' for k in CELL_FORMATS)
         raise ValueError(
             f'`{arg}`: "{name}" is not a built-in cell format.  The built-ins are '
             f'{names} (the "fmt_" prefix is optional), or pass a function of your own.'
@@ -498,7 +500,7 @@ def realign_count_pct_df(rows, column_names, nbsp: str = NBSP, na: str = "") -> 
     if len(column_names) < 2:
         return
     fl = [None] + [
-        (lambda col, na="", _nbsp=nbsp: realign_count_pct(col, nbsp=_nbsp, na=na))
+        (lambda col, na="", _nbsp=nbsp: _realign_count_pct(col, nbsp=_nbsp, na=na))
         for _ in range(len(column_names) - 1)
     ]
     apply_cell_format(rows, column_names, fl, na=na)

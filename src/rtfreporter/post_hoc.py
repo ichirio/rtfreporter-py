@@ -19,10 +19,7 @@ from .table import (
     HeaderRow,
     RtfTable,
     SpanCell,
-    _ColCellSpec,
     _normalize_col_header,
-    _resolve_col,
-    rtf_col_header,
 )
 
 _ALIGN = ("left", "center", "right")
@@ -64,80 +61,6 @@ def rtf_columns(x) -> list[str]:
         _require_table(x[0], "rtf_columns")
         return list(x[0].column_names)
     _require_table(x, "rtf_columns")
-
-
-# -- col_header_from_names() / add_col_header_row() ---------------------------
-
-
-def col_header_from_names(names, sep=None) -> list:
-    """Reconstruct spanning header rows from delimited column names (deprecated).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): :func:`~rtfreporter.as_rtftables` builds this header from a frame's
-    names (``header_sep=``).
-
-    Mirrors R's ``col_header_from_names()``.  Splits each name on ``sep`` (the
-    longest match wins); adjacent columns sharing a label and ancestor path are
-    merged into one spanning cell.  Returns a list of header rows suitable for
-    :func:`set_col_header` or ``rtftable(col_header=...)``; when no name splits,
-    a single flat label row.
-
-    Args:
-        names: A list of column names (or anything with a ``column_names`` /
-            ``columns`` attribute, whose names are used).
-        sep: Separator(s) to split on.  ``None`` uses the package defaults
-            (``"____"`` and ``"___tlang_delim___"``).
-    """
-    from .adapters import _DEFAULT_HEADER_SEPS, _split_names_to_col_header
-    from .borders import _deprecate_once
-
-    _deprecate_once(
-        "col_header_from_names",
-        "`col_header_from_names()` is deprecated: `as_rtftables()` builds this "
-        "header from a frame's names (`header_sep=`).\n  Removed in 0.9.0.",
-    )
-    if hasattr(names, "column_names"):
-        names = list(names.column_names)
-    elif hasattr(names, "columns"):
-        names = list(names.columns)
-    names = [str(n) for n in names]
-    if not names:
-        raise ValueError("`names` must be a non-empty sequence of column names.")
-    seps = _DEFAULT_HEADER_SEPS if sep is None else sep
-    rows = _split_names_to_col_header(names, seps)
-    if rows is None:
-        return [HeaderRow(kind="labels", labels=list(names))]
-    return rows
-
-
-def add_col_header_row(hdr, row, position: str = "bottom") -> list:
-    """Add one header row to a ``col_header`` spec (deprecated; mirrors ``add_col_header_row()``).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): write the row in :func:`~rtfreporter.rtf_col_header` itself (its rows,
-    top first).
-
-    Args:
-        hdr: An existing ``col_header`` spec (a list of rows) or any value
-            ``rtftable(col_header=...)`` accepts (promoted automatically).
-        row: One header row -- a list of labels or a list of
-            :func:`~rtfreporter.col_cell` cells.
-        position: ``"bottom"`` (default) appends below; ``"top"`` prepends above.
-
-    Returns:
-        A new list of header rows.
-    """
-    from .borders import _deprecate_once
-
-    _deprecate_once(
-        "add_col_header_row",
-        "`add_col_header_row()` is deprecated: write the row in "
-        "`rtf_col_header()` itself (its rows, top first).\n  Removed in 0.9.0.",
-    )
-    if position not in ("top", "bottom"):
-        raise ValueError('`position` must be "top" or "bottom".')
-    current = list(rtf_col_header(hdr)) if not isinstance(hdr, list) else list(hdr)
-    return [row, *current] if position == "top" else [*current, row]
 
 
 # -- add_header_row() ---------------------------------------------------------
@@ -222,8 +145,6 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
         nc = out.ncols
         check_col_header_width(header, nc, "set_col_header")
         out.col_header = _normalize_col_header(header, nc, out.column_names)
-        # the whole header is replaced, spanning rows included
-        out.spanning_rows = 0
         out.col_header_given = header is not None
         if align is not None:
             a = [align] * nc if isinstance(align, str) else list(align)
@@ -377,125 +298,6 @@ def header_map(x) -> list[dict]:
                             "rows": _page_key(p, "rows"), "row": r, "cell": k,
                             "from": frm, "to": to, "text": text})
     return out
-
-
-# -- set_header_cell() --------------------------------------------------------
-
-
-def _row_to_spans(row: HeaderRow, ncols: int) -> list[SpanCell]:
-    """Represent any header row as a gap-free list of :class:`SpanCell`."""
-    if row.kind == "spanning":
-        return [replace(s) for s in row.spans]
-    labels = row.labels or []
-    return [
-        SpanCell(start=j, end=j, label=(labels[j] if j < len(labels) else ""))
-        for j in range(ncols)
-    ]
-
-
-def set_header_cell(x, *cells, row: int):
-    """Merge individual :func:`~rtfreporter.col_cell` cells into one header row (deprecated).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): write the spanning cell in the header (:func:`~rtfreporter.rtf_col_header`
-    / :func:`set_col_header`, a new row with :func:`add_header_row`) and
-    restyle cells with :func:`~rtfreporter.style_header`.
-
-    Places one or more cells (by name/position, spanning via a ``(a, b)`` range)
-    into header row ``row`` (0-based), keeping the other cells of that row
-    intact.  Each target span must align to existing cell boundaries in that row
-    (it cannot split an existing spanning cell) and the requested cells must not
-    overlap one another.
-
-    Args:
-        x: An :class:`RtfTable` or a list of pages.
-        *cells: :func:`~rtfreporter.col_cell` objects to place.
-        row: The 0-based header row to edit (top = 0).  Add a new row with
-            :func:`add_header_row`.
-    """
-    from .borders import _deprecate_once
-
-    _deprecate_once(
-        "set_header_cell",
-        "`set_header_cell()` is deprecated: write the spanning cell in the header "
-        "(`rtf_col_header()` / `set_col_header()`, a new row with "
-        "`add_header_row()`) and restyle cells with `style_header()`.\n  "
-        "Removed in 0.9.0.",
-    )
-    if len(cells) == 0:
-        raise ValueError("Provide at least one col_cell() to place.")
-
-    def one(tbl: RtfTable) -> RtfTable:
-        hdrs = list(tbl.col_header)
-        if not hdrs:
-            raise ValueError(
-                "This table has no column header; use set_col_header() first."
-            )
-        if not isinstance(row, int) or row < 0 or row >= len(hdrs):
-            raise ValueError(
-                f"`row` must be in 0..{len(hdrs) - 1} (the header rows, top first). "
-                "To add a new row use add_header_row()."
-            )
-        nc = tbl.ncols
-        new_cells: list[SpanCell] = []
-        for cc in cells:
-            if not isinstance(cc, _ColCellSpec):
-                raise TypeError("set_header_cell() takes col_cell() objects.")
-            sc = _resolve_col_cell(cc, tbl.column_names)
-            if sc.start < 0 or sc.end >= nc:
-                raise ValueError(
-                    f"col_cell() covers columns {sc.start}-{sc.end}, outside 0..{nc - 1}."
-                )
-            new_cells.append(sc)
-
-        cur = _row_to_spans(hdrs[row], nc)
-        starts = {c.start for c in cur}
-        ends = {c.end for c in cur}
-        nc2 = sorted(new_cells, key=lambda c: c.start)
-        for i, cell in enumerate(nc2):
-            if i > 0 and cell.start <= nc2[i - 1].end:
-                raise ValueError(
-                    f"Requested header cells overlap (columns "
-                    f"{nc2[i - 1].start}-{nc2[i - 1].end} and {cell.start}-{cell.end})."
-                )
-            if cell.start not in starts or cell.end not in ends:
-                raise ValueError(
-                    f"Target columns {cell.start}-{cell.end} do not align to existing "
-                    "header-cell boundaries in that row (would split a spanning cell); "
-                    "adjust the span."
-                )
-
-        def covered(c: SpanCell) -> bool:
-            return any(n.start <= c.start and c.end <= n.end for n in new_cells)
-
-        merged = [c for c in cur if not covered(c)] + new_cells
-        merged.sort(key=lambda c: c.start)
-        out = tbl.copy()
-        hdrs[row] = HeaderRow(kind="spanning", spans=merged)
-        out.col_header = hdrs
-        return out
-
-    return _map_pages(x, one, "set_header_cell")
-
-
-def _resolve_col_cell(cc: _ColCellSpec, names: list[str]) -> SpanCell:
-    """Resolve a :func:`col_cell` spec to a :class:`SpanCell` (final coords)."""
-    pos = cc.pos
-    if isinstance(pos, (list, tuple)):
-        idxs = [_resolve_col(p, names) for p in pos]
-        start, end = min(idxs), max(idxs)
-    else:
-        start = end = _resolve_col(pos, names)
-    return SpanCell(
-        start=start,
-        end=end,
-        label=cc.label or "",
-        align=cc.align,
-        bold=cc.bold,
-        italic=cc.italic,
-        underline=cc.underline,
-        border=cc.border,
-    )
 
 
 # -- collapse_repeats() -------------------------------------------------------

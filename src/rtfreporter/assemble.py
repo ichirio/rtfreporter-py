@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 from ._escape import rtf_unicode_decode, rtf_unicode_escape
 
-# -- TOC entry constructors ---------------------------------------------------
+# -- TOC entries (the internal list a table of contents becomes) -------------
 
 
 @dataclass
@@ -45,46 +45,8 @@ class TocEntry:
     level: int = 2
 
 
-def _deprecated(key: str, msg: str) -> None:
-    from .borders import _deprecate_once
-
-    _deprecate_once(key, msg + "\n  Removed in 0.9.0.")
-
-
-_TOC_TABLE_MSG = ("give `assemble_rtf(toc=)` a table (rows with the keys file, label, "
-                  "heading, level).")
-
-
-def toc_heading(label: str, level: int = 1) -> TocHeading:
-    """Build a :class:`TocHeading` for :func:`assemble_rtf`'s ``toc`` list (deprecated).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): give :func:`assemble_rtf` the table of contents as a table -- a row
-    whose ``heading`` is filled starts a heading.
-    """
-    _deprecated("toc_heading", "`toc_heading()` is deprecated: " + _TOC_TABLE_MSG)
-    return _toc_heading(label, level)
-
-
 def _toc_heading(label: str, level: int = 1) -> TocHeading:
     return TocHeading(label=str(label), level=int(level))
-
-
-def toc_entry(label: str, file=None, level: int = 2) -> TocEntry:
-    """Build a :class:`TocEntry` pointing at one of ``input_files`` (deprecated).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): give :func:`assemble_rtf` the table of contents as a table -- one row
-    per file (``file``, ``label``, ``level``).
-
-    Args:
-        label: The entry text.
-        file: A path in ``input_files``, a 0-based index into it, or ``None``
-            (consume the next unused file in order).
-        level: Indent depth (1 = flush left, 2 = small indent, ...).
-    """
-    _deprecated("toc_entry", "`toc_entry()` is deprecated: " + _TOC_TABLE_MSG)
-    return _toc_entry(label, file, level)
 
 
 def _toc_entry(label: str, file=None, level: int = 2) -> TocEntry:
@@ -334,17 +296,20 @@ def _normalize_toc(toc, input_files: list[str]) -> list[dict] | None:
                         fi = input_files.index(e.file)
                     except ValueError:
                         raise ValueError(
-                            f"toc_entry: file '{e.file}' is not in `input_files`."
+                            f"`toc`: file '{e.file}' is not in `input_files`."
                         ) from None
                 else:
-                    raise TypeError("toc_entry: `file` must be a path or integer index.")
+                    raise TypeError("`toc`: `file` must be a path or integer index.")
                 if fi is None or fi < 0 or fi >= len(input_files):
-                    raise ValueError("toc_entry: file index out of range.")
+                    raise ValueError("`toc`: file index out of range.")
                 used.append(fi)
                 out.append({"label": e.label, "level": e.level,
                             "file_idx": fi, "type": "entry"})
             else:
-                raise TypeError("Each `toc` element must be toc_heading() or toc_entry().")
+                raise TypeError(
+                    '`toc` must be "auto", a list of labels, a table (rows with the keys '
+                    "file, label, heading, level) or the path of one (.csv)."
+                )
         return out
 
     raise TypeError(
@@ -470,9 +435,7 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
             none), ``level`` (the entry's indent, default 2) and ``order``.
             :func:`assemble_folder` makes one from a folder, ready to edit.
             The path of such a table (a ``.csv``, e.g. the one
-            ``assemble_folder(spec_file=)`` wrote) works too.  A list of
-            :func:`toc_heading` / :func:`toc_entry` is the older spelling
-            (deprecated).
+            ``assemble_folder(spec_file=)`` wrote) works too.
         toc_title: Centred title on the TOC page.
         toc_leader: ``"dot"`` (dotted leader) or ``"none"``.
         toc_page_numbering: ``"none"`` (default) / ``"roman"`` / ``"decimal"``.
@@ -615,20 +578,6 @@ def _natural_order(strings: list[str]) -> list[int]:
     return sorted(range(len(strings)), key=lambda i: key(strings[i]))
 
 
-def assemble_files(dir, pattern: str = r"\.rtf$", recursive: bool = False,
-                   sort: bool = True) -> list[str]:
-    """List the ``.rtf`` files in ``dir`` (natural-sorted by default; deprecated).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): :func:`assemble_folder` gives the folder's table of contents (its
-    ``file`` column).
-    """
-    _deprecated("assemble_files",
-                "`assemble_files()` is deprecated: `assemble_folder(dir)` gives the "
-                "folder's table of contents (its `file` column).")
-    return _assemble_files(dir, pattern, recursive, sort)
-
-
 def _assemble_files(dir, pattern: str = r"\.rtf$", recursive: bool = False,
                     sort: bool = True) -> list[str]:
     if not os.path.isdir(dir):
@@ -672,18 +621,6 @@ def _rtf_table_label(file: str) -> dict:
     else:
         label = base
     return {"file": file, "table": tabnum, "title": title, "label": label}
-
-
-def assemble_spec(dir=None, files=None, recursive: bool = False) -> list[dict]:
-    """Build an editable assembly spec (one dict per RTF file; deprecated).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): it is :func:`assemble_folder` without an ``output_file``.
-    """
-    _deprecated("assemble_spec",
-                "`assemble_spec()` is deprecated: it is `assemble_folder(dir)` "
-                "(no `output_file`).")
-    return _assemble_spec(dir, files, recursive)
 
 
 def _assemble_spec(dir=None, files=None, recursive: bool = False) -> list[dict]:
@@ -771,23 +708,6 @@ def _spec_to_toc(spec) -> list:
     return toc
 
 
-def assemble_toc(files=None, spec=None, **kwargs) -> list:
-    """Build a ``toc=`` list from ``files`` or a ``spec`` (deprecated).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): give :func:`assemble_rtf` the table of contents itself
-    (``toc=`` the table from :func:`assemble_folder`).
-    """
-    _deprecated("assemble_toc",
-                "`assemble_toc()` is deprecated: give `assemble_rtf(toc=)` the table "
-                "of contents (from `assemble_folder()`).")
-    if spec is None:
-        if files is None:
-            raise ValueError("Supply `files` or `spec`.")
-        spec = _assemble_spec(files=files, **kwargs)
-    return _spec_to_toc(spec)
-
-
 _SPEC_FIELDS = ("order", "file", "table", "heading", "label", "level", "pages")
 
 
@@ -818,31 +738,6 @@ def _read_spec(path: str) -> list[dict]:
                 row[k] = None
         out.append(row)
     return out
-
-
-def assemble_from_spec(spec, output_file, toc_title: str = "Table of Contents",
-                       toc_leader: str = "dot", toc_page_numbering: str = "decimal",
-                       overwrite: bool = False, **kwargs) -> str:
-    """Assemble RTF files using a TOC built from an assembly spec (deprecated).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): it is ``assemble_rtf(toc=spec)`` -- :func:`assemble_rtf` takes the
-    table (or its ``.csv`` path) as ``toc``.
-
-    Args:
-        spec: An assembly-spec list of dicts (from :func:`assemble_folder`) or
-            a path to a saved ``.csv`` spec.
-        output_file: Destination path.
-        toc_title, toc_leader, toc_page_numbering, overwrite: Passed to
-            :func:`assemble_rtf`.
-    """
-    _deprecated("assemble_from_spec",
-                "`assemble_from_spec()` is deprecated: it is `assemble_rtf(toc=spec)` "
-                "(a table or its .csv path).")
-    return _assemble_from_spec(spec, output_file, toc_title=toc_title,
-                               toc_leader=toc_leader,
-                               toc_page_numbering=toc_page_numbering,
-                               overwrite=overwrite, **kwargs)
 
 
 def _assemble_from_spec(spec, output_file, toc_title: str = "Table of Contents",

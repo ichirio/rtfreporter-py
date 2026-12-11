@@ -8,8 +8,8 @@ from rtfreporter.rtf_table_style import TableStyle
 
 def test_rtf_table_style_border_property_assembles_zones():
     st = rr.rtf_table_style(
-        border_header=rr.rtf_border_top(),
-        border_body=rr.rtf_border_bottom(),
+        border_header=rr.rtf_border(top=True),
+        border_body=rr.rtf_border(bottom=True),
     )
     tb = st.border
     assert tb.header is not None and tb.body is not None

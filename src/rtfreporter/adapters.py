@@ -202,33 +202,13 @@ def _resolve_indices(refs, names) -> list[int]:
 # ============================================================================
 
 
-def _resolve_stub_spec(stub, stub_vars, stub_label, stub_indent, stub_group_summary):
-    """``as_rtftables(stub=)`` plus the superseded flat arguments as one spec,
-    or ``None`` (R ``.resolve_stub_spec()``).  Mixing the two is an error."""
+def _resolve_stub_spec(stub):
+    """``as_rtftables(stub=)`` as a spec, or ``None`` (R ``.resolve_stub_spec()``)."""
     from .stub import StubSpec, stub_spec
 
-    # R asks missing(); here a flat argument counts as given when it is set,
-    # or differs from its default.
-    flat_given = (stub_vars is not None or stub_label is not None or stub_indent != 4
-                  or tuple(stub_group_summary if not isinstance(stub_group_summary, str)
-                           else [stub_group_summary]) != ("empty", "parent"))
-    if stub is not None:
-        if flat_given:
-            raise ValueError("Pass either `stub` or the superseded `stub_vars` family, not both.")
-        return stub if isinstance(stub, StubSpec) else stub_spec(stub)
-    if flat_given:
-        from .borders import _deprecate_once
-
-        _deprecate_once(
-            "stub_vars",
-            "`stub_vars` / `stub_label` / `stub_indent` / `stub_group_summary` are "
-            "deprecated: write `stub=stub_spec(vars, label=, indent=, "
-            "group_summary=)` (or `stub=vars`).\n  Removed in 0.9.0.",
-        )
-    if stub_vars is None:
+    if stub is None:
         return None
-    return stub_spec(stub_vars, label=stub_label, indent=stub_indent,
-                     group_summary=stub_group_summary)
+    return stub if isinstance(stub, StubSpec) else stub_spec(stub)
 
 
 def _stub_reindex_style(row_style, n0, keep, merged):
@@ -983,10 +963,6 @@ def as_rtftables(
     drop_cols=None,
     listing=None,
     stub=None,
-    stub_vars=None,
-    stub_label=None,
-    stub_indent: int = 4,
-    stub_group_summary=("empty", "parent"),
     header_sep=_DEFAULT_HEADER_SEPS,
     auto_width: bool = False,
     table_width_twips=None,
@@ -1040,7 +1016,7 @@ def as_rtftables(
             unless they fall against a blank row (R #362).
         align_count_pct: When ``True``, realign ``count (pct)`` cells to a
             uniform width in every column except the first (see
-            :func:`~rtfreporter.realign_count_pct`).  Applied before pagination;
+            the built-in cell format ``"count_pct"``).  Applied before pagination;
             superseded by ``cell_format`` when both are given.
         na: The text printed for a missing value (``None`` / ``nan``) in any
             column, e.g. ``"-"``; ``""`` (default) leaves the cell empty.
@@ -1061,12 +1037,6 @@ def as_rtftables(
         stub: The stub: a :func:`~rtfreporter.stub_spec` (every setting, including
             ``layout`` and ``label_span``), or just the hierarchy columns,
             parent first.  See :func:`~rtfreporter.stub_cols`.
-        stub_vars, stub_label, stub_indent, stub_group_summary: **Deprecated**
-            (warn once a session, still work; removed in 0.9.0, as in R): write
-            ``stub=stub_spec(vars, label=, indent=, group_summary=)`` (or
-            ``stub=vars``).  The columns, the heading, the indent and the
-            group-summary folding of a merged stub.  Passing both ``stub`` and
-            any of these is an error.
         auto_width: When ``True``, size each column to its widest content --
             column-header label or data cell -- via
             :func:`~rtfreporter.auto_col_widths`, so long labels do not wrap.
@@ -1086,10 +1056,6 @@ def as_rtftables(
         collapse_repeats: Column(s) whose repeated consecutive values are
             blanked (per page).
         drop_cols: Carrier column(s) used for grouping/sorting but not printed.
-        stub_vars: Hierarchy columns (outer->inner) merged into one indented
-            clinical stub column (the R ``stub_vars`` argument; the standalone
-            :func:`~rtfreporter.stub_cols` helper is a separate function).
-        stub_label, stub_indent: Stub column header, and per-level indent (spaces).
         header_sep: Delimiters used to reconstruct spanning headers from names.
         border: Passed to :func:`~rtfreporter.rtftable`.
         **table_kwargs: Extra keyword arguments forwarded to
@@ -1099,8 +1065,7 @@ def as_rtftables(
         A list of :class:`RtfTable` objects, one per page.  When a page carries
         a name (group value), it is stored on the table's ``name`` attribute.
     """
-    # One stub spec from `stub=` or the superseded flat family (R #314).
-    spec = _resolve_stub_spec(stub, stub_vars, stub_label, stub_indent, stub_group_summary)
+    spec = _resolve_stub_spec(stub)
     if table_width_twips is not None:
         table_kwargs = {**table_kwargs, "table_width_twips": table_width_twips}
     if style is not None:
@@ -1193,7 +1158,7 @@ def as_rtftables(
     if styles is None and user_styles is not None and len(user_styles) == len(rows):
         styles = list(table_kwargs.pop("cell_styles"))
 
-    # by_value + stub_vars: each group is its own section, so the body is split
+    # by_value + a stub: each group is its own section, so the body is split
     # by the PRE-stub `group_col` first (every row of a value gathered, in
     # order) and the stub is built per group, one page each -- as R does.
     # Built on the whole body, a constant intermediate level would collapse
@@ -1313,7 +1278,7 @@ def as_rtftables(
     # Optional cell-format pass BEFORE pagination, column-by-column, so every
     # page inherits the cleaned-up cells.  `cell_format` takes precedence;
     # `align_count_pct=True` is the shorthand for the built-in "n (xx.x)"
-    # realigner (see R paginate()).
+    # realigner (see R as_rtftables()).
     if cell_format is not None or align_count_pct:
         from .format_count_pct import (
             apply_cell_format,

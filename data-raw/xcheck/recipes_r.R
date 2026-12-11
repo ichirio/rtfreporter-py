@@ -1,8 +1,7 @@
 # The four recipes of ?`rtfreporter-recipes` (DM, AE, PK, LB) rendered with the
 # R package, for the port's differential test (tests/test_recipes_vs_r.py);
 # docs/recipes.md shows the same four programs in Python.  The data and the
-# calls are the R help page's, written with `stub = stub_spec()` where the help
-# page still uses the superseded `stub_vars`.
+# calls are the R help page's, written with `stub = stub_spec()`.
 #
 # Usage (from the repo root, with the R release checked out beside it):
 #   Rscript data-raw/xcheck/recipes_r.R [path/to/rtfreporter]
@@ -75,7 +74,7 @@ pk_pages <- as_rtftables(pk, stub = stub_spec(c("Time", "Statistic")),
                          border = "tfl")
 pk_pages <- pk_pages |>
   set_decimal_split(cols = 2:5) |>
-  paginate_cols(at = 4L, carry = 1L)
+  paginate_cols(at = 4L, keep = 1L)
 pk_doc <- rtf_document(page = rtf_page(orientation = "landscape"))
 for (p in pk_pages) pk_doc <- rtf_tables(pk_doc, p)
 generate_rtfreport(pk_doc, out("pk"), overwrite = TRUE)

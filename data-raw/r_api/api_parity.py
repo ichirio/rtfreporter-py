@@ -50,16 +50,17 @@ def main(argv: list[str]) -> int:
     sys.path.insert(0, str(HERE.parents[1] / "tests"))
     sys.path.insert(0, str(HERE.parents[1] / "src"))
     import rtfreporter as rr
-    from test_api_parity import NOT_PORTED, OUT_OF_SCOPE
+    from test_api_parity import NOT_PORTED, NOT_YET_PORTED, OUT_OF_SCOPE
 
     ported = [n for n in names if n in rr.__all__]
     skipped = [n for n in names if n in OUT_OF_SCOPE]
     missing = [n for n in names if n not in rr.__all__ and n not in OUT_OF_SCOPE
-               and n not in NOT_PORTED]
+               and n not in NOT_PORTED and n not in NOT_YET_PORTED]
     in_scope = len(names) - len(skipped)
     print(f"R exports: {len(names)}; ARD / plan (out of scope): {len(skipped)}; "
           f"in scope: {in_scope}; in Python: {len(ported)}; not ported on purpose: "
-          f"{', '.join(sorted(NOT_PORTED))}")
+          f"{', '.join(sorted(NOT_PORTED))}; not yet ported: "
+          f"{', '.join(sorted(NOT_YET_PORTED))}")
     if missing:
         print("MISSING from the port: " + ", ".join(missing))
         return 1

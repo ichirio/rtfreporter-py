@@ -4,8 +4,7 @@ Ported from ``R/paginate.R``.  The built-in page-splitting strategies are
 exposed as reusable *factory functions* (:func:`page_split_none`,
 :func:`page_split_rows`, :func:`page_split_by_value`,
 :func:`page_split_group_safe`, :func:`page_split_group_force`) on the same
-footing as a hand-written custom splitter, plus a standalone :func:`paginate`
-that returns per-page frames.
+footing as a hand-written custom splitter.
 
 The ``split=`` contract
 -----------------------
@@ -253,40 +252,17 @@ def run_split(split, frame: Frame, **ctx) -> list[Frame]:
 # -- Continuation-label helper -----------------------------------------------
 
 
-_MISSING: Any = object()
-
-
-def _renamed_first_arg(data, old, verb: str, old_name: str):
-    """The first argument, ``data`` (R #544), or its old keyword with a
-    once-a-session warning."""
-    if old is not _MISSING:
-        from .borders import _deprecate_once
-
-        _deprecate_once(
-            f"{verb}_{old_name}",
-            f"`{verb}({old_name}=)` is deprecated: the argument is `data` now.\n"
-            "  The old name is removed in 0.9.0.",
-        )
-        if data is _MISSING:
-            data = old
-    if data is _MISSING:
-        raise TypeError(f"{verb}() missing the argument `data`.")
-    return data
-
-
-def add_cont_label(data: Frame = _MISSING, label: str | None = None, cont_label: str = " (Cont.)",
-                   col=0, *, chunk=_MISSING) -> Frame:
+def add_cont_label(data: Frame, label: str | None = None, cont_label: str = " (Cont.)",
+                   col=0) -> Frame:
     """Prepend a continuation-label row to ``data`` (mirrors R ``add_cont_label()``).
 
     Args:
         data: The :class:`Frame` (or any :func:`as_frame` input) to prepend to.
-            (Was ``chunk``; the old keyword still works and warns once a
-            session, removed in 0.9.0, as in R.)
         label: The group label; the inserted cell reads ``label + cont_label``.
         cont_label: The continuation suffix (default ``" (Cont.)"``).
         col: The 0-based column (or name) that carries the label (default 0).
     """
-    chunk = as_frame(_renamed_first_arg(data, chunk, "add_cont_label", "chunk"))
+    chunk = as_frame(data)
     if not isinstance(label, str):
         raise TypeError("`label` must be a single string.")
     from .table import _resolve_col
@@ -305,14 +281,12 @@ def add_cont_label(data: Frame = _MISSING, label: str | None = None, cont_label:
 
 
 def set_blank_rows(
-    data=_MISSING,
+    data,
     blank_rows=None,
     blank_row_first: bool = False,
     blank_row_end: bool = False,
     group_col=None,
     group_by: str = "auto",
-    *,
-    df=_MISSING,
 ) -> Frame:
     """Resolve a blank-row spec and attach the positions to a frame.
 
@@ -324,8 +298,7 @@ def set_blank_rows(
 
     Args:
         data: A ``(column_names, rows)`` pair, dict, list of row dicts,
-            DataFrame, or :class:`Frame`.  (Was ``df``; the old keyword still
-            works and warns once a session, removed in 0.9.0, as in R.)
+            DataFrame, or :class:`Frame`.
         blank_rows: ``None``; a 0-based ``int`` / sentinel / list of them;
             ``"between_groups"`` (a blank at every group-value change); or a
             :func:`~rtfreporter.blank_rows_by_change` /
@@ -343,7 +316,7 @@ def set_blank_rows(
     from .blank_rows import BEFORE_FIRST, BlankRowsByChange, BlankRowsByRule
     from .table import _resolve_blank_rows
 
-    frame = as_frame(_renamed_first_arg(data, df, "set_blank_rows", "df"))
+    frame = as_frame(data)
     names, rows = frame.column_names, frame.rows
     nrows = len(rows)
 
@@ -390,80 +363,3 @@ def set_blank_rows(
     public = [BEFORE_FIRST if p == 0 else p - 1 for p in pos]
     frame.blank_rows = public or None
     return frame
-
-
-# -- Standalone paginate() ----------------------------------------------------
-
-
-def paginate(
-    x,
-    split="none",
-    split_rows=None,
-    max_rows: int | None = None,
-    group_col=None,
-    group_by: str = "auto",
-    sort_by=None,
-    sort_desc=None,
-    cont_label: str = " (Cont.)",
-    min_group_rows: int = 2,
-    align_count_pct: bool = False,
-    cell_format=None,
-) -> list[Frame]:
-    """Paginate ``x`` into a list of per-page :class:`Frame` objects (deprecated).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R, where it has been deprecated since 0.7.x): use
-    :func:`~rtfreporter.as_rtftables`, which paginates and builds the pages.
-
-    Mirrors R's ``paginate()``: applies an optional sort and cell-format pass,
-    then the ``split`` strategy (a built-in name or a custom callable).  Returns
-    the per-page frames (use :func:`~rtfreporter.as_rtftables` to also build
-    :class:`~rtfreporter.RtfTable` pages).
-
-    Args:
-        x: A ``(column_names, rows)`` pair, dict of columns, list of row
-            dicts, DataFrame, or :class:`Frame`.
-        split: A strategy name or a custom split callable (see module docs).
-        split_rows, max_rows, group_col, group_by, sort_by, sort_desc,
-        cont_label, min_group_rows: As in :func:`~rtfreporter.as_rtftables`.
-        align_count_pct, cell_format: Optional pre-split cell-format pass.
-    """
-    from .borders import _deprecate_once
-
-    _deprecate_once(
-        "paginate",
-        "`paginate()` is deprecated: use `as_rtftables()`.\n  Removed in 0.9.0.",
-    )
-    frame = as_frame(x)
-    names = frame.column_names
-    rows = [list(r) for r in frame.rows]
-
-    from .adapters import _resolve_indices, _sort_rows
-
-    sort_idx = _resolve_indices(sort_by, names)
-    if sort_idx:
-        rows = _sort_rows(rows, sort_idx, sort_desc)
-
-    if cell_format is not None or align_count_pct:
-        from .format_count_pct import (
-            apply_cell_format,
-            realign_count_pct_df,
-            resolve_cell_format,
-        )
-
-        if cell_format is not None:
-            fl = resolve_cell_format(cell_format, len(names))
-            if fl is not None:
-                apply_cell_format(rows, names, fl)
-        elif align_count_pct:
-            realign_count_pct_df(rows, names)
-
-    ctx = dict(
-        split_rows=split_rows,
-        max_rows=max_rows,
-        group_col=group_col,
-        group_by=group_by,
-        cont_label=cont_label,
-        min_group_rows=min_group_rows,
-    )
-    return run_split(split, Frame(names, rows), **ctx)

@@ -6,8 +6,7 @@ table, leaving the original untouched, so they compose cleanly::
     tbl2 = style_header(style_body(tbl, bold=True), align="center")
 
 Borders **merge side by side**: a second call adds to the first instead of
-replacing it, which is where layering happens now that
-``rtf_border_with()`` is deprecated (R #348).
+replacing it, which is where layering happens (R #348).
 """
 
 from __future__ import annotations
