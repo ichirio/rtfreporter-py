@@ -128,7 +128,7 @@ def test_rel_width_must_be_positive():
 # -- DefaultFormat ------------------------------------------------------------
 
 def test_default_format_font_courier():
-    assert DefaultFormat().font == "Courier"
+    assert DefaultFormat().font == "Courier New"
 
 
 def test_default_format_font_size_18():

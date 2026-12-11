@@ -25,7 +25,7 @@ def test_rtf_header_open():
 
 
 def test_font_table_courier():
-    assert "{\\fonttbl{\\f0\\fnil\\fcharset0 Courier;}}" in _doc().to_rtf()
+    assert "{\\fonttbl{\\f0\\fnil\\fcharset0 Courier New;}}" in _doc().to_rtf()
 
 
 def test_color_table_present():

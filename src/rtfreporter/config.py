@@ -28,7 +28,7 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     "page.margin_bottom_in": 0.75,
     "page.margin_left_in": 0.75,
     "page.margin_right_in": 0.75,
-    "font": "Courier",
+    "font": "Courier New",
     "font_size_half_points": 18,
     "row_height_twips": None,
     "cell_padding_left_twips": None,

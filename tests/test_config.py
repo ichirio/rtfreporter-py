@@ -20,7 +20,7 @@ def test_snapshot_returns_every_factory_key():
 
 def test_setter_returns_prior_values_for_changed_keys_only():
     prior = rr.rtfreporter_options(font="Arial", font_size_half_points=24)
-    assert prior == {"font": "Courier", "font_size_half_points": 18}
+    assert prior == {"font": "Courier New", "font_size_half_points": 18}
 
 
 def test_setter_persists_until_reset():
@@ -38,7 +38,7 @@ def test_unknown_option_lists_offending_key():
 def test_reset_returns_factory_copy_not_alias():
     restored = rr.rtfreporter_reset_defaults()
     restored["font"] = "MUTATED"
-    assert _FACTORY_DEFAULTS["font"] == "Courier"
+    assert _FACTORY_DEFAULTS["font"] == "Courier New"
 
 
 def test_opt_unknown_key_raises():

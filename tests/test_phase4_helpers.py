@@ -20,14 +20,14 @@ def _reset_options():
 
 def test_options_snapshot_defaults():
     snap = rr.rtfreporter_options()
-    assert snap["font"] == "Courier"
+    assert snap["font"] == "Courier New"
     assert snap["page.margin_left_in"] == 0.75
     assert snap["markup"] == "script"
 
 
 def test_options_set_returns_prior():
     prior = rr.rtfreporter_options(font="Arial")
-    assert prior["font"] == "Courier"
+    assert prior["font"] == "Courier New"
     assert rr.rtfreporter_options()["font"] == "Arial"
 
 
@@ -39,8 +39,8 @@ def test_options_unknown_key_raises():
 def test_reset_defaults():
     rr.rtfreporter_options(font="Arial")
     restored = rr.rtfreporter_reset_defaults()
-    assert restored["font"] == "Courier"
-    assert rr.rtfreporter_options()["font"] == "Courier"
+    assert restored["font"] == "Courier New"
+    assert rr.rtfreporter_options()["font"] == "Courier New"
 
 
 def test_option_resolution_order_in_rtf_page():
