@@ -120,7 +120,7 @@ Contrast with `split="group_safe"`, which never splits a group — it fills up
 to `max_rows` and moves a whole group down instead, so no continuation marker
 is ever produced.
 
-## Validation against R
+## Checked against R
 
 `tests/test_showcase.py` checks these figures against
 `data-raw/R_reference_numbers.txt`:
