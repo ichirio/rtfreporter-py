@@ -293,7 +293,7 @@ def _collapse_repeats(rows, collapse_idx, record=None):
                          for i in range(1, n)]
         if record is not None:
             t = rec_txt(own)
-            rec_key = t if rec_key is None else [a + "\r" + b for a, b in zip(rec_key, t)]
+            rec_key = t if rec_key is None else [a + "\r" + b for a, b in zip(rec_key, t, strict=True)]
             rdup = [False] + [rec_key[m] == rec_key[m - 1] and t[m] != ""
                               for m in range(1, len(t))]
             dup = [d or rdup[run[i]] for i, d in enumerate(dup)]

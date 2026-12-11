@@ -1,7 +1,7 @@
 """Page geometry and document-wide default formatting.
 
 Ported from ``R/rtf_page.R`` and ``R/rtfreport.R`` (``.resolve_page_geometry``).
-Defaults: landscape US Letter with uniform 0.75" margins, Courier 9pt.
+Defaults: landscape US Letter with uniform 0.75" margins, Courier New 9pt.
 """
 
 from __future__ import annotations

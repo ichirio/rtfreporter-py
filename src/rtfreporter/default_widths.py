@@ -106,9 +106,9 @@ def default_col_weights(columns: list[list], row_title: list[int] | None,
     dneed = [need[j] for j in data_cols]
     long = [x > equal for x in dneed]
     if any(long) and not all(long):
-        keep = [min(equal, max(x, equal / 2)) for x, lg in zip(dneed, long) if not lg]
+        keep = [min(equal, max(x, equal / 2)) for x, lg in zip(dneed, long, strict=True) if not lg]
         spare = rest - sum(keep)
-        want = [x for x, lg in zip(dneed, long) if lg]
+        want = [x for x, lg in zip(dneed, long, strict=True) if lg]
         sw = sum(want)
         long_w = want if sw <= spare else [x * spare / sw for x in want]
         left = rest - sum(long_w) - sum(keep)
@@ -168,7 +168,7 @@ def default_col_widths(data, row_title=None, col_header=None, width_chars: float
     w = default_col_weights(columns, rt, col_header, names, width=width_chars)
     data_cols = [j for j in range(n) if j not in rt]
     unit = min(w[j] for j in data_cols) if data_cols else min(w)
-    return {nm: _r_round(x / unit, digits) for nm, x in zip(names, w)}
+    return {nm: _r_round(x / unit, digits) for nm, x in zip(names, w, strict=True)}
 
 
 def default_table_weights(tbl) -> list[float] | None:

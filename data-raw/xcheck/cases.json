@@ -851,7 +851,7 @@
     },
     {
       "id": "align_count_pct_rounding",
-      "why": "R #476: the percent is rounded once with the package rule before the width branch is chosen (9.96 -> 10.0, 99.96 -> (100), 6.25 -> 6.2).",
+      "why": "R #969: a percent written with other than one decimal keeps its own digits, padded to the width the aligned form gives it (9.96 stays 9.96, no precision added or taken away); a bare count is padded to line up.",
       "data": {
         "Term": [
           "a",

@@ -19,7 +19,7 @@ the R package:
  'page.margin_bottom_in': 0.75,
  'page.margin_left_in': 0.75,
  'page.margin_right_in': 0.75,
- 'font': 'Courier',
+ 'font': 'Courier New',
  'font_size_half_points': 18,
  'markup': 'script',
  'title_format': 'text',

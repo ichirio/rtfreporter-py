@@ -198,6 +198,17 @@ def _realign_count_pct(x, nbsp: str = NBSP, na: str = "") -> list[str]:
                 int(m.group(1)), float(m.group(2)), pct_unit="percent",
                 nbsp=nbsp, pct_sign=bool(m.group(3)),
             )[0]
+            # A percent written with other than one decimal ("16", "16.25")
+            # keeps its own digits, padded to the width fmt_count_pct() gave
+            # it: the alignment never adds precision the source did not have
+            # nor takes it away (R #969).
+            src = m.group(2)
+            if not re.fullmatch(r"\d+\.\d", src):
+                inner = re.search(r"\(([^)%]*)", out[i])
+                if inner:
+                    w = len(inner.group(1))
+                    txt = nbsp * (w - len(src)) + src if len(src) < w else src
+                    out[i] = out[i].replace("(" + inner.group(1), "(" + txt, 1)
         elif na and (_is_na(items[i]) or s.strip() == na):
             out[i] = (
                 fmt_count_pct(None, None, pct_unit="percent", nbsp=nbsp,
