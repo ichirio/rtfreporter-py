@@ -117,7 +117,9 @@ for (case in cases) {
     doc_args$page <- do.call(rtf_page, lapply(case$page, pick))
   }
   if (!is.null(case$default_format)) {
-    doc_args$default_format <- do.call(rtf_default_format, case$default_format)
+    # R 0.9.0 removed rtf_default_format() (#975): the same fields are an
+    # rtf_style() given to the document
+    doc_args$style <- do.call(rtf_style, case$default_format)
   }
   # The declared fonts, first = the default: a list of family names.
   if (!is.null(case$font_table)) {

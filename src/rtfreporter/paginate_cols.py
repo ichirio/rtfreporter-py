@@ -21,6 +21,7 @@ from __future__ import annotations
 import warnings
 from dataclasses import replace
 
+from .default_widths import default_table_weights
 from .table import HeaderRow, RtfTable, _normalize_col_header, _resolve_col
 
 _PAGE_AXES = ("group", "rows", "cols")
@@ -156,6 +157,17 @@ def _reference(tbl, keeps, n0, width):
     if rel is not None and len(rel) == n0 and sum(rel) > 0:
         return float(sum(rel))
     return float(n0)
+
+
+def _with_default_weights(tbl: RtfTable) -> RtfTable:
+    if tbl.column_widths_twips is not None or tbl.col_rel_width is not None:
+        return tbl
+    w = default_table_weights(tbl)
+    if w is None:
+        return tbl
+    t = tbl.copy()
+    t.col_rel_width = list(w)
+    return t
 
 
 def _keep_cols(tbl: RtfTable, keep, scale) -> RtfTable:
@@ -334,6 +346,10 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
                             "allow_span_break=True.")
 
     keeps = [sorted(set(carry_idx) | set(b)) for b in blocks]
+    # A table that gives no widths takes the whole table's default ones
+    # (default_col_widths()) as its relative widths, so a column is as wide on
+    # every page as it would be unsplit.
+    pages = [_with_default_weights(t) for t in pages]
     ref_sh = _reference(pages[0], keeps, n0, width)
     scales = ([None] * len(keeps) if ref_sh is None or ref_sh <= 0
               else [_share(pages[0], k, n0) / ref_sh for k in keeps])
