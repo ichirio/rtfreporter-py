@@ -1,0 +1,2797 @@
+{
+  "meta": {
+    "package": "rtfreporter",
+    "version": "0.9.0"
+  },
+  "formals": {
+    "add_cont_label": [
+      {
+        "name": "data",
+        "default": null
+      },
+      {
+        "name": "label",
+        "default": null
+      },
+      {
+        "name": "cont_label",
+        "default": "\" (Cont.)\""
+      },
+      {
+        "name": "col",
+        "default": "1L"
+      }
+    ],
+    "add_header_row": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "as_rtftable": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "read_meta",
+        "default": "TRUE"
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "as_rtftables": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "assemble_folder": [
+      {
+        "name": "dir",
+        "default": null
+      },
+      {
+        "name": "output_file",
+        "default": "NULL"
+      },
+      {
+        "name": "spec_file",
+        "default": "NULL"
+      },
+      {
+        "name": "recursive",
+        "default": "FALSE"
+      },
+      {
+        "name": "toc_title",
+        "default": "\"Table of Contents\""
+      },
+      {
+        "name": "toc_leader",
+        "default": "\"dot\""
+      },
+      {
+        "name": "overwrite",
+        "default": "FALSE"
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "assemble_rtf": [
+      {
+        "name": "input_files",
+        "default": "NULL"
+      },
+      {
+        "name": "output_file",
+        "default": null
+      },
+      {
+        "name": "overwrite",
+        "default": "FALSE"
+      },
+      {
+        "name": "cover",
+        "default": "NULL"
+      },
+      {
+        "name": "toc",
+        "default": "NULL"
+      },
+      {
+        "name": "toc_title",
+        "default": "\"Table of Contents\""
+      },
+      {
+        "name": "toc_leader",
+        "default": "c(\"dot\", \"none\")"
+      },
+      {
+        "name": "bookmark_prefix",
+        "default": "\"tfl_\""
+      },
+      {
+        "name": "book_page",
+        "default": "NULL"
+      },
+      {
+        "name": "toc_style",
+        "default": "getOption(\"rtfreporter.toc_style\")"
+      }
+    ],
+    "auto_col_widths": [
+      {
+        "name": "data",
+        "default": null
+      },
+      {
+        "name": "col_header",
+        "default": "NULL"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "18L"
+      },
+      {
+        "name": "table_width_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "min_col_width_twips",
+        "default": "720L"
+      },
+      {
+        "name": "col_padding_twips",
+        "default": "288L"
+      },
+      {
+        "name": "protect_cols",
+        "default": "integer(0)"
+      }
+    ],
+    "blank_rows_by_change": [
+      {
+        "name": "cols",
+        "default": null
+      },
+      {
+        "name": "group_by",
+        "default": "c(\"value\", \"indent\", \"filled\", \"auto\")"
+      },
+      {
+        "name": "include_before_first",
+        "default": "TRUE"
+      },
+      {
+        "name": "include_after_last",
+        "default": "TRUE"
+      }
+    ],
+    "blank_rows_by_rule": [
+      {
+        "name": "col",
+        "default": null
+      },
+      {
+        "name": "pattern",
+        "default": null
+      },
+      {
+        "name": "where",
+        "default": "c(\"before\", \"after\")"
+      }
+    ],
+    "build_listing": [
+      {
+        "name": "data",
+        "default": null
+      },
+      {
+        "name": "spec",
+        "default": null
+      }
+    ],
+    "catx": [
+      {
+        "name": "sep",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "cell_rows": [
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "col_cell": [
+      {
+        "name": "pos",
+        "default": null
+      },
+      {
+        "name": "label",
+        "default": "\"\""
+      },
+      {
+        "name": "align",
+        "default": "NULL"
+      },
+      {
+        "name": "bold",
+        "default": "FALSE"
+      },
+      {
+        "name": "italic",
+        "default": "FALSE"
+      },
+      {
+        "name": "underline",
+        "default": "FALSE"
+      },
+      {
+        "name": "border",
+        "default": "NULL"
+      }
+    ],
+    "col_key": [
+      {
+        "name": "key",
+        "default": null
+      },
+      {
+        "name": "sep",
+        "default": "NULL"
+      },
+      {
+        "name": "part",
+        "default": "1L"
+      }
+    ],
+    "collapse_repeats": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "cols",
+        "default": null
+      }
+    ],
+    "combine_sections": [
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "default_col_widths": [
+      {
+        "name": "data",
+        "default": null
+      },
+      {
+        "name": "row_title",
+        "default": "NULL"
+      },
+      {
+        "name": "col_header",
+        "default": "NULL"
+      },
+      {
+        "name": "width_chars",
+        "default": "120"
+      },
+      {
+        "name": "digits",
+        "default": "1L"
+      }
+    ],
+    "fit_listing_widths": [
+      {
+        "name": "data",
+        "default": null
+      },
+      {
+        "name": "spec",
+        "default": null
+      },
+      {
+        "name": "page",
+        "default": "NULL"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "18L"
+      },
+      {
+        "name": "total_width",
+        "default": "NULL"
+      },
+      {
+        "name": "labels",
+        "default": "NULL"
+      },
+      {
+        "name": "header_lines",
+        "default": "4L"
+      },
+      {
+        "name": "min_width",
+        "default": "6L"
+      },
+      {
+        "name": "probs",
+        "default": "0.9"
+      }
+    ],
+    "fmt_count_paren": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "nbsp",
+        "default": "\" \""
+      },
+      {
+        "name": "na",
+        "default": "\"\""
+      },
+      {
+        "name": "bare",
+        "default": "FALSE"
+      }
+    ],
+    "fmt_count_pct": [
+      {
+        "name": "count",
+        "default": null
+      },
+      {
+        "name": "pct",
+        "default": null
+      },
+      {
+        "name": "pct_unit",
+        "default": "c(\"fraction\", \"percent\")"
+      },
+      {
+        "name": "nbsp",
+        "default": "\" \""
+      },
+      {
+        "name": "pct_sign",
+        "default": "FALSE"
+      },
+      {
+        "name": "na",
+        "default": "\"\""
+      },
+      {
+        "name": "rounding",
+        "default": "NULL"
+      }
+    ],
+    "fmt_numeric": [
+      {
+        "name": "data",
+        "default": null
+      },
+      {
+        "name": "cols",
+        "default": null
+      },
+      {
+        "name": "by",
+        "default": "NULL"
+      },
+      {
+        "name": "formats",
+        "default": "NULL"
+      },
+      {
+        "name": "signif",
+        "default": "NULL"
+      },
+      {
+        "name": "digits",
+        "default": "NULL"
+      },
+      {
+        "name": "rounding",
+        "default": "NULL"
+      },
+      {
+        "name": "small",
+        "default": "c(\"signif\", \"fixed\")"
+      },
+      {
+        "name": "na",
+        "default": "\"\""
+      }
+    ],
+    "fmt_right_align": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "nbsp",
+        "default": "\" \""
+      },
+      {
+        "name": "na",
+        "default": "\"\""
+      }
+    ],
+    "fmt_round": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "digits",
+        "default": "2L"
+      },
+      {
+        "name": "rounding",
+        "default": "NULL"
+      },
+      {
+        "name": "na",
+        "default": "\"\""
+      }
+    ],
+    "fmt_signif": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "digits",
+        "default": "3L"
+      },
+      {
+        "name": "rounding",
+        "default": "NULL"
+      },
+      {
+        "name": "small",
+        "default": "c(\"signif\", \"fixed\")"
+      },
+      {
+        "name": "na",
+        "default": "\"\""
+      }
+    ],
+    "fmt_value_paren": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "nbsp",
+        "default": "\" \""
+      },
+      {
+        "name": "na",
+        "default": "\"\""
+      },
+      {
+        "name": "rounding",
+        "default": "NULL"
+      }
+    ],
+    "generate_rtfreport": [
+      {
+        "name": "doc",
+        "default": null
+      },
+      {
+        "name": "file_path",
+        "default": "NULL"
+      },
+      {
+        "name": "overwrite",
+        "default": "TRUE"
+      },
+      {
+        "name": "program",
+        "default": "NULL"
+      },
+      {
+        "name": "program_fallback",
+        "default": "NULL"
+      },
+      {
+        "name": "report",
+        "default": "NULL"
+      }
+    ],
+    "header_map": [
+      {
+        "name": "x",
+        "default": null
+      }
+    ],
+    "list_ard_keys": [
+      {
+        "name": "x",
+        "default": null
+      }
+    ],
+    "listing_code": [
+      {
+        "name": "spec",
+        "default": null
+      },
+      {
+        "name": "name",
+        "default": "NULL"
+      },
+      {
+        "name": "indent",
+        "default": "2L"
+      }
+    ],
+    "listing_col": [
+      {
+        "name": "vars",
+        "default": null
+      },
+      {
+        "name": "sep",
+        "default": "NULL"
+      },
+      {
+        "name": "width",
+        "default": "NULL"
+      },
+      {
+        "name": "label",
+        "default": "NULL"
+      },
+      {
+        "name": "name",
+        "default": "NULL"
+      },
+      {
+        "name": "rel_width",
+        "default": "NULL"
+      },
+      {
+        "name": "align",
+        "default": "NULL"
+      },
+      {
+        "name": "layout",
+        "default": "NULL"
+      },
+      {
+        "name": "collapse_repeats",
+        "default": "FALSE"
+      }
+    ],
+    "listing_disp_width": [
+      {
+        "name": "x",
+        "default": null
+      }
+    ],
+    "listing_spec": [
+      {
+        "name": "cols",
+        "default": null
+      },
+      {
+        "name": "type",
+        "default": "\"multiline\""
+      },
+      {
+        "name": "sep",
+        "default": "NULL"
+      },
+      {
+        "name": "spacer",
+        "default": "NULL"
+      },
+      {
+        "name": "spacer_rel_width",
+        "default": "NULL"
+      },
+      {
+        "name": "blank_row",
+        "default": "NULL"
+      },
+      {
+        "name": "blank_row_first",
+        "default": "NULL"
+      },
+      {
+        "name": "align",
+        "default": "NULL"
+      },
+      {
+        "name": "layout",
+        "default": "NULL"
+      },
+      {
+        "name": "wrap",
+        "default": "NULL"
+      },
+      {
+        "name": "record",
+        "default": "TRUE"
+      }
+    ],
+    "listing_split_after": [
+      {
+        "name": "text",
+        "default": null
+      },
+      {
+        "name": "sep",
+        "default": null
+      }
+    ],
+    "listing_take": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "width",
+        "default": null
+      }
+    ],
+    "listing_wrap": [
+      {
+        "name": "text",
+        "default": null
+      },
+      {
+        "name": "width",
+        "default": null
+      },
+      {
+        "name": "sep",
+        "default": "\"/\""
+      },
+      {
+        "name": "layout",
+        "default": "c(\"stack\", \"flow\")"
+      }
+    ],
+    "listing_wrap_code": [
+      {
+        "name": "name",
+        "default": "\"my_wrap\""
+      }
+    ],
+    "normalize_ard": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "keys",
+        "default": "NULL"
+      },
+      {
+        "name": "hierarchy",
+        "default": "character()"
+      },
+      {
+        "name": "overall",
+        "default": "NULL"
+      },
+      {
+        "name": "drop_contexts",
+        "default": "c(\"attributes\", \"total_n\")"
+      },
+      {
+        "name": "drop_key_variables",
+        "default": "FALSE"
+      },
+      {
+        "name": "stack",
+        "default": "NULL"
+      },
+      {
+        "name": "stack_sep",
+        "default": "\" / \""
+      },
+      {
+        "name": "stack_nest",
+        "default": "FALSE"
+      },
+      {
+        "name": "combine",
+        "default": "NULL"
+      }
+    ],
+    "overall_row": [
+      {
+        "name": "label",
+        "default": null
+      },
+      {
+        "name": "from",
+        "default": "NULL"
+      }
+    ],
+    "paginate_cols": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "plan_after": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "plan_append": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "part",
+        "default": null
+      },
+      {
+        "name": "name",
+        "default": "NULL"
+      },
+      {
+        "name": "absent",
+        "default": "c(\"error\", \"skip\")"
+      }
+    ],
+    "plan_apply": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "stage",
+        "default": "c(\"auto\", \"input\", \"args\", \"table\", \"pages\")"
+      }
+    ],
+    "plan_blanks": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "where",
+        "default": "NULL"
+      },
+      {
+        "name": "first",
+        "default": "NULL"
+      },
+      {
+        "name": "last",
+        "default": "NULL"
+      },
+      {
+        "name": "counted",
+        "default": "NULL"
+      }
+    ],
+    "plan_cell_style": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "cols",
+        "default": "NULL"
+      },
+      {
+        "name": "header",
+        "default": "FALSE"
+      },
+      {
+        "name": "where",
+        "default": "NULL"
+      },
+      {
+        "name": "bold",
+        "default": "NULL"
+      },
+      {
+        "name": "italic",
+        "default": "NULL"
+      },
+      {
+        "name": "align",
+        "default": "NULL"
+      },
+      {
+        "name": "color",
+        "default": "NULL"
+      },
+      {
+        "name": "background",
+        "default": "NULL"
+      },
+      {
+        "name": "border",
+        "default": "NULL"
+      },
+      {
+        "name": "underline",
+        "default": "NULL"
+      },
+      {
+        "name": "indent_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "row",
+        "default": "NULL"
+      }
+    ],
+    "plan_cells": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "stats",
+        "default": "NULL"
+      },
+      {
+        "name": "value",
+        "default": "NULL"
+      },
+      {
+        "name": "na",
+        "default": "NULL"
+      },
+      {
+        "name": "notes",
+        "default": "NULL"
+      }
+    ],
+    "plan_col_header": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "header",
+        "default": "NULL"
+      },
+      {
+        "name": "values",
+        "default": "NULL"
+      },
+      {
+        "name": "header_sep",
+        "default": "NULL"
+      },
+      {
+        "name": "col_header_align",
+        "default": "NULL"
+      },
+      {
+        "name": "lines",
+        "default": "NULL"
+      },
+      {
+        "name": "span",
+        "default": "\"each\""
+      }
+    ],
+    "plan_columns": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "widths",
+        "default": "NULL"
+      },
+      {
+        "name": "decimal",
+        "default": "NULL"
+      },
+      {
+        "name": "row_title",
+        "default": "NULL"
+      },
+      {
+        "name": "auto_width",
+        "default": "NULL"
+      },
+      {
+        "name": "sep",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_format",
+        "default": "NULL"
+      },
+      {
+        "name": "column_widths_twips",
+        "default": "NULL"
+      }
+    ],
+    "plan_compare": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "by",
+        "default": "NULL"
+      },
+      {
+        "name": "position",
+        "default": "c(\"last\", \"first\")"
+      }
+    ],
+    "plan_digits": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "rounding",
+        "default": "NULL"
+      }
+    ],
+    "plan_empty": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "text",
+        "default": "\"No subjects met the criteria.\""
+      },
+      {
+        "name": "when",
+        "default": "NULL"
+      },
+      {
+        "name": "position",
+        "default": "NULL"
+      },
+      {
+        "name": "footnote",
+        "default": "NULL"
+      }
+    ],
+    "plan_filter": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "any",
+        "default": "TRUE"
+      },
+      {
+        "name": "parents",
+        "default": "c(\"keep\", \"drop\")"
+      },
+      {
+        "name": "by",
+        "default": "NULL"
+      }
+    ],
+    "plan_footnotes": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "pages",
+        "default": "NULL"
+      },
+      {
+        "name": "border",
+        "default": "NULL"
+      }
+    ],
+    "plan_header_tokens": [
+      {
+        "name": ".plan",
+        "default": null
+      }
+    ],
+    "plan_hide": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "plan_labels": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "plan_layers": [
+      {
+        "name": ".plan",
+        "default": null
+      }
+    ],
+    "plan_levels": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": ".drop_empty",
+        "default": "NULL"
+      }
+    ],
+    "plan_listing": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "type",
+        "default": "NULL"
+      },
+      {
+        "name": "sep",
+        "default": "NULL"
+      },
+      {
+        "name": "spacer",
+        "default": "NULL"
+      },
+      {
+        "name": "spacer_rel_width",
+        "default": "NULL"
+      },
+      {
+        "name": "layout",
+        "default": "NULL"
+      },
+      {
+        "name": "wrap",
+        "default": "NULL"
+      },
+      {
+        "name": "align",
+        "default": "NULL"
+      },
+      {
+        "name": "record",
+        "default": "NULL"
+      }
+    ],
+    "plan_n_candidates": [
+      {
+        "name": ".plan",
+        "default": null
+      }
+    ],
+    "plan_nest": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "plan_paginate_cols": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "at",
+        "default": "NULL"
+      },
+      {
+        "name": "cut_by",
+        "default": "NULL"
+      },
+      {
+        "name": "every",
+        "default": "NULL"
+      },
+      {
+        "name": "keep",
+        "default": "NULL"
+      },
+      {
+        "name": "col_header",
+        "default": "NULL"
+      },
+      {
+        "name": "fit",
+        "default": "NULL"
+      },
+      {
+        "name": "allow_span_break",
+        "default": "NULL"
+      },
+      {
+        "name": "order",
+        "default": "NULL"
+      }
+    ],
+    "plan_paginate_group": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "col",
+        "default": "NULL"
+      },
+      {
+        "name": "keep",
+        "default": "NULL"
+      },
+      {
+        "name": "heading",
+        "default": "NULL"
+      },
+      {
+        "name": "heading_at",
+        "default": "NULL"
+      }
+    ],
+    "plan_paginate_rows": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "max_rows",
+        "default": "NULL"
+      },
+      {
+        "name": "split",
+        "default": "NULL"
+      },
+      {
+        "name": "break_before",
+        "default": "NULL"
+      },
+      {
+        "name": "min_group_rows",
+        "default": "NULL"
+      },
+      {
+        "name": "cont_label",
+        "default": "NULL"
+      },
+      {
+        "name": "page_by",
+        "default": "NULL"
+      },
+      {
+        "name": "heading",
+        "default": "NULL"
+      },
+      {
+        "name": "heading_at",
+        "default": "NULL"
+      },
+      {
+        "name": "na_label",
+        "default": "NULL"
+      }
+    ],
+    "plan_row_group": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "mode",
+        "default": "NULL"
+      },
+      {
+        "name": "collapse",
+        "default": "NULL"
+      },
+      {
+        "name": "group_col",
+        "default": "NULL"
+      }
+    ],
+    "plan_sort": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "stat",
+        "default": "NULL"
+      },
+      {
+        "name": "keep",
+        "default": "NULL"
+      }
+    ],
+    "plan_stat_groups": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": ".variables",
+        "default": "NULL"
+      },
+      {
+        "name": ".others",
+        "default": "NULL"
+      }
+    ],
+    "plan_stub": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "vars",
+        "default": "NULL"
+      },
+      {
+        "name": "name",
+        "default": "NULL"
+      },
+      {
+        "name": "indent",
+        "default": "NULL"
+      },
+      {
+        "name": "group_summary",
+        "default": "NULL"
+      },
+      {
+        "name": "before",
+        "default": "NULL"
+      },
+      {
+        "name": "heading",
+        "default": "NULL"
+      }
+    ],
+    "plan_style": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "border",
+        "default": "NULL"
+      },
+      {
+        "name": "align_count_pct",
+        "default": "NULL"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "NULL"
+      },
+      {
+        "name": "row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "row_height_exact",
+        "default": "NULL"
+      },
+      {
+        "name": "header_row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "blank_row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_left_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_right_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_top_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_bottom_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_valign",
+        "default": "NULL"
+      },
+      {
+        "name": "table_align",
+        "default": "NULL"
+      },
+      {
+        "name": "markup",
+        "default": "NULL"
+      },
+      {
+        "name": "blank_row_normalize",
+        "default": "NULL"
+      },
+      {
+        "name": "border_header",
+        "default": "NULL"
+      },
+      {
+        "name": "border_spanning",
+        "default": "NULL"
+      },
+      {
+        "name": "border_body",
+        "default": "NULL"
+      },
+      {
+        "name": "border_first_row",
+        "default": "NULL"
+      },
+      {
+        "name": "border_last_row",
+        "default": "NULL"
+      },
+      {
+        "name": "border_group",
+        "default": "NULL"
+      },
+      {
+        "name": "header_align",
+        "default": "NULL"
+      },
+      {
+        "name": "header_bold",
+        "default": "NULL"
+      },
+      {
+        "name": "header_italic",
+        "default": "NULL"
+      },
+      {
+        "name": "align",
+        "default": "NULL"
+      },
+      {
+        "name": "bold",
+        "default": "NULL"
+      },
+      {
+        "name": "italic",
+        "default": "NULL"
+      },
+      {
+        "name": "underline",
+        "default": "NULL"
+      },
+      {
+        "name": "table_width_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "table_width_pct",
+        "default": "NULL"
+      },
+      {
+        "name": "table_width_pct_of_writable",
+        "default": "NULL"
+      }
+    ],
+    "plan_template": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "cols",
+        "default": "NULL"
+      },
+      {
+        "name": "hierarchy",
+        "default": "character()"
+      },
+      {
+        "name": "form",
+        "default": "c(\"plan\", \"widen\")"
+      },
+      {
+        "name": "file",
+        "default": "NULL"
+      },
+      {
+        "name": "pipe",
+        "default": "NULL"
+      }
+    ],
+    "plan_titles": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      },
+      {
+        "name": "pages",
+        "default": "NULL"
+      },
+      {
+        "name": "border",
+        "default": "NULL"
+      }
+    ],
+    "plan_total": [
+      {
+        "name": ".plan",
+        "default": null
+      },
+      {
+        "name": "label",
+        "default": "NULL"
+      },
+      {
+        "name": "position",
+        "default": "NULL"
+      },
+      {
+        "name": "direction",
+        "default": "NULL"
+      }
+    ],
+    "pull_ard": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "cols",
+        "default": null
+      },
+      {
+        "name": "stat",
+        "default": "\"N\""
+      },
+      {
+        "name": "variable",
+        "default": "NULL"
+      },
+      {
+        "name": "context",
+        "default": "NULL"
+      },
+      {
+        "name": "levels",
+        "default": "NULL"
+      },
+      {
+        "name": "sep",
+        "default": "\"____\""
+      }
+    ],
+    "round_num": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "digits",
+        "default": "0"
+      },
+      {
+        "name": "rounding",
+        "default": "NULL"
+      }
+    ],
+    "rtf_border": [
+      {
+        "name": "all",
+        "default": "NULL"
+      },
+      {
+        "name": "top",
+        "default": "NULL"
+      },
+      {
+        "name": "bottom",
+        "default": "NULL"
+      },
+      {
+        "name": "left",
+        "default": "NULL"
+      },
+      {
+        "name": "right",
+        "default": "NULL"
+      },
+      {
+        "name": "inside_h",
+        "default": "NULL"
+      },
+      {
+        "name": "inside_v",
+        "default": "NULL"
+      }
+    ],
+    "rtf_border_line": [
+      {
+        "name": "style",
+        "default": "\"single\""
+      },
+      {
+        "name": "width",
+        "default": "15L"
+      },
+      {
+        "name": "color",
+        "default": "NULL"
+      }
+    ],
+    "rtf_col_header": [
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "rtf_columns": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "rtf_config": [
+      {
+        "name": "doc",
+        "default": null
+      },
+      {
+        "name": "font_table",
+        "default": "NULL"
+      },
+      {
+        "name": "color_table",
+        "default": "NULL"
+      },
+      {
+        "name": "page",
+        "default": "NULL"
+      },
+      {
+        "name": "watermark",
+        "default": "NULL"
+      },
+      {
+        "name": "font_lang",
+        "default": "NULL"
+      },
+      {
+        "name": "style",
+        "default": "NULL"
+      }
+    ],
+    "rtf_document": [
+      {
+        "name": "font_table",
+        "default": "NULL"
+      },
+      {
+        "name": "color_table",
+        "default": "NULL"
+      },
+      {
+        "name": "page",
+        "default": "NULL"
+      },
+      {
+        "name": "watermark",
+        "default": "NULL"
+      },
+      {
+        "name": "program",
+        "default": "NULL"
+      },
+      {
+        "name": "tokens",
+        "default": "NULL"
+      },
+      {
+        "name": "program_fallback",
+        "default": "NULL"
+      },
+      {
+        "name": "font_lang",
+        "default": "NULL"
+      },
+      {
+        "name": "style",
+        "default": "NULL"
+      },
+      {
+        "name": "file",
+        "default": "NULL"
+      }
+    ],
+    "rtf_figures": [
+      {
+        "name": "doc",
+        "default": null
+      },
+      {
+        "name": "figures",
+        "default": null
+      },
+      {
+        "name": "width_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "align",
+        "default": "\"center\""
+      },
+      {
+        "name": "titles",
+        "default": "NULL"
+      },
+      {
+        "name": "footnotes",
+        "default": "NULL"
+      },
+      {
+        "name": "page_break",
+        "default": "TRUE"
+      },
+      {
+        "name": "space_before",
+        "default": "0L"
+      },
+      {
+        "name": "render_width",
+        "default": "NULL"
+      },
+      {
+        "name": "render_height",
+        "default": "NULL"
+      },
+      {
+        "name": "render_dpi",
+        "default": "NULL"
+      },
+      {
+        "name": "png_device",
+        "default": "NULL"
+      },
+      {
+        "name": "render_format",
+        "default": "NULL"
+      }
+    ],
+    "rtf_footer": [
+      {
+        "name": "rows",
+        "default": null
+      },
+      {
+        "name": "border",
+        "default": "rtf_border(top = TRUE)"
+      },
+      {
+        "name": "width_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "width",
+        "default": "NULL"
+      },
+      {
+        "name": "row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "NULL"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "markup",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_left_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_right_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_top_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_bottom_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "drop_empty_rows",
+        "default": "FALSE"
+      },
+      {
+        "name": "color",
+        "default": "NULL"
+      }
+    ],
+    "rtf_footnotes": [
+      {
+        "name": "doc",
+        "default": null
+      },
+      {
+        "name": "footnotes",
+        "default": null
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "NULL"
+      },
+      {
+        "name": "row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "markup",
+        "default": "NULL"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "align",
+        "default": "NULL"
+      },
+      {
+        "name": "border",
+        "default": "NULL"
+      }
+    ],
+    "rtf_header": [
+      {
+        "name": "rows",
+        "default": null
+      },
+      {
+        "name": "border",
+        "default": "NULL"
+      },
+      {
+        "name": "width_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "width",
+        "default": "NULL"
+      },
+      {
+        "name": "row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "NULL"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "markup",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_left_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_right_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_top_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_bottom_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "drop_empty_rows",
+        "default": "FALSE"
+      },
+      {
+        "name": "color",
+        "default": "NULL"
+      }
+    ],
+    "rtf_header_source": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "level",
+        "default": "c(\"explicit\", \"default\", \"all\")"
+      },
+      {
+        "name": "snippet",
+        "default": "TRUE"
+      },
+      {
+        "name": "add_span_level",
+        "default": "FALSE"
+      },
+      {
+        "name": "stub",
+        "default": "1"
+      }
+    ],
+    "rtf_layout": [
+      {
+        "name": "doc",
+        "default": null
+      }
+    ],
+    "rtf_page": [
+      {
+        "name": "paper_size",
+        "default": "\"letter\""
+      },
+      {
+        "name": "orientation",
+        "default": "\"landscape\""
+      },
+      {
+        "name": "width_in",
+        "default": "NULL"
+      },
+      {
+        "name": "height_in",
+        "default": "NULL"
+      },
+      {
+        "name": "margin_top_in",
+        "default": "0.75"
+      },
+      {
+        "name": "margin_bottom_in",
+        "default": "0.75"
+      },
+      {
+        "name": "margin_left_in",
+        "default": "0.75"
+      },
+      {
+        "name": "margin_right_in",
+        "default": "0.75"
+      },
+      {
+        "name": "header_dist_in",
+        "default": "NULL"
+      },
+      {
+        "name": "footer_dist_in",
+        "default": "NULL"
+      }
+    ],
+    "rtf_replace_text": [
+      {
+        "name": "input_file",
+        "default": null
+      },
+      {
+        "name": "target",
+        "default": null
+      },
+      {
+        "name": "replacement",
+        "default": null
+      },
+      {
+        "name": "output_file",
+        "default": "NULL"
+      },
+      {
+        "name": "encoding",
+        "default": "\"UTF-8\""
+      },
+      {
+        "name": "use_regex",
+        "default": "FALSE"
+      },
+      {
+        "name": "case_insensitive",
+        "default": "FALSE"
+      },
+      {
+        "name": "backup",
+        "default": "TRUE"
+      }
+    ],
+    "rtf_section": [
+      {
+        "name": "doc",
+        "default": null
+      },
+      {
+        "name": "page",
+        "default": "NULL"
+      },
+      {
+        "name": "secinfo",
+        "default": "NULL"
+      },
+      {
+        "name": "header",
+        "default": "NULL"
+      },
+      {
+        "name": "footer",
+        "default": "NULL"
+      }
+    ],
+    "rtf_style": [
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "NULL"
+      },
+      {
+        "name": "row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_left_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_right_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_top_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_bottom_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "markup",
+        "default": "NULL"
+      },
+      {
+        "name": "color",
+        "default": "NULL"
+      },
+      {
+        "name": "title_format",
+        "default": "NULL"
+      },
+      {
+        "name": "footnote_format",
+        "default": "NULL"
+      },
+      {
+        "name": "title_width",
+        "default": "NULL"
+      },
+      {
+        "name": "footnote_width",
+        "default": "NULL"
+      },
+      {
+        "name": "table",
+        "default": "NULL"
+      },
+      {
+        "name": "titles",
+        "default": "NULL"
+      },
+      {
+        "name": "footnotes",
+        "default": "NULL"
+      },
+      {
+        "name": "header",
+        "default": "NULL"
+      },
+      {
+        "name": "footer",
+        "default": "NULL"
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "rtf_table_style": [
+      {
+        "name": "border_header",
+        "default": "NULL"
+      },
+      {
+        "name": "border_spanning",
+        "default": "NULL"
+      },
+      {
+        "name": "border_body",
+        "default": "NULL"
+      },
+      {
+        "name": "border_first_row",
+        "default": "NULL"
+      },
+      {
+        "name": "border_last_row",
+        "default": "NULL"
+      },
+      {
+        "name": "border_group",
+        "default": "NULL"
+      },
+      {
+        "name": "header_align",
+        "default": "NULL"
+      },
+      {
+        "name": "header_bold",
+        "default": "FALSE"
+      },
+      {
+        "name": "header_italic",
+        "default": "FALSE"
+      },
+      {
+        "name": "align",
+        "default": "NULL"
+      },
+      {
+        "name": "bold",
+        "default": "FALSE"
+      },
+      {
+        "name": "italic",
+        "default": "FALSE"
+      },
+      {
+        "name": "underline",
+        "default": "FALSE"
+      },
+      {
+        "name": "cell_padding_left_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_right_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_top_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_bottom_twips",
+        "default": "NULL"
+      }
+    ],
+    "rtf_table_style_tfl": [],
+    "rtf_table_style_with": [
+      {
+        "name": "style",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "rtf_tables": [
+      {
+        "name": "doc",
+        "default": null
+      },
+      {
+        "name": "tables",
+        "default": null
+      },
+      {
+        "name": "titles",
+        "default": "NULL"
+      },
+      {
+        "name": "footnotes",
+        "default": "NULL"
+      },
+      {
+        "name": "auto_section",
+        "default": "NULL"
+      },
+      {
+        "name": "section_label_align",
+        "default": "\"left\""
+      },
+      {
+        "name": "auto_title",
+        "default": "NULL"
+      },
+      {
+        "name": "title_label_align",
+        "default": "\"left\""
+      },
+      {
+        "name": "page_break",
+        "default": "TRUE"
+      },
+      {
+        "name": "first_rows",
+        "default": "NULL"
+      },
+      {
+        "name": "space_before",
+        "default": "0L"
+      },
+      {
+        "name": "cont_title",
+        "default": "NULL"
+      }
+    ],
+    "rtf_text_tokens": [
+      {
+        "name": "doc",
+        "default": "NULL"
+      }
+    ],
+    "rtf_titles": [
+      {
+        "name": "doc",
+        "default": null
+      },
+      {
+        "name": "titles",
+        "default": null
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "NULL"
+      },
+      {
+        "name": "row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "markup",
+        "default": "NULL"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "align",
+        "default": "NULL"
+      },
+      {
+        "name": "border",
+        "default": "NULL"
+      }
+    ],
+    "rtf_watermark": [
+      {
+        "name": "text",
+        "default": null
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "144L"
+      },
+      {
+        "name": "color",
+        "default": "\"#C8C8C8\""
+      },
+      {
+        "name": "angle",
+        "default": "-45"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "width_in",
+        "default": "6"
+      },
+      {
+        "name": "height_in",
+        "default": "2"
+      }
+    ],
+    "rtfplot": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "width_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "align",
+        "default": "\"center\""
+      },
+      {
+        "name": "render_width",
+        "default": "6.5"
+      },
+      {
+        "name": "render_height",
+        "default": "4.5"
+      },
+      {
+        "name": "render_dpi",
+        "default": "300"
+      },
+      {
+        "name": "png_device",
+        "default": "NULL"
+      },
+      {
+        "name": "render_format",
+        "default": "NULL"
+      }
+    ],
+    "rtfreporter_ai_manual": [
+      {
+        "name": "dir",
+        "default": "NULL"
+      },
+      {
+        "name": "ard",
+        "default": "NULL"
+      },
+      {
+        "name": "which",
+        "default": "c(\"user\", \"dev\")"
+      },
+      {
+        "name": "overwrite",
+        "default": "FALSE"
+      },
+      {
+        "name": "shell",
+        "default": "NULL"
+      },
+      {
+        "name": "size",
+        "default": "c(\"full\", \"short\")"
+      },
+      {
+        "name": "values",
+        "default": "FALSE"
+      }
+    ],
+    "rtfreporter_options": [],
+    "rtfreporter_reset_defaults": [],
+    "rtfreporter_validation_kit": [
+      {
+        "name": "dir",
+        "default": null
+      },
+      {
+        "name": "overwrite",
+        "default": "FALSE"
+      }
+    ],
+    "rtftable": [
+      {
+        "name": "data",
+        "default": null
+      },
+      {
+        "name": "col_header",
+        "default": "NULL"
+      },
+      {
+        "name": "col_header_align",
+        "default": "NULL"
+      },
+      {
+        "name": "col_spec",
+        "default": "NULL"
+      },
+      {
+        "name": "row_title",
+        "default": "NULL"
+      },
+      {
+        "name": "border",
+        "default": "\"tfl\""
+      },
+      {
+        "name": "blank_rows",
+        "default": "NULL"
+      },
+      {
+        "name": "read_attributes",
+        "default": "TRUE"
+      },
+      {
+        "name": "style",
+        "default": "NULL"
+      },
+      {
+        "name": "col_rel_width",
+        "default": "NULL"
+      },
+      {
+        "name": "column_widths_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "table_width_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "table_width_pct_of_writable",
+        "default": "NULL"
+      },
+      {
+        "name": "table_width_pct",
+        "default": "NULL"
+      },
+      {
+        "name": "table_align",
+        "default": "\"left\""
+      },
+      {
+        "name": "row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "NULL"
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "row_height_exact",
+        "default": "FALSE"
+      },
+      {
+        "name": "header_row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "blank_row_height_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_left_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_right_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_top_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_padding_bottom_twips",
+        "default": "NULL"
+      },
+      {
+        "name": "cell_valign",
+        "default": "\"bottom\""
+      },
+      {
+        "name": "cell_styles",
+        "default": "NULL"
+      },
+      {
+        "name": "blank_row_normalize",
+        "default": "c(\"detect\", \"collapse\")"
+      },
+      {
+        "name": "markup",
+        "default": "NULL"
+      }
+    ],
+    "set_blank_rows": [
+      {
+        "name": "data",
+        "default": null
+      },
+      {
+        "name": "blank_rows",
+        "default": "NULL"
+      },
+      {
+        "name": "blank_row_first",
+        "default": "FALSE"
+      },
+      {
+        "name": "blank_row_end",
+        "default": "FALSE"
+      },
+      {
+        "name": "group_col",
+        "default": "NULL"
+      },
+      {
+        "name": "group_by",
+        "default": "c(\"auto\", \"indent\", \"value\", \"filled\")"
+      }
+    ],
+    "set_col_header": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "set_decimal_split": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "stub_cols": [
+      {
+        "name": "data",
+        "default": null
+      },
+      {
+        "name": "vars",
+        "default": null
+      },
+      {
+        "name": "label",
+        "default": "NULL"
+      },
+      {
+        "name": "indent",
+        "default": "4L"
+      },
+      {
+        "name": "group_summary",
+        "default": "c(\"empty\", \"parent\")"
+      },
+      {
+        "name": "layout",
+        "default": "c(\"merged\", \"columns\")"
+      },
+      {
+        "name": "label_span",
+        "default": "FALSE"
+      }
+    ],
+    "stub_spec": [
+      {
+        "name": "vars",
+        "default": null
+      },
+      {
+        "name": "label",
+        "default": "NULL"
+      },
+      {
+        "name": "indent",
+        "default": "4L"
+      },
+      {
+        "name": "group_summary",
+        "default": "c(\"empty\", \"parent\")"
+      },
+      {
+        "name": "layout",
+        "default": "c(\"merged\", \"columns\")"
+      },
+      {
+        "name": "label_span",
+        "default": "FALSE"
+      }
+    ],
+    "style_body": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "style_cols": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "style_header": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "style_zone": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "...",
+        "default": null
+      }
+    ],
+    "table_plan": [
+      {
+        "name": "x",
+        "default": "NULL"
+      },
+      {
+        "name": "cols",
+        "default": "NULL"
+      },
+      {
+        "name": "rows",
+        "default": "NULL"
+      },
+      {
+        "name": "label",
+        "default": "NULL"
+      },
+      {
+        "name": "stat",
+        "default": "NULL"
+      },
+      {
+        "name": "show_keys",
+        "default": "NULL"
+      },
+      {
+        "name": "value",
+        "default": "NULL"
+      }
+    ],
+    "text_width_in": [
+      {
+        "name": "text",
+        "default": null
+      },
+      {
+        "name": "font",
+        "default": "NULL"
+      },
+      {
+        "name": "font_size_half_points",
+        "default": "18L"
+      }
+    ],
+    "widen_ard": [
+      {
+        "name": "x",
+        "default": null
+      },
+      {
+        "name": "cols",
+        "default": null
+      },
+      {
+        "name": "rows",
+        "default": "NULL"
+      },
+      {
+        "name": "label",
+        "default": "\".label\""
+      },
+      {
+        "name": "cells",
+        "default": "\"{n} ({p})\""
+      },
+      {
+        "name": "stats",
+        "default": "c(\"cells\", \"rows\")"
+      },
+      {
+        "name": "value",
+        "default": "c(\"stat\", \"stat_fmt\")"
+      },
+      {
+        "name": "levels",
+        "default": "NULL"
+      },
+      {
+        "name": "labels",
+        "default": "NULL"
+      },
+      {
+        "name": "sort",
+        "default": "FALSE"
+      },
+      {
+        "name": "sep",
+        "default": "\"____\""
+      },
+      {
+        "name": "rounding",
+        "default": "NULL"
+      },
+      {
+        "name": "sort_stat",
+        "default": "NULL"
+      },
+      {
+        "name": "na",
+        "default": "NA_character_"
+      },
+      {
+        "name": "notes",
+        "default": "TRUE"
+      },
+      {
+        "name": "stat_groups",
+        "default": "NULL"
+      },
+      {
+        "name": "compare",
+        "default": "NULL"
+      },
+      {
+        "name": "show_keys",
+        "default": "NULL"
+      },
+      {
+        "name": "filter",
+        "default": "NULL"
+      }
+    ]
+  }
+}

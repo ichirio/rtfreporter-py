@@ -15,16 +15,21 @@ from collections.abc import Callable
 
 from .config import _opt
 
-_SQRT_EPS = math.sqrt(2.220446049250313e-16)
+_EPS = 2.220446049250313e-16
 
 
 def _round_half_up(x: float, digits: int = 0) -> float:
     """Half-away-from-zero rounding, as SAS does it.  The epsilon term defeats
-    the binary representation of values like 2.675 (stored as 2.67499...)."""
+    the binary representation of values like 2.675 (stored as 2.67499...): a
+    few units in the last place of z (4 machine epsilons, relative), and
+    below 0.5, so a whole z of 1e15 stays whole.  A negative value that
+    rounds to zero is zero, not -0."""
     if math.isnan(x) or math.isinf(x):
         return x
     z = abs(x) * 10**digits
-    return math.copysign(math.floor(z + 0.5 + _SQRT_EPS * abs(z)) / 10**digits, x) if x != 0 else 0.0
+    fuzz = min(4 * _EPS * z, 0.25)
+    r = math.copysign(math.floor(z + 0.5 + fuzz) / 10**digits, x)
+    return 0.0 if r == 0 else r
 
 
 def _round_half_even(x: float, digits: int = 0) -> float:
@@ -56,9 +61,12 @@ def _round_half_even(x: float, digits: int = 0) -> float:
 
 def rounding_type(rounding: str | None = None) -> str:
     """The rounding family, resolved once: ``None`` reads the
-    ``rtfreporter.rounding`` option."""
+    ``rtfreporter.rounding`` option.  Its case is not significant (``"SAS"``
+    is ``"sas"``): the value comes back in lower case."""
     if rounding is None:
         rounding = _opt("rounding")
+    if isinstance(rounding, str):
+        rounding = rounding.lower()
     if not isinstance(rounding, str) or rounding not in ("r", "sas"):
         raise ValueError(
             '`rounding` must be "r" (half to even, as round() does) '
@@ -72,13 +80,17 @@ def rounder(rounding: str | None = None) -> Callable[[float, int], float]:
     return _round_half_up if rounding_type(rounding) == "sas" else _round_half_even
 
 
-def _check_digits(d, arg: str, fn: str) -> int:
-    try:
-        v = int(d)
-    except (TypeError, ValueError):
-        v = None
-    if v is None or isinstance(d, bool) or v < 0:
-        raise ValueError(f"`{fn}({arg}=)` must be a single non-negative integer.")
+def _check_digits(d, arg: str, fn: str, whole: bool = True, min_: int = 0) -> int:
+    """A count of digits.  ``whole`` also refuses a fractional value (1.5);
+    :func:`round_num` cuts one to an integer instead.  ``min_=1`` is for a
+    count of significant digits: zero of them prints nothing.  A string or a
+    bool is not read as a number."""
+    num = isinstance(d, (int, float)) and not isinstance(d, bool)
+    frac = whole and num and math.isfinite(d) and d != round(d)
+    v = int(d) if num and math.isfinite(d) else None
+    if not num or frac or v is None or v < min_:
+        kind = "positive" if min_ > 0 else "non-negative"
+        raise ValueError(f"`{fn}({arg}=)` must be a single {kind} integer.")
     return v
 
 
@@ -100,7 +112,7 @@ def round_num(x, digits: int = 0, rounding: str | None = None):
         >>> round_num(2.675, 2, rounding="sas")
         2.68
     """
-    d = _check_digits(digits, "digits", "round_num")
+    d = _check_digits(digits, "digits", "round_num", whole=False)
     rnd = rounder(rounding)
 
     def one(v):
@@ -150,6 +162,9 @@ def _fmt_num_one(v, dec_fun, rnd, na: str, recompute: bool) -> str:
         if d2 != d:
             d = d2
             r = rnd(v, d)
+    # (a negative value that rounds to zero prints "0.00", not "-0.00")
+    if r == 0:
+        r = 0.0
     return f"{r:.{int(d)}f}"
 
 
@@ -208,7 +223,10 @@ def fmt_signif(x, digits: int = 3, rounding: str | None = None,
     vals, vec = _as_values(x)
     for v in vals:
         _check_num_value(v, "fmt_signif")
-    d = _check_digits(digits, "digits", "fmt_signif")
+    from .format_count_pct import check_na_text
+
+    na = check_na_text(na)
+    d = _check_digits(digits, "digits", "fmt_signif", min_=1)
     small = _check_small(small)
     rnd = rounder(rounding)
     out = [_fmt_num_one(v, lambda z: _signif_decimals(z, d, small), rnd, na, True)
@@ -226,6 +244,9 @@ def fmt_round(x, digits: int = 2, rounding: str | None = None, na: str = ""):
     vals, vec = _as_values(x)
     for v in vals:
         _check_num_value(v, "fmt_round")
+    from .format_count_pct import check_na_text
+
+    na = check_na_text(na)
     d = _check_digits(digits, "digits", "fmt_round")
     rnd = rounder(rounding)
     out = [_fmt_num_one(v, lambda z: d, rnd, na, False) for v in vals]
@@ -246,7 +267,7 @@ def _format_rule_to_dec(rule, key: str, small: str):
         )
     sm = _check_small(rule.get("small", small))
     if has_s:
-        s = _check_digits(rule["signif"], "signif", "fmt_numeric")
+        s = _check_digits(rule["signif"], "signif", "fmt_numeric", min_=1)
         return lambda v: _signif_decimals(v, s, sm)
     d = _check_digits(rule["digits"], "digits", "fmt_numeric")
     return lambda v: d
@@ -343,7 +364,7 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
                 "Give exactly one of `signif` or `digits` (or use `by` + `formats`)."
             )
         if signif is not None:
-            s = _check_digits(signif, "signif", "fmt_numeric")
+            s = _check_digits(signif, "signif", "fmt_numeric", min_=1)
             dec, recompute = (lambda z: _signif_decimals(z, s, small)), True
         else:
             d = _check_digits(digits, "digits", "fmt_numeric")

@@ -22,7 +22,7 @@ def _simple_doc():
 def test_document_header_tokens():
     rtf = _simple_doc().to_rtf()
     assert rtf.startswith("{\\rtf1\\ansi\\ansicpg1252")
-    assert r"{\fonttbl{\f0\fnil\fcharset0 Courier;}}" in rtf
+    assert r"{\fonttbl{\f0\fnil\fcharset0 Courier New;}}" in rtf
     assert r"\colortbl" in rtf
 
 

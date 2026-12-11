@@ -75,6 +75,9 @@ class SpanCell:
     italic: bool = False
     underline: bool = False
     border: Border | None = None
+    #: a label row's cell made by style_header() so it can carry its own
+    #: border: the column's header styling still reaches it (R #872)
+    promoted: bool = False
 
 
 @dataclass
@@ -288,6 +291,17 @@ def _is_span_row(row) -> bool:
     if isinstance(row, (list, tuple)) and row:
         return all(isinstance(c, (_ColCellSpec, SpanCell)) for c in row)
     return False
+
+
+def _has_header(col_header) -> bool:
+    """Whether a ``col_header`` argument writes a header: ``None`` writes the
+    column names; only an empty one writes none (R #871)."""
+    if col_header is None:
+        return True
+    try:
+        return len(col_header) > 0
+    except TypeError:
+        return True
 
 
 def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[HeaderRow]:
@@ -836,12 +850,13 @@ def rtftable(
     )
     # Border: normalise to a TableBorder (or None for no borders), then expand
     # the whole-table shortcuts (outer / inside_h / inside_v) into the five
-    # zones.  Whether a column header was GIVEN decides where the table's top
-    # edge lands (as in R: the default header drawn from the column names does
-    # not count).
+    # zones.  Whether the table has a header decides where the table's top
+    # edge lands.  The default header drawn from the column names counts (R
+    # #871): it is written as one, so the top rule goes above it; only an
+    # empty header (``col_header=[]``) is none.
     border_resolved = expand_table_border(
         normalize_table_border(border),
-        has_header=col_header is not None,
+        has_header=_has_header(col_header),
     )
     # Raised here because it needs the shape of the table to know whether the
     # pre-0.5 reading would have produced anything different.

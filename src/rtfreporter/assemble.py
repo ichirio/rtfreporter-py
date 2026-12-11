@@ -23,6 +23,8 @@ import os
 import re
 from dataclasses import dataclass
 
+from ._escape import rtf_unicode_decode, rtf_unicode_escape
+
 # -- TOC entries (the internal list a table of contents becomes) -------------
 
 
@@ -185,7 +187,7 @@ def _toc_escape(x) -> str:
         elif ch == "}":
             out.append("\\}")
         elif cp > 127:
-            out.append(f"\\u{cp}?")
+            out.append(rtf_unicode_escape(cp))
         else:
             out.append(ch)
     return "".join(out)
@@ -196,12 +198,10 @@ _TITLE_RE = re.compile(r"\\qc\\li[0-9]+\\ri[0-9]+\s+\\b\s+(.+?)\\b0")
 
 def _rtf_unescape(text: str) -> str:
     """Reverse the RTF escaping applied to a title cell."""
-    # \uNNNN? -> the character; then the literal brace / backslash escapes.
-    def _u(m):
-        cp = int(m.group(1))
-        return " " if cp == 160 else chr(((cp % 65536) + 65536) % 65536)
-
-    text = re.sub(r"\\u(-?[0-9]+)\?", _u, text)
+    # \uNNNN? -> the character (signed or not, a surrogate pair one
+    # character); a no-break space reads as a space.  Then the literal brace
+    # / backslash escapes.
+    text = rtf_unicode_decode(text).replace("\u00a0", " ")
     text = text.replace("\\{", "{").replace("\\}", "}").replace("\\\\", "\\")
     return text.strip()
 

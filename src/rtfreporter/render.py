@@ -26,6 +26,7 @@ from .borders import (
     merge_border,
     zone_row_border,
 )
+from .default_widths import default_cellx_widths
 from .element_style import f_cmd_for, fs_cmd_for, resolve_block_width, resolve_element_metrics
 from .figure import Figure
 from .header_footer import HeaderFooter, normalize_hf
@@ -76,7 +77,10 @@ def _effective_row_border(base: Border | None, over: Border | None) -> Border | 
 
 
 def compute_cellx(ncols: int, writable: int, tbl: RtfTable) -> list[int]:
-    """Cumulative right-edge positions (twips) for each column."""
+    """Cumulative right-edge positions (twips) for each column.
+
+    Priority: ``column_widths_twips`` > ``col_rel_width`` > the default
+    (:func:`~rtfreporter.default_col_widths`)."""
     if tbl.column_widths_twips is not None:
         widths = [int(w) for w in tbl.column_widths_twips]
         if len(widths) != ncols:
@@ -99,10 +103,9 @@ def compute_cellx(ncols: int, writable: int, tbl: RtfTable) -> list[int]:
         widths[-1] = total - sum(widths[:-1])
         return _cumsum(widths)
 
-    cell_w = max(1, total // ncols)
-    widths = [cell_w] * ncols
-    widths[-1] = total - sum(widths[:-1])
-    return _cumsum(widths)
+    # None given: the row headings by their content, the data columns sharing
+    # the rest (default_col_widths())
+    return _cumsum(default_cellx_widths(tbl, ncols, total))
 
 
 def _cumsum(values: list[int]) -> list[int]:

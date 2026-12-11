@@ -50,7 +50,8 @@ def test_rounding_type_reads_the_option_and_checks_it():
         assert nf.round_num(0.5, rounding="r") == 0.0   # ... an explicit value wins
     finally:
         rtfreporter_options(rounding=old)
-    for bad in ("R", "even", 1):
+    assert nf.rounding_type("SAS") == "sas"   # case is ignored, as in R
+    for bad in ("even", 1):
         with pytest.raises(ValueError, match="rounding"):
             nf.rounding_type(bad)
 

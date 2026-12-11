@@ -8,6 +8,35 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The version is **0.5.0.dev0**.
 
+### Changed: R 0.9.0's defaults and output
+
+Every xcheck golden is re-rendered by R v0.9.0 (0858f0d), and the port
+writes the same bytes:
+
+- The default font is Courier New (R #723).
+- A table that gives no widths sizes the row-heading columns by their
+  content and shares the rest equally (`default_col_widths()`, R 4c05c50);
+  `paginate_cols()` splits on the whole table's default widths.
+- A number that rounds to zero prints without a minus sign ("-0" is gone),
+  and `rounding=` ignores case.
+- Non-ASCII characters are written as signed 16-bit `\uN?`, with a
+  surrogate pair above U+FFFF (R #829).
+- Listings: a record's lines are one value when repeats are blanked (a
+  wrapped key no longer makes the next key look new), and a continuation
+  row that heads a page blanks its first record's repeat.
+- `rtftable(border=)` puts the top rule above the column-name header even
+  when no `col_header` is given (R #871).
+- `style_header()` column styling also reaches label rows an earlier call
+  turned into cells (R #872).
+- Header and footer bands open with the document font (`\f0`).
+- A gt spanner is centred, as gt prints it, unless `tab_style()` aligns it
+  (R #1023).
+- `align_count_pct` keeps a percent's own decimals ("9.96" stays "9.96",
+  R #969).
+
+The assemble `toc_table` comparison is an expected failure until R #1049
+(`toc_page_numbering` removed) is ported.
+
 ### Removed: the API R removed in 0.9.0 (R #788)
 
 R 0.9.0 removed the API it deprecated in 0.5.0 - 0.8.x; the port removes the

@@ -1,7 +1,7 @@
 """Page geometry and document-wide default formatting.
 
 Ported from ``R/rtf_page.R`` and ``R/rtfreport.R`` (``.resolve_page_geometry``).
-Defaults: landscape US Letter with uniform 0.75" margins, Courier 9pt.
+Defaults: landscape US Letter with uniform 0.75" margins, Courier New 9pt.
 """
 
 from __future__ import annotations
@@ -148,7 +148,7 @@ class DefaultFormat:
         title_format: How the title renders -- ``"text"`` (default) or ``"table"``.
         footnote_format: How the footnote renders -- ``"table"`` (default) or
             ``"text"``.
-        font: Font family name (default ``"Courier"``).
+        font: Font family name (default ``"Courier New"``).
         title_width, footnote_width: How wide the title / footnote block is
             (#291): ``"content"`` (the default -- the width of the table body),
             ``"page"`` (the writable width), a fraction of the writable width,
@@ -162,7 +162,7 @@ class DefaultFormat:
     markup: str = "script"
     title_format: str = "text"
     footnote_format: str = "table"
-    font: str = "Courier"
+    font: str = "Courier New"
     title_width: object = None
     footnote_width: object = None
 

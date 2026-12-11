@@ -46,6 +46,10 @@ def test_assemble_matches_r(tmp_path, name, book_page):
     assert _norm(out.read_text(encoding="utf-8")) == expected
 
 
+@pytest.mark.xfail(
+    reason="golden is R 0.8.2.9026's: R 0.9.0 removed toc_page_numbering (R #1049), "
+           "so assemble_r.R cannot re-render it until #1049 is ported (the next PR)",
+    strict=True)
 def test_toc_table_matches_r(tmp_path):
     """``assemble_rtf(toc=<table>)`` with no ``input_files`` (R 0.8.2.9014)."""
     inputs = [_one(tmp_path, "T1", 3), _one(tmp_path, "T2", 2)]
