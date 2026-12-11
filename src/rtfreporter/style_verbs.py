@@ -194,8 +194,34 @@ def _promote_labels_row(labels, col_spec) -> HeaderRow:
     return HeaderRow(kind="spanning", spans=[
         SpanCell(start=j, end=j, label=labels[j] if j < len(labels) else "",
                  align=spec.header_align or "center", bold=bool(spec.header_bold),
-                 italic=bool(spec.header_italic))
+                 italic=bool(spec.header_italic), promoted=True)
         for j, spec in enumerate(col_spec)])
+
+
+def _sync_promoted(hdrs, cols_idx, align=None, bold=None, italic=None):
+    """Header styling written to the columns also reaches the label rows an
+    earlier call promoted to cells (R #872)."""
+    if align is None and bold is None and italic is None:
+        return hdrs
+    out = []
+    for r in hdrs:
+        if r.kind != "spanning":
+            out.append(r)
+            continue
+        spans = []
+        for sp in r.spans:
+            if sp.promoted and any(sp.start <= j <= sp.end for j in cols_idx):
+                new = {}
+                if align is not None:
+                    new["align"] = align
+                if bold is not None:
+                    new["bold"] = bold
+                if italic is not None:
+                    new["italic"] = italic
+                sp = replace(sp, **new)
+            spans.append(sp)
+        out.append(HeaderRow(kind="spanning", spans=spans))
+    return out
 
 
 def _patch_header_cells(row: HeaderRow, cols_idx, label, border, align, bold,
@@ -270,6 +296,7 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
     cols_idx = _col_indices(x, cols)
     out = x.copy()
     n_label_rows = sum(1 for h in hdrs if h.kind == "labels")
+    wrote_spec = False
     for ri in idx:
         r = hdrs[ri]
         if r.kind == "labels":
@@ -299,9 +326,12 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
                         new["header_align"] = align
                     if new:
                         out.col_spec[j] = replace(out.col_spec[j], **new)
+                wrote_spec = True
         else:
             hdrs[ri] = _patch_header_cells(r, cols_idx, label, border, align, bold,
                                            italic, underline)
+    if wrote_spec:
+        hdrs = _sync_promoted(hdrs, cols_idx, align, bold, italic)
     out.col_header = hdrs
     return out
 

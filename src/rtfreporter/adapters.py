@@ -259,17 +259,91 @@ def _sort_key(v):
     return (0, str(v))
 
 
-def _collapse_repeats(rows, collapse_idx):
-    if not collapse_idx:
-        return rows
+def _collapse_repeats(rows, collapse_idx, record=None):
+    """Blank the repeats of the ``collapse_idx`` columns on one page (R
+    ``.collapse_repeats_chunk()``).  A value repeats when it and the columns
+    before it equal the row above.  ``record``: a listing's record id per row.
+    The lines of one record are one value: within a record a column repeats
+    when it equals its own previous line, and a value that wraps (no one line
+    to carry down) repeats when the whole record -- all its lines in the
+    column and the columns before -- equals the previous record's; then every
+    line of the record is blanked."""
     out = [list(r) for r in rows]
-    prev = {c: object() for c in collapse_idx}
-    for row in out:
-        for c in collapse_idx:
-            if row[c] == prev[c]:
-                row[c] = ""
-            else:
-                prev[c] = row[c]
+    n = len(out)
+    if n <= 1 or not collapse_idx:
+        return out
+
+    def txt(v):
+        return "" if v is None else _as_text(v)
+
+    orig = [[txt(r[c]) for r in out] for c in collapse_idx]
+    if record is None:
+        same_rec = [False] * (n - 1)
+    else:
+        same_rec = [record[i + 1] == record[i] and record[i + 1] is not None
+                    and record[i] is not None for i in range(n - 1)]
+    run = []
+    acc = 0
+    for i in range(n):
+        if i == 0 or not same_rec[i - 1]:
+            acc += 1
+        run.append(acc - 1)
+    nrun = acc
+
+    def rec_txt(v):
+        groups = [[] for _ in range(nrun)]
+        for i, x in enumerate(v):
+            groups[run[i]].append(x)
+        res = []
+        for z in groups:
+            last = max([i + 1 for i, x in enumerate(z) if x != ""], default=0)
+            z = z[:last]
+            # a value carried down the record's rows is one value
+            if len(set(z)) == 1:
+                z = z[:1]
+            res.append("\n".join(z))
+        return res
+
+    rec_key = None
+    for k, c in enumerate(collapse_idx):
+        key = ["\r".join(orig[j][i] for j in range(k + 1)) for i in range(n)]
+        own = orig[k]
+        dup = [False] + [key[i] == key[i - 1] or
+                         (same_rec[i - 1] and own[i] == own[i - 1] and own[i] != "")
+                         for i in range(1, n)]
+        if record is not None:
+            t = rec_txt(own)
+            rec_key = t if rec_key is None else [a + "\r" + b for a, b in zip(rec_key, t)]
+            rdup = [False] + [rec_key[m] == rec_key[m - 1] and t[m] != ""
+                              for m in range(1, len(t))]
+            dup = [d or rdup[run[i]] for i, d in enumerate(dup)]
+        for i, d in enumerate(dup):
+            if d:
+                out[i][c] = ""
+    return out
+
+
+def _collapse_page(page_rows, collapse_idx, collapse_record, column_names, group_idx,
+                   cont_label):
+    """One page's repeats blanked, a listing's by its records.  A continuation
+    row ("MILD (Cont.)") that heads a listing's page already shows the value
+    its first record would repeat: that record reads it as a repeat of the
+    row above, and prints it blank."""
+    rec = None
+    if collapse_record is not None and collapse_record in column_names:
+        ri = column_names.index(collapse_record)
+        rec = [r[ri] for r in page_rows]
+    rows = [list(r) for r in page_rows]
+    cvals = None
+    if rec is not None and len(rows) >= 2 and cont_label and group_idx is not None \
+            and group_idx in collapse_idx:
+        a, b = rows[0][group_idx], rows[1][group_idx]
+        if isinstance(a, str) and isinstance(b, str) and a == b + cont_label:
+            cvals = a
+            rows[0][group_idx] = b
+    out = _collapse_repeats(rows, collapse_idx, record=rec)
+    if cvals is not None:
+        out[0][group_idx] = cvals
     return out
 
 
@@ -1056,6 +1130,7 @@ def as_rtftables(
     # and alignment are defaults an explicit argument beats, as an adapter's
     # are; so are the pagination settings that keep a record whole.
     listing_meta = None
+    collapse_record = None
     lspec = getattr(x, "listing", None)
     if listing is not None or lspec is not None:
         from .listing import ListingSpec, build_listing, listing_metadata
@@ -1077,6 +1152,7 @@ def as_rtftables(
             blank_row_first = True
         rec = lspec.record_col
         if rec is not None and rec in x.column_names:
+            collapse_record = rec
             if group_col is None:
                 group_col = rec
             if group_by == "auto":
@@ -1394,7 +1470,11 @@ def as_rtftables(
                 blank_positions = sorted(set(blank_positions) | {0})
             if blank_row_end:
                 blank_positions = sorted(set(blank_positions) | {len(page_rows)})
-        prows = _collapse_repeats(page_rows, collapse_idx) if collapse_idx else [list(r) for r in page_rows]
+        if collapse_idx:
+            prows = _collapse_page(page_rows, collapse_idx, collapse_record, column_names,
+                                   group_idx, cont_label)
+        else:
+            prows = [list(r) for r in page_rows]
 
         # Split the trailing cell-style element back off each row.
         page_cell_styles = None

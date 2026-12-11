@@ -80,9 +80,10 @@ def test_unknown_paper_size_raises():
 
 # -- column widths / text width -----------------------------------------------
 
-def test_equal_widths_split():
+def test_default_widths_split():
+    # the widths R 0.9.0 gives this table (rtfreporter:::.compute_cellx())
     t = rtftable({"A": [1], "B": [1]})
-    assert compute_cellx(2, 10000, t) == [5000, 10000]
+    assert compute_cellx(2, 10000, t) == [6000, 10000]
 
 
 def test_last_column_absorbs_rounding():

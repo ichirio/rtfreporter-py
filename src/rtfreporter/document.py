@@ -1001,12 +1001,17 @@ def _generate(report: _Report) -> str:
                 doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
                 font_index_map=font_index_map)
             # The watermark goes in even when there is no header text; then the
-            # header group carries the shape and nothing else.
+            # header group carries the shape and nothing else.  The document's
+            # font is said at the band's start: a reader may not carry \deff
+            # into a header or footer (LibreOffice draws one in its own default
+            # font); a band's own font still comes after, on its cells.
+            band_f = "\\f0"
             if header_rtf or watermark_rtf:
                 lines.append(C.HEADER_WRAPPER.format(
-                    content=watermark_rtf + fs_cmd + "".join(header_rtf)))
+                    content=watermark_rtf + band_f + fs_cmd + "".join(header_rtf)))
             if footer_rtf:
-                lines.append(C.FOOTER_WRAPPER.format(content=fs_cmd + "".join(footer_rtf)))
+                lines.append(C.FOOTER_WRAPPER.format(
+                    content=band_f + fs_cmd + "".join(footer_rtf)))
 
         from ._escape import uses_static_page_token
 

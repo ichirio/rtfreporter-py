@@ -18,7 +18,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field, replace
 
-from .catx import catx
+from .catx import _as_text, catx
 
 # -- measurements --------------------------------------------------------------
 
@@ -42,6 +42,12 @@ def listing_disp_width(x):
 def listing_take(x: str, width: int) -> str:
     """The longest leading piece of ``x`` that fits ``width`` (at least one
     character)."""
+    if not isinstance(x, str):
+        raise ValueError("`listing_take()`: `x` must be one string.")
+    if isinstance(width, bool) or not isinstance(width, (int, float)) or width != width \
+            or width < 0:
+        raise ValueError("`listing_take()`: `width` must be one number of 0 or more "
+                         "(a display width).")
     if not x:
         return ""
     best = 1
@@ -54,11 +60,26 @@ def listing_take(x: str, width: int) -> str:
 
 
 def listing_split_after(text: str, sep):
-    """``text`` split AFTER each ``sep`` (the separator stays on the left piece)."""
+    """``text`` split AFTER each ``sep`` (the separator stays on the left piece).
+
+    A fixed-string search, so every separator is a literal."""
+    if not isinstance(text, str):
+        raise ValueError("`listing_split_after()`: `text` must be one string.")
+    if sep is not None and not isinstance(sep, str):
+        raise ValueError("`listing_split_after()`: `sep` must be one string, or None.")
     if not sep:
         return [text]
-    parts = re.split(f"(?<={re.escape(sep)})", text)
-    parts = [p for p in parts if p != ""] if len(parts) > 1 else parts
+    parts = []
+    rest = text
+    while True:
+        at = rest.find(sep)
+        if at < 0:
+            break
+        end = at + len(sep)
+        parts.append(rest[:end])
+        rest = rest[end:]
+    if rest:
+        parts.append(rest)
     return parts or [text]
 
 
@@ -162,7 +183,8 @@ def listing_wrap(text, width, sep: str = "/", layout: str = "stack"):
         raise ValueError('`layout` must be "stack" or "flow".')
     if sep is not None and not isinstance(sep, str):
         raise ValueError("`sep` must be a single string, or None.")
-    if width is not None and not (isinstance(width, (int, float)) and width >= 1):
+    if width is not None and not (isinstance(width, (int, float)) and width == width
+                                  and width >= 1):
         raise ValueError("`width` must be a single positive number, or None.")
     if isinstance(text, (list, tuple)):
         return [_listing_wrap_sep_word(t, width, sep, layout) for t in text]
@@ -243,11 +265,14 @@ def listing_col(vars, sep=None, width=None, label=None, name=None, rel_width=Non
     if sep is not None and not isinstance(sep, str):
         raise ValueError("`sep` must be a single string, or None.")
     if width is not None:
-        if isinstance(width, bool) or not isinstance(width, (int, float)) or width < 1:
+        # (a whole, finite number: 1.5 is not cut to 1)
+        if isinstance(width, bool) or not isinstance(width, (int, float)) or width < 1 \
+                or not math.isfinite(width) or width != round(width):
             raise ValueError("`width` must be a single positive number of characters, or None.")
         width = int(width)
     if rel_width is not None:
-        if isinstance(rel_width, bool) or not isinstance(rel_width, (int, float)) or rel_width <= 0:
+        if isinstance(rel_width, bool) or not isinstance(rel_width, (int, float)) \
+                or rel_width <= 0 or not math.isfinite(rel_width):
             raise ValueError("`rel_width` must be a single positive number, or None.")
         rel_width = float(rel_width)
     if label is not None:
@@ -444,12 +469,56 @@ def _resolve_label(cl, sep, layout, labels=None, wrap=True, wrap_fn=None):
     if cl.label is not None:
         if not wrap or "\n" in cl.label:
             return cl.label
-        return "\n".join(_wrap_call(wrap_fn, cl.label, cl.width, sep, layout))
-    joined = sep.join(_var_label(v, labels) for v in cl.vars) if sep is not None else \
-        "".join(_var_label(v, labels) for v in cl.vars)
+        # One variable: the label is one value, so a "/" in it is words, not a
+        # join (R #910).  Two or more: the string is taken to be the variables'
+        # labels written together, and breaks at the separator as before.
+        if len(cl.vars) == 1:
+            lines = _wrap_cell(wrap_fn, [cl.label], cl.width, sep, layout)
+        else:
+            lines = _wrap_call(wrap_fn, cl.label, cl.width, sep, layout)
+        return "\n".join(lines)
+    labs = [_var_label(v, labels) for v in cl.vars]
+    joined = ("" if sep is None else sep).join(labs)
     if not wrap:
         return joined
-    return "\n".join(_wrap_call(wrap_fn, joined, cl.width, sep, layout))
+    return "\n".join(_wrap_cell(wrap_fn, labs, cl.width, sep, layout))
+
+
+def _wrap_cell(fn, parts, width, sep, layout):
+    """Lay out one cell, or one derived header, from the values of its
+    variables (R #910).  The separator breaks BETWEEN the variables joined in
+    a cell; a separator inside one variable's value is data.  So under
+    "stack" every value is laid out on its own -- as "flow" -- with the
+    separator kept at the end of every part but the last, and the lines are
+    stacked.  Nothing to break between ("flow", no ``width``, no separator)
+    is the cell joined and laid out in one call, as before."""
+    parts = [p for p in parts if p is not None and p != ""]
+    if not parts:
+        return _wrap_call(fn, "", width, sep, layout)
+    no_width = width is None or width != width
+    no_sep = sep is None or sep == ""
+    if layout == "flow" or no_width or (no_sep and len(parts) > 1):
+        return _wrap_call(fn, ("" if no_sep else sep).join(parts), width, sep, layout)
+    k = len(parts)
+    txt = [p + (sep if i < k - 1 else "") for i, p in enumerate(parts)] \
+        if k > 1 and not no_sep else parts
+    out = []
+    for t in txt:
+        out.extend(_wrap_call(fn, t, width, sep, "flow"))
+    return out
+
+
+def _cell_parts(names, rows, cl):
+    """The values of a column's variables, record by record: what catx()
+    joins, before it joins them (trimmed; missing and empty values dropped)."""
+    if not rows:
+        return []
+    idx = [names.index(v) for v in cl.vars]
+    out = []
+    for r in rows:
+        p = [_r_trim(_as_text(r[j])) for j in idx]
+        out.append([x for x in p if x != ""])
+    return out
 
 
 def listing_metadata(spec: ListingSpec, body_names):
@@ -501,12 +570,14 @@ def build_listing(data, spec: ListingSpec):
     spec = replace(spec, cols=[replace(c) for c in spec.cols])
     n, k = len(rows), len(spec.cols)
     lines = []
+    whole = {}  # each cell's whole value, before it is wrapped
     for cl in spec.cols:
         sepj = spec.sep if cl.sep is None else cl.sep
         lay = spec.layout if cl.layout is None else cl.layout
-        txt = _combine(names, rows, cl, sepj)
+        whole[cl.name] = _combine(names, rows, cl, sepj)  # checks the variables exist
+        parts = _cell_parts(names, rows, cl)
         cl.label = _resolve_label(cl, sepj, lay, wrap_fn=spec.wrap)
-        lines.append([_wrap_call(spec.wrap, s, cl.width, sepj, lay) for s in txt])
+        lines.append([_wrap_cell(spec.wrap, p, cl.width, sepj, lay) for p in parts])
 
     nl = [max([len(L[i]) for L in lines] + [1]) for i in range(n)]
     if spec.blank_row:
@@ -525,9 +596,11 @@ def build_listing(data, spec: ListingSpec):
             L = lines[j][i]
             if not L:
                 continue
-            body_rows = nl[i] - 1 if spec.blank_row else nl[i]
-            if down and len(L) == 1 and body_rows > 1:
-                for r in range(body_rows):
+            # (carried into the record's blank row too, R #742: a blank row
+            # left "" would break the run between two records of the same
+            # value.  A page never parts a record from its blank row.)
+            if down and len(L) == 1 and nl[i] > 1:
+                for r in range(nl[i]):
                     v[start[i] + r] = L[0]
             else:
                 for r, s in enumerate(L):
@@ -546,6 +619,9 @@ def build_listing(data, spec: ListingSpec):
     body_rows_out = [[c[r] for c in columns] for r in range(total)]
     frame = Frame(column_names=out_names, rows=body_rows_out)
     frame.listing = spec
+    # the value of each printed column by record, unwrapped: what a page cut
+    # on a column (`page_by`) keys a record on, not the pieces of its wrap
+    frame.listing_values = whole
     return frame
 
 

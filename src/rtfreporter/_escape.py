@@ -10,6 +10,8 @@ header's ``\\uc1``).
 
 from __future__ import annotations
 
+import re
+
 from . import _commands as C
 
 # Markup token vocabulary.
@@ -65,10 +67,53 @@ def escape_unicode_raw(text: str) -> str:
         elif ch == "\n":
             out.append("\\line ")
         elif cp > 127:
-            out.append(f"\\u{cp}?")
+            out.append(rtf_unicode_escape(cp))
         else:
             out.append(ch)
     return "".join(out)
+
+
+def rtf_unicode_escape(cp: int) -> str:
+    """One code point -> its RTF ``\\uN?`` escape (R ``.rtf_unicode_escape()``).
+
+    RTF reads N as a signed 16-bit number, so a UTF-16 unit above 32767 is
+    written as unit - 65536, and a code point above U+FFFF as its surrogate
+    pair: U+8868 -> ``\\u-30616?``, U+00E9 -> ``\\u233?``, U+1F600 ->
+    ``\\u-10179?\\u-8704?``.
+    """
+    if cp > 0xFFFF:
+        v = cp - 0x10000
+        units = [0xD800 + v // 1024, 0xDC00 + v % 1024]
+    else:
+        units = [cp]
+    return "".join(f"\\u{u - 65536 if u > 32767 else u}?" for u in units)
+
+
+_U_RUN = re.compile(r"(?:\\u-?[0-9]+\?)+")
+
+
+def rtf_unicode_decode(x: str) -> str:
+    """The reverse: every run of ``\\uN?`` escapes in ``x`` back to characters.
+
+    N may be signed or unsigned; a surrogate pair becomes one character, and a
+    lone surrogate becomes U+FFFD."""
+    def run(m):
+        n = [int(t) % 65536 for t in re.findall(r"-?[0-9]+", m.group(0))]
+        out = []
+        i = 0
+        while i < len(n):
+            u = n[i]
+            if 0xD800 <= u <= 0xDBFF and i + 1 < len(n) and 0xDC00 <= n[i + 1] <= 0xDFFF:
+                out.append(chr(0x10000 + (u - 0xD800) * 1024 + (n[i + 1] - 0xDC00)))
+                i += 2
+                continue
+            if 0xD800 <= u <= 0xDFFF:
+                u = 0xFFFD
+            out.append(chr(u))
+            i += 1
+        return "".join(out)
+
+    return _U_RUN.sub(run, x)
 
 
 def _process_markup(text: str) -> str:

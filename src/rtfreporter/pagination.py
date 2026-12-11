@@ -50,8 +50,10 @@ class Frame:
     #: an inserted label row), and the rows to render as one spanning cell.
     stub_src: list | None = None
     label_rows: list | None = None
-    #: From :func:`~rtfreporter.build_listing`: the resolved listing spec.
+    #: From :func:`~rtfreporter.build_listing`: the resolved listing spec, and
+    #: each printed column's whole (unwrapped) value by record.
     listing: object = None
+    listing_values: dict | None = None
 
 
 def as_frame(x) -> Frame:
