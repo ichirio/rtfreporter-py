@@ -60,7 +60,6 @@ def main() -> str:
         out_path,
         toc="auto",  # extract each file's title for the TOC entry
         toc_title="Table of Contents",
-        toc_page_numbering="roman",  # TOC pages i, ii; body restarts at 1
         overwrite=True,
     )
 

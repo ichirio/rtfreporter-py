@@ -36,6 +36,15 @@ def test_removed_arguments_are_gone():
         rr.text_width_in("abc", size_half_points=18)
 
 
+def test_assemble_takes_no_toc_page_numbering(tmp_path):
+    # R #1049: one page sequence from the first page, no TOC numbering choice
+    with pytest.raises(TypeError):
+        rr.assemble_rtf(["a.rtf", "b.rtf"], str(tmp_path / "o.rtf"),
+                        toc_page_numbering="decimal")
+    with pytest.raises(TypeError):
+        rr.assemble_folder(str(tmp_path), toc_page_numbering="decimal")
+
+
 def test_rtf_tables_takes_no_table_format():
     # R #790: a table's format is rtftable()'s / as_rtftables()'s
     with pytest.raises(TypeError):

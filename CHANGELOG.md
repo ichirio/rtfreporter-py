@@ -33,9 +33,15 @@ writes the same bytes:
   (R #1023).
 - `align_count_pct` keeps a percent's own decimals ("9.96" stays "9.96",
   R #969).
-
-The assemble `toc_table` comparison is an expected failure until R #1049
-(`toc_page_numbering` removed) is ported.
+- `assemble_rtf()` / `assemble_folder()` number every page of the assembled
+  file in one Arabic sequence from its first page, and the total counts all
+  pages: a cover is page 1, the table of contents comes next, then the
+  inputs, with no restart (R #1049).  The table of contents' cached page
+  numbers, `{AUTO_PAGE}` / `{AUTO_TOTAL_PAGES}` and `book_page` follow it.
+  The cover and TOC pages have 0.75 in left and right margins (R #1112),
+  the TOC's page numbers end at the right margin (R #967), every entry has
+  a right indent before the page-number column and `\keep` (R #1056), and
+  no level is indented (R #1068).
 
 ### Removed: the API R removed in 0.9.0 (R #788)
 
@@ -80,6 +86,10 @@ wrapped stay (as private helpers where other code still needs them).
   `assemble_rtf(toc=<that table or its .csv path>)`.
 - `toc_heading()` / `toc_entry()` -> `assemble_rtf(toc=)` given a table
   (rows with `file`, `label`, `heading`, `level`).
+- `assemble_rtf(toc_page_numbering=)` / `assemble_folder(toc_page_numbering=)`
+  (R #1049) -> nothing: the pages are one sequence from the first page (see
+  "Changed" above).  `assemble_folder()` refuses a keyword `assemble_rtf()`
+  does not take before it reads or writes anything.
 - `rtftable(spanning_header=)` (and the `rtf_tables()` override of it) ->
   the spanning row as the first row of `col_header=[<spanning row>,
   <label row>]`.

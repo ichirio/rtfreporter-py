@@ -10,7 +10,6 @@ from rtfreporter.assemble import (
     _assemble_from_spec,
     _assemble_spec,
     _insert_bookmark,
-    _insert_pgnrestart,
     _normalize_toc,
     _read_spec,
     _rtf_drop_close,
@@ -68,16 +67,6 @@ def test_insert_bookmark_after_preamble_with_outline():
     assert out.index("\\pard body") > out.index(
         "{\\*\\bkmkstart bk1}{\\*\\bkmkend bk1}"
     )
-
-
-def test_insert_pgnrestart_no_sectd_returns_input():
-    content = ["no sectd"]
-    assert _insert_pgnrestart(content) == content
-
-
-def test_insert_pgnrestart_after_sectd():
-    out = _insert_pgnrestart(["\\sectd", "\\pard body"])
-    assert out[1] == "\\pgnrestart\\pgndec"
 
 
 def test_rtf_unescape_nbsp():
@@ -147,12 +136,6 @@ def test_assemble_rtf_bad_toc_leader(two_files, tmp_path):
     f1, f2 = two_files
     with pytest.raises(ValueError, match="toc_leader"):
         rr.assemble_rtf([f1, f2], str(tmp_path / "o.rtf"), toc_leader="squiggle")
-
-
-def test_assemble_rtf_bad_page_numbering(two_files, tmp_path):
-    f1, f2 = two_files
-    with pytest.raises(ValueError, match="page_numbering"):
-        rr.assemble_rtf([f1, f2], str(tmp_path / "o.rtf"), toc_page_numbering="arabic")
 
 
 def test_assemble_rtf_cover_with_all_fields(two_files, tmp_path):
