@@ -1048,6 +1048,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#page-numbering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Page numbering
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#folder-table-of-contents-deliverable" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1525,6 +1536,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#page-numbering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Page numbering
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#folder-table-of-contents-deliverable" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1569,9 +1591,8 @@ Contents</strong> with per-file bookmarks.</p>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="p">[</span><span class="s2">"t14_1_1.rtf"</span><span class="p">,</span> <span class="s2">"t14_2_1.rtf"</span><span class="p">,</span> <span class="s2">"l16_1.rtf"</span><span class="p">],</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="s2">"deliverable.rtf"</span><span class="p">,</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">toc</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>                    <span class="c1"># one TOC entry per file, title auto-extracted</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">toc_page_numbering</span><span class="o">=</span><span class="s2">"roman"</span><span class="p">,</span>    <span class="c1"># TOC pages i, ii; body restarts at 1</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
 </code></pre></div>
 <p><code>toc="auto"</code> reads each file's <strong>rendered title</strong> (the first centred-bold
 paragraph of the page) and uses it as a level-1 TOC entry, falling back to the
@@ -1589,7 +1610,7 @@ with how <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc d
 <p>A multi-level (chapter / table) table of contents is a <strong>table</strong>: one row per
 file, in order -- a list of dicts or a pandas / polars DataFrame -- with
 <code>file</code> and <code>label</code>, and optionally <code>heading</code> (printed above the row's entry
-whenever it changes; <code>None</code> = none), <code>level</code> (the entry's indent, default 2)
+whenever it changes; <code>None</code> = none), <code>level</code> (the entry's level, default 2; every level is printed flush left)
 and <code>order</code>.  <code>input_files</code> can then be left out: the table's <code>file</code> column
 is used.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">assemble_rtf</span>
@@ -1610,6 +1631,21 @@ is used.</p>
 <a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>    <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="p">)</span>
 </code></pre></div>
+<h2 id="page-numbering">Page numbering<a class="headerlink" href="#page-numbering" title="Permanent link">&para;</a></h2>
+<p>Every page of the assembled file is numbered in one Arabic sequence from its
+first page, and the total is the count of all its pages (R #1049).  The
+cover, when there is one, is page 1; the table of contents' pages come next,
+then the input files' pages, with no restart anywhere.  With a cover, a
+one-page table of contents and 7 pages of tables, the pages read 1 of 9 (the
+cover), 2 of 9 (the table of contents), 3 of 9 (the first table) ... 9 of 9;
+without the cover, 1 of 8 (the table of contents), 2 of 8 (the first table)
+... 8 of 8.</p>
+<p>The inputs' <code>{AUTO_PAGE}</code> / <code>{AUTO_TOTAL_PAGES}</code>, the <code>book_page</code> text and
+the page numbers the table of contents shows all follow this sequence.  The
+file is written with the total already in place (every <code>NUMPAGES</code> field's
+cached value is the count of all pages) and with each table of contents
+entry's cached page number, so a viewer that does not refresh fields shows
+them too.</p>
 <h2 id="folder-table-of-contents-deliverable">Folder → table of contents → deliverable<a class="headerlink" href="#folder-table-of-contents-deliverable" title="Permanent link">&para;</a></h2>
 <p>For a whole output folder, <a class="autorefs autorefs-internal" title="&lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;rtfreporter.assemble.assemble_folder&lt;/span&gt;" href="../reference/#rtfreporter.assemble.assemble_folder"><code>assemble_folder</code></a>
 reads each file's table number and title into that table (natural-sorted, so
