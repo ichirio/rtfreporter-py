@@ -36,6 +36,12 @@ def test_removed_arguments_are_gone():
         rr.text_width_in("abc", size_half_points=18)
 
 
+def test_rtf_tables_takes_no_table_format():
+    # R #790: a table's format is rtftable()'s / as_rtftables()'s
+    with pytest.raises(TypeError):
+        rr.rtf_tables(rr.rtf_document(), {"v": [1, 2]}, font="Arial")
+
+
 def test_set_blank_rows_and_add_cont_label_take_data():
     data = {"g": ["a", "a", "b"], "v": [1, 2, 3]}
     new = rr.set_blank_rows(data=data, blank_rows="between_groups", group_col="g")
