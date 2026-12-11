@@ -6,12 +6,15 @@ import pytest
 
 import rtfreporter as rr
 from rtfreporter.assemble import (
+    _assemble_files,
+    _assemble_spec,
     _count_rtf_pages,
     _extract_first_title,
     _natural_order,
     _read_lines,
     _rtf_drop_close,
     _sanitize_bookmark,
+    _spec_to_toc,
     _title_cells,
     _toc_escape,
 )
@@ -68,16 +71,6 @@ def test_count_pages(two_files):
     assert _count_rtf_pages(_read_lines(f1)) == 1
 
 
-# -- toc constructors ---------------------------------------------------------
-
-
-def test_toc_heading_and_entry():
-    h = rr.toc_heading("SAFETY", level=1)
-    e = rr.toc_entry("Table 1", file="a.rtf", level=2)
-    assert h.label == "SAFETY" and h.level == 1
-    assert e.label == "Table 1" and e.file == "a.rtf" and e.level == 2
-
-
 # -- assemble_rtf -------------------------------------------------------------
 
 
@@ -116,8 +109,8 @@ def test_assemble_rtf_structured_toc(two_files, tmp_path):
     out = str(tmp_path / "out.rtf")
     rr.assemble_rtf(
         [f1, f2], out,
-        toc=[rr.toc_heading("EFFICACY"), rr.toc_entry("Demographics", file=f1),
-             rr.toc_heading("SAFETY"), rr.toc_entry("AEs", file=f2)],
+        toc=[{"file": f1, "label": "Demographics", "heading": "EFFICACY"},
+             {"file": f2, "label": "AEs", "heading": "SAFETY"}],
         overwrite=True,
     )
     txt = open(out).read()
@@ -169,13 +162,13 @@ def test_assemble_rtf_bad_toc_length(two_files, tmp_path):
 def test_assemble_files_natural_sorted(tmp_path):
     _gen(tmp_path / "t10.rtf", "10", "Ten")
     _gen(tmp_path / "t2.rtf", "2", "Two")
-    files = rr.assemble_files(str(tmp_path))
+    files = _assemble_files(str(tmp_path))
     assert [os.path.basename(f) for f in files] == ["t2.rtf", "t10.rtf"]
 
 
 def test_assemble_spec_reads_titles(two_files):
     f1, f2 = two_files
-    spec = rr.assemble_spec(files=[f1, f2])
+    spec = _assemble_spec(files=[f1, f2])
     assert spec[0]["table"] == "14.1.1"
     assert "Demographics" in spec[0]["label"]
     assert spec[0]["pages"] == 1
@@ -185,23 +178,23 @@ def test_assemble_toc_from_files(two_files):
     from rtfreporter.assemble import TocEntry
 
     f1, f2 = two_files
-    toc = rr.assemble_toc(files=[f1, f2])
+    toc = _spec_to_toc(_assemble_spec(files=[f1, f2]))
     assert len(toc) == 2
     assert all(isinstance(t, TocEntry) for t in toc)
 
 
-def test_assemble_from_spec_with_heading(two_files, tmp_path):
+def test_assemble_rtf_toc_table_with_heading(two_files, tmp_path):
     f1, f2 = two_files
-    spec = rr.assemble_spec(files=[f1, f2])
+    spec = _assemble_spec(files=[f1, f2])
     spec[0]["heading"] = "EFFICACY"
     out = str(tmp_path / "out.rtf")
-    rr.assemble_from_spec(spec, out, overwrite=True)
+    rr.assemble_rtf(output_file=out, toc=spec, overwrite=True)
     assert "EFFICACY" in open(out).read()
 
 
-def test_assemble_from_spec_csv_roundtrip(two_files, tmp_path):
+def test_assemble_rtf_toc_csv_roundtrip(two_files, tmp_path):
     f1, f2 = two_files
-    spec = rr.assemble_spec(files=[f1, f2])
+    spec = _assemble_spec(files=[f1, f2])
     csv_path = str(tmp_path / "spec.csv")
     from rtfreporter.assemble import _read_spec, _write_spec
 
@@ -209,7 +202,7 @@ def test_assemble_from_spec_csv_roundtrip(two_files, tmp_path):
     reloaded = _read_spec(csv_path)
     assert reloaded[0]["file"] == spec[0]["file"]
     out = str(tmp_path / "out.rtf")
-    rr.assemble_from_spec(csv_path, out, overwrite=True)
+    rr.assemble_rtf(output_file=out, toc=csv_path, overwrite=True)
     assert os.path.exists(out)
 
 

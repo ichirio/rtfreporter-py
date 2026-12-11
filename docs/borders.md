@@ -9,7 +9,6 @@ The border objects are immutable records, so a border you build can be reused
 across tables safely. The vocabulary is small:
 
 - [`rtf_border_line(style, width, color)`](reference.md#rtfreporter.borders.rtf_border_line)
-  (one line, for any edge; `rtf_border_side()` is its deprecated old name)
   — one **edge** (a line).
 - [`rtf_border(top, bottom, left, right)`](reference.md#rtfreporter.borders.border)
   — the four edges of one **cell/row** ([`Border`][border]).
@@ -35,7 +34,8 @@ tbl = rtftable({"Parameter": ["Age"], "Value": ["75.1"]}, border="tfl")
   borders. This is the default.
 - `"none"` (or `None`) — no borders anywhere.
 
-`"tfl"` is exactly [`rtf_border_tfl()`](reference.md#rtfreporter.borders.border_tfl).
+`"tfl"` is also the border of [`rtf_table_style_tfl()`](reference.md#rtfreporter.rtf_table_style.rtf_table_style_tfl),
+a reusable style.
 
 ## Level 2 — zones with `TableBorder`
 
@@ -97,8 +97,6 @@ from rtfreporter import BorderSide, Border
 navy_rule = Border(bottom=BorderSide("single", 20, "#003366"))
 ```
 
-Convenience constructors cover the common shapes:
-[`rtf_border_top`](reference.md#rtfreporter.borders.border_top),
-[`rtf_border_bottom`](reference.md#rtfreporter.borders.border_bottom),
-[`rtf_border_box`](reference.md#rtfreporter.borders.border_box),
-[`rtf_border_none`](reference.md#rtfreporter.borders.border_none).
+[`rtf_border()`](reference.md#rtfreporter.borders.rtf_border) covers the
+common shapes in one call: `rtf_border(top=True)`, `rtf_border(bottom=True)`,
+`rtf_border(all=True)` (a box), and `rtf_border()` (no edges).

@@ -45,7 +45,7 @@ differ, so a refactor cannot quietly turn the SOC row into a sum.
 
 ## Zeros that align
 
-The built-in [`format_count_pct`][rtfreporter.format_count_pct.format_count_pct] collapses a
+The built-in [`fmt_count_pct`][rtfreporter.format_count_pct.fmt_count_pct] collapses a
 zero to a padded bare `0` — correct, and what R does. For this table we want
 the zeros written out so the column stays visually flush, exactly as the R
 article does with its own `fmt_ae()`:

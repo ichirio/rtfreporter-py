@@ -368,65 +368,6 @@ def check_col_header_width(header, ncols: int, arg: str = "col_header") -> None:
         )
 
 
-def _deprecate_spanning_header() -> None:
-    from .borders import _deprecate_once
-
-    _deprecate_once(
-        "spanning_header",
-        "`spanning_header=` is deprecated: write the spanning row as the first "
-        "row of `col_header`\n  (`col_header=[<spanning row>, <label row>]`, or "
-        "`rtf_col_header()` / `col_cell()`).\n  Removed in 0.9.0.",
-    )
-
-
-def _spanning_header_row(spanning_header, ncols: int, names: list[str]) -> HeaderRow:
-    """Build one spanning :class:`HeaderRow` from a ``spanning_header`` spec.
-
-    Each element is a :class:`SpanCell`, a :func:`col_cell` spec, or a dict with
-    ``from`` / ``to`` (0-based inclusive column indices or names), ``label``, and
-    optional ``underline`` / ``align`` / ``bold`` / ``italic``.
-    """
-    spans: list[SpanCell] = []
-    for cell in spanning_header:
-        if isinstance(cell, SpanCell):
-            spans.append(cell)
-        elif isinstance(cell, _ColCellSpec):
-            spans.append(_resolve_span_cell(cell, names))
-        elif isinstance(cell, dict):
-            spec = dict(cell)
-            frm = spec.get("from")
-            to = spec.get("to", frm)
-            if frm is None:
-                raise ValueError("Each `spanning_header` entry needs a 'from' key.")
-            start = _resolve_col(frm, names)
-            end = _resolve_col(to, names)
-            if start > end:
-                raise ValueError("`spanning_header` 'from' must be <= 'to'.")
-            underline = spec.get("underline", False)
-            border = None
-            if underline:
-                from .borders import BorderSide
-
-                border = Border(bottom=BorderSide())
-            spans.append(
-                SpanCell(
-                    start=start,
-                    end=end,
-                    label="" if spec.get("label") is None else str(spec["label"]),
-                    align=spec.get("align"),
-                    bold=bool(spec.get("bold", False)),
-                    italic=bool(spec.get("italic", False)),
-                    underline=bool(spec.get("underline_text", False)),
-                    border=border,
-                )
-            )
-        else:
-            raise TypeError(
-                "Each `spanning_header` entry must be a SpanCell, col_cell(), or dict."
-            )
-    return HeaderRow(kind="spanning", spans=spans)
-
-
 def _read_attr_blank_rows(data):
     """Read a ``rtf_blank_rows`` attribute off ``data`` (pandas ``.attrs`` or Frame)."""
     # A Frame / stub result carrying blank positions from set_blank_rows().
@@ -729,10 +670,8 @@ class RtfTable:
     footnotes: list[str] | None = None
     name: str | None = None
     #: What rtf_tables() overrides need to know about how the table was built:
-    #: the row-heading columns, how many leading header rows came from
-    #: ``spanning_header``, and whether a column header was given at all.
+    #: the row-heading columns, and whether a column header was given at all.
     row_title: list[int] | None = None
-    spanning_rows: int = 0
     col_header_given: bool = False
     #: The page's keys (R ``rtf_paginate_meta``): the value a ``by_value``
     #: split cut it for, and its ``page_by`` value.
@@ -766,7 +705,6 @@ def rtftable(
     data,
     col_header=None,
     col_header_align=None,
-    spanning_header=None,
     col_spec=None,
     row_title=None,
     border="tfl",
@@ -806,13 +744,6 @@ def rtftable(
             :func:`col_cell`).
         col_header_align: A single alignment or one per column applied to the
             column headers.
-        spanning_header: A standalone spanning row placed **above** the
-            ``col_header`` rows.  A list of :class:`SpanCell` / :func:`col_cell`
-            specs or dicts (``from`` / ``to`` 0-based inclusive, ``label``,
-            ``underline``).  **Deprecated** (warns once a session; removed in
-            0.9.0, as in R): put the spanning row first in
-            ``col_header=[<spanning row>, <label row>]`` -- the RTF is
-            byte-identical.
         col_spec: A list of dicts, each with a ``col`` key (0-based index or
             name) plus any :class:`ColSpec` fields.
         row_title: Which column(s) are row-heading columns (0-based index/name
@@ -901,11 +832,6 @@ def rtftable(
             default_aligns = sa
 
     header_rows = _normalize_col_header(col_header, ncols, column_names)
-    if spanning_header is not None:
-        _deprecate_spanning_header()
-        header_rows = [
-            _spanning_header_row(spanning_header, ncols, column_names)
-        ] + header_rows
     specs = _normalize_col_spec(
         col_spec, ncols, column_names, col_header_align, default_aligns,
         default_spec=_style_default_spec,
@@ -917,7 +843,7 @@ def rtftable(
     # not count).
     border_resolved = expand_table_border(
         normalize_table_border(border),
-        has_header=spanning_header is not None or col_header is not None,
+        has_header=col_header is not None,
     )
     # Raised here because it needs the shape of the table to know whether the
     # pre-0.5 reading would have produced anything different.
@@ -994,8 +920,7 @@ def rtftable(
         blank_row_normalize=frozenset(blank_row_normalize or ()),
         markup=resolve_markup(markup) if markup is not None else None,
         row_title=row_title_idx,
-        spanning_rows=1 if spanning_header is not None else 0,
-        col_header_given=spanning_header is not None or col_header is not None,
+        col_header_given=col_header is not None,
     )
 
 # -- rtf_tables() overrides of a pre-built table -----------------------------
@@ -1004,7 +929,7 @@ def rtftable(
 #: when they are passed explicitly (R ``.fmt_args``).  ``style`` is a
 #: construction-time seed and is not re-applied, as in R.
 OVERRIDE_ARGS = (
-    "col_header", "col_header_align", "spanning_header", "col_spec", "row_title",
+    "col_header", "col_header_align", "col_spec", "row_title",
     "border", "blank_rows", "style", "col_rel_width", "column_widths_twips",
     "table_width_twips", "table_width_pct_of_writable", "table_width_pct",
     "table_align", "row_height_twips", "row_height_exact",
@@ -1086,23 +1011,14 @@ def override_rtftable_fields(tbl: RtfTable, ov: dict) -> RtfTable:
 
     # -- border: a header given in the same call counts, so read `ov` first
     if has("border"):
-        hdr_now = ov["spanning_header"] is not None if has("spanning_header") else t.spanning_rows > 0
         col_now = ov["col_header"] is not None if has("col_header") else t.col_header_given
         t.border = expand_table_border(normalize_table_border(ov["border"]),
-                                       has_header=hdr_now or col_now)
+                                       has_header=col_now)
 
-    # -- spanning header / column header
-    if has("spanning_header"):
-        sp = ov["spanning_header"]
-        if sp is not None:
-            _deprecate_spanning_header()
-        rows = [] if sp is None else [_spanning_header_row(sp, ncols, names)]
-        t.col_header = rows + list(t.col_header[t.spanning_rows:])
-        t.spanning_rows = len(rows)
+    # -- column header
     if has("col_header"):
         check_col_header_width(ov["col_header"], ncols, "rtf_tables(col_header)")
-        rows = _normalize_col_header(ov["col_header"], ncols, names)
-        t.col_header = list(t.col_header[:t.spanning_rows]) + rows
+        t.col_header = _normalize_col_header(ov["col_header"], ncols, names)
         t.col_header_given = ov["col_header"] is not None
 
     # -- blank rows, resolved against the table's data

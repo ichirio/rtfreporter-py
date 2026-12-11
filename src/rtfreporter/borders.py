@@ -19,12 +19,6 @@ Every value is an immutable, copy-friendly record.  A side with
 ``style="none"`` is an *explicit no-line* that **overrides** an inherited
 border when merged on top of another spec -- distinct from ``None`` (side
 simply unset, so inherited).
-
-The single-purpose constructors R deprecated in 0.5 (``rtf_border_none()``,
-``rtf_border_top()``, ``rtf_border_bottom()``, ``rtf_border_box()``,
-``rtf_border_with()``, ``rtf_border_tfl()``, ``rtf_table_border()``) still
-work here too, and warn once per session; they are scheduled for removal at
-the same time as in R (before its CRAN submission, v0.9.0).
 """
 
 from __future__ import annotations
@@ -197,23 +191,9 @@ def rtf_border_line(style: str = "single", width: int = 15, color: str | None = 
     """Build a :class:`BorderSide` -- one line's style, weight and colour.
 
     It describes one line, used for any edge (``rtf_border(top=...)``,
-    ``inside_h=...``), hence the name (R ``rtf_border_line()``; was
-    ``rtf_border_side()``).
+    ``inside_h=...``), hence the name (R ``rtf_border_line()``).
     """
     return BorderSide(style, width, color)
-
-
-def rtf_border_side(style: str = "single", width: int = 15, color: str | None = None) -> BorderSide:
-    """Deprecated: it is :func:`rtf_border_line` now (the same arguments).
-
-    Warns once a session; removed in 0.9.0 (as in R).
-    """
-    _deprecate_once(
-        "rtf_border_side",
-        "`rtf_border_side()` is deprecated: it is `rtf_border_line()` now "
-        "(the same arguments).\n  The old name is removed in 0.9.0.",
-    )
-    return rtf_border_line(style, width, color)
 
 
 def rtf_border(
@@ -252,117 +232,12 @@ def rtf_border(
     )
 
 
-def rtf_border_with(
-    border: Border | None,
-    top=None,
-    bottom=None,
-    left=None,
-    right=None,
-    inside_h=None,
-    inside_v=None,
-) -> Border:
-    """Deprecated: layering happens where a border is attached.
-
-    ``style_zone()`` / ``style_header()`` / ``style_body()`` merge side by
-    side, so a second call adds to the first instead of replacing it.  A
-    border that needs different weights or colours per side says so in one
-    call: ``rtf_border(top=rtf_border_line(...), bottom=rtf_border_line(...))``.
-    """
-    _deprecate_once(
-        "rtf_border_with",
-        "`rtf_border_with()` is deprecated. Layering happens where a border is "
-        "attached:\n    style_zone() / style_header() / style_body() merge side by "
-        "side, so a\n    second call adds to the first instead of replacing it.\n"
-        "  A border that needs different weights or colours per side says so in "
-        "one\n  call: rtf_border(top=rtf_border_line(...), bottom=rtf_border_line(...)).",
-    )
-    if border is None:
-        border = rtf_border()
-    if not isinstance(border, Border):
-        raise TypeError("`border` must be None or an rtf_border object.")
-    # Forward only what was supplied (R #348 follow-up): naming an absent
-    # inside_* would make the result look as though it declared its interior.
-    given = {k: v for k, v in dict(top=top, bottom=bottom, left=left, right=right,
-                                   inside_h=inside_h, inside_v=inside_v).items()
-             if v is not None}
-    return merge_border(border, rtf_border(**given))
-
-
-def _deprecate_sugar(fn: str, replacement: str) -> None:
-    _deprecate_once(fn, f"`{fn}()` is deprecated: write `{replacement}` instead.  See rtf_border().")
-
-
-def rtf_border_none() -> Border:
-    """Deprecated: write ``rtf_border()``."""
-    _deprecate_sugar("rtf_border_none", "rtf_border()")
-    return rtf_border()
-
-
-def rtf_border_top(style: str = "single", width: int = 15, color: str | None = None) -> Border:
-    """Deprecated: write ``rtf_border(top=True)`` (or ``top=rtf_border_line(...)``)."""
-    _deprecate_sugar("rtf_border_top", "rtf_border(top=True)")
-    return rtf_border(top=BorderSide(style, width, color))
-
-
-def rtf_border_bottom(style: str = "single", width: int = 15, color: str | None = None) -> Border:
-    """Deprecated: write ``rtf_border(bottom=True)``."""
-    _deprecate_sugar("rtf_border_bottom", "rtf_border(bottom=True)")
-    return rtf_border(bottom=BorderSide(style, width, color))
-
-
-def rtf_border_box(style: str = "single", width: int = 15, color: str | None = None) -> Border:
-    """Deprecated: write ``rtf_border(all=True)``."""
-    _deprecate_sugar("rtf_border_box", "rtf_border(all=True)")
-    return rtf_border(all=BorderSide(style, width, color))
-
-
-def rtf_border_tfl(style: str = "single", width: int = 15, color: str | None = None) -> TableBorder:
-    """Deprecated: the clinical TFL rules are ``rtftable(border="tfl")``, and a
-    reusable value is ``rtf_table_style_tfl()``."""
-    _deprecate_once(
-        "rtf_border_tfl",
-        "`rtf_border_tfl()` is deprecated: the clinical TFL rules are already "
-        'reachable as\n  `rtftable(border="tfl")`, and as a reusable value '
-        "from `rtf_table_style_tfl()`.",
-    )
-    return _rtf_border_tfl(style, width, color)
-
-
 def _rtf_border_tfl(style: str = "single", width: int = 15, color: str | None = None) -> TableBorder:
     """The preset itself, for ``border="tfl"`` and ``rtf_table_style_tfl()``:
     a top rule on the topmost header row and a bottom rule on the bottommost
     header row, no data-area borders."""
     s = BorderSide(style, width, color)
     return _rtf_table_border(header=Border(top=s, bottom=s))
-
-
-def rtf_table_border(
-    header: Border | None = None,
-    spanning: Border | None = None,
-    body: Border | None = None,
-    first_row: Border | None = None,
-    last_row: Border | None = None,
-    outer: Border | None = None,
-    inside_h: BorderSide | None = None,
-    inside_v: BorderSide | None = None,
-) -> TableBorder:
-    """Deprecated: a border is written once with :func:`rtf_border`, and
-    *where* it applies is decided by where you attach it (``rtftable(border=)``
-    for the whole table, ``style_zone()`` for one row kind, ``col_cell(border=)``
-    for one cell).  ``outer=`` becomes the four edges of that ``rtf_border()``;
-    ``inside_h=`` and ``inside_v=`` keep their names."""
-    _deprecate_once(
-        "rtf_table_border",
-        "`rtf_table_border()` is deprecated: a border is now written once with "
-        "`rtf_border()`, and *where* it applies is decided by where you attach "
-        "it.\n  whole table : rtftable(border=rtf_border(...))\n"
-        "  one row kind: style_zone(header=rtf_border(...), body=...)\n"
-        "  one cell    : col_cell(border=rtf_border(...))\n"
-        "  `outer=` becomes the four edges of that rtf_border(); `inside_h=` "
-        "and `inside_v=` keep their names.",
-    )
-    return _rtf_table_border(header, spanning, body, first_row, last_row,
-                             outer, inside_h, inside_v)
 
 
 def _rtf_table_border(

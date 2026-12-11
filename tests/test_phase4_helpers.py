@@ -65,7 +65,7 @@ def test_rtf_default_format_validation():
 
 def test_text_width_scales_with_size():
     single = rr.text_width_in("abc")[0]
-    doubled = rr.text_width_in("abc", size_half_points=36)[0]
+    doubled = rr.text_width_in("abc", font_size_half_points=36)[0]
     assert doubled == pytest.approx(single * 2)
 
 
@@ -171,25 +171,6 @@ def test_explicit_col_spec_overrides_style():
     assert tbl.col_spec[1].bold is True
 
 
-# -- rtf_border_with ----------------------------------------------------------
-
-
-def test_rtf_border_with_replaces_side():
-    b = rr.rtf_border(top=rr.rtf_border_line())
-    b2 = rr.rtf_border_with(b, bottom=rr.rtf_border_line())
-    assert b2.top is not None and b2.bottom is not None
-
-
-def test_rtf_border_with_none_start():
-    b = rr.rtf_border_with(None, top=rr.rtf_border_line())
-    assert b.top is not None and b.bottom is None
-
-
-def test_rtf_border_with_bad_side():
-    with pytest.raises(ValueError, match="must be one of"):
-        rr.rtf_border_with(rr.rtf_border(), top="notaside")
-
-
 # -- post-hoc header verbs ----------------------------------------------------
 
 
@@ -231,44 +212,6 @@ def test_add_header_row_top_and_copy():
     t = rr.add_header_row(orig, ["x", "y", "z", "w"], position="top")
     assert len(t.col_header) == len(orig.col_header) + 1
     assert len(orig.col_header) == 1  # original untouched
-
-
-def test_set_header_cell_merges():
-    t = rr.set_header_cell(_tbl(), col_cell(("g1", "g2"), "Stats"), row=0)
-    spans = [(s.start, s.end, s.label) for s in t.col_header[0].spans]
-    assert (1, 2, "Stats") in spans
-
-
-def test_set_header_cell_boundary_error():
-    # Spanning header of g1..Total; splitting it mid-span must error.
-    t = rr.set_col_header(_tbl(), [col_cell(0, ""), col_cell((1, 3), "All")], ["a", "b", "c", "d"])
-    with pytest.raises(ValueError, match="boundaries"):
-        rr.set_header_cell(t, col_cell((1, 2), "X"), row=0)
-
-
-def test_set_header_cell_requires_row():
-    with pytest.raises(TypeError):
-        rr.set_header_cell(_tbl(), col_cell(0, "x"))
-
-
-# -- col_header_from_names / add_col_header_row ------------------------------
-
-
-def test_col_header_from_names_spanning():
-    ch = rr.col_header_from_names(
-        ["Item", "Drug A____N", "Drug A____Mean", "Drug B____N", "Drug B____Mean"]
-    )
-    assert ch[0].kind == "spanning"
-
-
-def test_col_header_from_names_flat():
-    ch = rr.col_header_from_names(["A", "B", "C"])
-    assert len(ch) == 1 and ch[0].kind == "labels"
-
-
-def test_add_col_header_row_top_bottom():
-    assert rr.add_col_header_row(["A", "B"], ["x", "y"], position="top") == [["x", "y"], "A", "B"]
-    assert rr.add_col_header_row(["A", "B"], ["x", "y"]) == ["A", "B", ["x", "y"]]
 
 
 # -- collapse_repeats ---------------------------------------------------------
@@ -336,34 +279,6 @@ def test_set_blank_rows_group_by_indent():
 def test_set_blank_rows_rejects_an_unknown_group_by():
     with pytest.raises(ValueError, match="group_by"):
         rr.set_blank_rows({"g": ["A", "B"]}, blank_rows="between_groups", group_by="sideways")
-
-
-# -- update_header_row / update_footer_row ------------------------------------
-
-
-def test_update_header_row_replace_and_copy():
-    h = rr.rtf_header([{"l": "P", "r": "Page {AUTO_PAGE}"}])
-    h2 = rr.update_header_row(h, 1, {"c": "Draft"})
-    assert len(h2.rows) == 2
-    assert len(h.rows) == 1  # original untouched
-
-
-def test_update_header_row_fills_gap():
-    h = rr.rtf_header([{"l": "P"}])
-    h2 = rr.update_header_row(h, 3, {"c": "x"})
-    assert len(h2.rows) == 4
-    assert h2.rows[1] == {"c": ""}
-
-
-def test_update_footer_row():
-    f = rr.rtf_footer([{"c": "a"}])
-    f2 = rr.update_footer_row(f, 0, {"c": "b"})
-    assert f2.rows[0] == {"c": "b"}
-
-
-def test_update_header_row_negative():
-    with pytest.raises(ValueError):
-        rr.update_header_row(rr.rtf_header([{"c": "x"}]), -1, {"c": "y"})
 
 
 # -- rtf_replace_text ---------------------------------------------------------

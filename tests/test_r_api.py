@@ -13,12 +13,7 @@ from rtfreporter import (
     col_cell,
     generate_rtfreport,
     rtf_border,
-    rtf_border_bottom,
-    rtf_border_box,
     rtf_border_line,
-    rtf_border_none,
-    rtf_border_tfl,
-    rtf_border_top,
     rtf_col_header,
     rtf_document,
     rtf_figures,
@@ -27,7 +22,6 @@ from rtfreporter import (
     rtf_header,
     rtf_page,
     rtf_section,
-    rtf_table_border,
     rtf_tables,
     rtf_titles,
     rtftable,
@@ -42,17 +36,8 @@ def test_rtf_border_line_is_border_side():
 
 def test_rtf_border_constructors_return_expected_types():
     assert isinstance(rtf_border(top=rtf_border_line()), Border)
-    assert isinstance(rtf_border_none(), Border)
-    assert isinstance(rtf_border_top(), Border)
-    assert isinstance(rtf_border_bottom(), Border)
-    assert isinstance(rtf_border_box(), Border)
-    assert isinstance(rtf_border_tfl(), TableBorder)
-
-
-def test_rtf_table_border_zones():
-    tb = rtf_table_border(header=rtf_border_top(), body=rtf_border_bottom())
-    assert isinstance(tb, TableBorder)
-    assert tb.header is not None and tb.body is not None
+    assert isinstance(rtf_border(), Border)
+    assert isinstance(rtftable({"A": [1]}).border, TableBorder)
 
 
 def test_old_names_are_gone():
@@ -164,31 +149,19 @@ def test_col_spec_align_overrides_row_title_default():
     assert t.col_spec[0].align == "right"
 
 
-# -- spanning_header ----------------------------------------------------------
+# -- a spanning row is the first col_header row ------------------------------
 
 
-def test_spanning_header_prepended():
+def test_spanning_row_in_col_header():
     t = rtftable(
         {"A": [1], "B": [2], "C": [3]},
-        spanning_header=[{"from": 1, "to": 2, "label": "Treatment", "underline": True}],
+        col_header=[[col_cell((1, 2), "Treatment", border=rtf_border(bottom=True))],
+                    ["A", "B", "C"]],
     )
     assert t.col_header[0].kind == "spanning"
-    span = t.col_header[0].spans[0]
+    span = t.col_header[0].spans[-1]
     assert span.start == 1 and span.end == 2 and span.label == "Treatment"
     assert span.border is not None and span.border.bottom is not None
-
-
-def test_spanning_header_by_name():
-    t = rtftable(
-        {"A": [1], "B": [2]},
-        spanning_header=[{"from": "A", "to": "B", "label": "Both"}],
-    )
-    assert t.col_header[0].spans[0].label == "Both"
-
-
-def test_spanning_header_bad_range_raises():
-    with pytest.raises(ValueError):
-        rtftable({"A": [1], "B": [2]}, spanning_header=[{"from": 1, "to": 0}])
 
 
 # -- read_attributes ----------------------------------------------------------
@@ -254,17 +227,12 @@ def test_table_width_pct_and_fraction_conflict():
 # -- as_rtftables new arguments ----------------------------------------------
 
 
-def test_stub_vars_argument():
+def test_stub_argument():
     data = {"Cat": ["Sex", "Sex"], "Sub": ["M", "F"], "N": [10, 12]}
-    pages = as_rtftables(data, stub_vars=[0, 1], border="none")
+    pages = as_rtftables(data, stub=[0, 1], border="none")
     assert len(pages) == 1
     # The stub merged the two hierarchy columns into one leading column.
     assert pages[0].column_names[0] != "Cat" or len(pages[0].column_names) == 2
-
-
-def test_stub_and_the_superseded_family_do_not_mix():
-    with pytest.raises(ValueError, match="not both"):
-        as_rtftables({"A": ["a"], "B": ["b"], "C": ["1"]}, stub=["A", "B"], stub_label="x")
 
 
 def test_count_blank_rows_makes_max_rows_the_printed_rows():

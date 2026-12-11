@@ -47,7 +47,7 @@ def test_fmt_count_paren_aligns_and_uses_nbsp():
 
 
 def test_fmt_count_paren_bare_pads_lone_integers():
-    out = rr.fmt_count_paren_bare(["3 (4)", "100"])
+    out = rr.fmt_count_paren(["3 (4)", "100"], bare=True)
     # the bare 100 is widened to the count field.
     assert out[1].startswith("100")
 

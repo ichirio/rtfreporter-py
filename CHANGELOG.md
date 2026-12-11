@@ -8,6 +8,66 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The version is **0.5.0.dev0**.
 
+### Removed: the API R removed in 0.9.0 (R #788)
+
+R 0.9.0 removed the API it deprecated in 0.5.0 - 0.8.x; the port removes the
+same names and arguments, with no compatibility aliases.  The internals they
+wrapped stay (as private helpers where other code still needs them).
+
+#### Added
+
+- **`fmt_count_pct()`**: the new name of `format_count_pct()`, the same
+  arguments and output.
+- **`fmt_count_paren(bare=)`**: `bare=True` also pads a bare integer count
+  into the count field (what `fmt_count_paren_bare()` did).
+
+#### Removed
+
+- `rtf_border_side()` -> `rtf_border_line()`.
+- `rtf_border_none()` -> `rtf_border()`; `rtf_border_top()` /
+  `rtf_border_bottom()` / `rtf_border_box()` -> `rtf_border(top=True)` /
+  `rtf_border(bottom=True)` / `rtf_border(all=True)`.
+- `rtf_border_with()` -> layer where the border is attached
+  (`style_zone()` / `style_header()` / `style_body()` merge side by side), or
+  one `rtf_border()` call with a `rtf_border_line()` per side.
+- `rtf_border_tfl()` -> `rtftable(border="tfl")` / `rtf_table_style_tfl()`.
+- `rtf_table_border()` -> `rtf_border()` attached where it applies
+  (`rtftable(border=)`, `style_zone()`, `col_cell(border=)`).
+- `update_header_row()` / `update_footer_row()` -> make the band again with
+  `rtf_header(rows=)` / `rtf_footer(rows=)`.
+- `add_col_header_row()` -> write the row in `rtf_col_header()` itself.
+- `col_header_from_names()` -> `as_rtftables(header_sep=)`.
+- `set_header_cell()` -> the spanning cell in the header
+  (`rtf_col_header()` / `set_col_header()`, a new row with
+  `add_header_row()`), restyled with `style_header()`.
+- `paginate()` -> `as_rtftables()`.
+- `format_count_pct()` -> `fmt_count_pct()`.
+- `realign_count_pct()` -> `as_rtftables(align_count_pct=True)` (the built-in
+  cell format `"count_pct"`).  The cell-format name `"realign_count_pct"` is
+  gone too.
+- `fmt_count_paren_bare()` -> `fmt_count_paren(bare=True)`.
+- `assemble_files()` / `assemble_spec()` -> `assemble_folder(dir)` (its
+  table of contents); `assemble_toc()` / `assemble_from_spec()` ->
+  `assemble_rtf(toc=<that table or its .csv path>)`.
+- `toc_heading()` / `toc_entry()` -> `assemble_rtf(toc=)` given a table
+  (rows with `file`, `label`, `heading`, `level`).
+- `rtftable(spanning_header=)` (and the `rtf_tables()` override of it) ->
+  the spanning row as the first row of `col_header=[<spanning row>,
+  <label row>]`.  A `col_header` override in `rtf_tables()` now replaces the
+  whole header.
+- `as_rtftables(stub_vars=, stub_label=, stub_indent=,
+  stub_group_summary=)` -> `stub=stub_spec(vars, label=, indent=,
+  group_summary=)` (or `stub=vars`).
+- `set_blank_rows(df=)` / `add_cont_label(chunk=)` -> `data=`.
+- `text_width_in()` / `auto_col_widths()` / `fit_listing_widths()`:
+  `size_half_points=` -> `font_size_half_points=`, and `auto_col_widths(df=)`
+  -> `data=`.  As in R, `font=None` (now the default of all three) is the
+  package font option (`rtfreporter_options(font=)`).
+- `paginate_cols(cols=, by=)` -> `cut_by=` (a list of column blocks, a
+  separator, or one key per column); `carry=` -> `keep=`; `width="fill"` /
+  `"keep"` -> `fit=True` / `False`; `page_order=` -> `order=`.  New, as in R:
+  `paginate_cols(every=)`, a block every this many columns.
+
 ### Following R 0.8.2.9026
 
 The port now follows the R package's development version **0.8.2.9026**

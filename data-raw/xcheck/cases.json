@@ -319,11 +319,13 @@
         ]
       },
       "as_rtftables": {
-        "stub_vars": [
-          "Characteristic",
-          "Statistic"
-        ],
-        "stub_label": "",
+        "stub": {
+          "vars": [
+            "Characteristic",
+            "Statistic"
+          ],
+          "label": ""
+        },
         "blank_rows": "between_groups"
       }
     },
@@ -378,11 +380,13 @@
         ]
       },
       "as_rtftables": {
-        "stub_vars": [
-          "Characteristic",
-          "Statistic"
-        ],
-        "stub_label": ""
+        "stub": {
+          "vars": [
+            "Characteristic",
+            "Statistic"
+          ],
+          "label": ""
+        }
       }
     },
     {
@@ -1260,7 +1264,7 @@
     },
     {
       "id": "by_value_stub_pre_stub_group",
-      "why": "split='by_value' with stub_vars splits on the PRE-stub group_col and builds the stub per page.",
+      "why": "split='by_value' with a stub splits on the PRE-stub group_col and builds the stub per page.",
       "data": {
         "Param": [
           "Age",
@@ -1294,10 +1298,12 @@
       "as_rtftables": {
         "split": "by_value",
         "group_col": "Param",
-        "stub_vars": [
-          "Group",
-          "Stat"
-        ]
+        "stub": {
+          "vars": [
+            "Group",
+            "Stat"
+          ]
+        }
       }
     },
     {
@@ -1699,7 +1705,7 @@
     },
     {
       "id": "stub_ae_group_summary",
-      "why": "stub_vars folds a group-summary row (NA leaf, or a leaf repeating its parent) onto the group's label row; an empty parent keeps a summary row flush left (R stub_cols group_summary, both modes by default).",
+      "why": "A merged stub folds a group-summary row (NA leaf, or a leaf repeating its parent) onto the group's label row; an empty parent keeps a summary row flush left (R stub_cols group_summary, both modes by default).",
       "data": {
         "SOC": [
           "",
@@ -1727,10 +1733,12 @@
         ]
       },
       "as_rtftables": {
-        "stub_vars": [
-          "SOC",
-          "PT"
-        ]
+        "stub": {
+          "vars": [
+            "SOC",
+            "PT"
+          ]
+        }
       }
     },
     {
@@ -1873,10 +1881,12 @@
         ]
       },
       "as_rtftables": {
-        "stub_vars": [
-          "G",
-          "S"
-        ],
+        "stub": {
+          "vars": [
+            "G",
+            "S"
+          ]
+        },
         "cell_styles": [
           null,
           {
@@ -1898,7 +1908,7 @@
     },
     {
       "id": "stub_group_summary_none",
-      "why": "stub_group_summary = 'none': an NA leaf becomes an empty indented row instead of folding.",
+      "why": "stub_spec(group_summary = 'none'): an NA leaf becomes an empty indented row instead of folding.",
       "data": {
         "SOC": [
           "",
@@ -1926,11 +1936,13 @@
         ]
       },
       "as_rtftables": {
-        "stub_vars": [
-          "SOC",
-          "PT"
-        ],
-        "stub_group_summary": "none"
+        "stub": {
+          "vars": [
+            "SOC",
+            "PT"
+          ],
+          "group_summary": "none"
+        }
       }
     },
     {
@@ -2006,10 +2018,12 @@
         ]
       },
       "as_rtftables": {
-        "stub_vars": [
-          "Param",
-          "Stat"
-        ],
+        "stub": {
+          "vars": [
+            "Param",
+            "Stat"
+          ]
+        },
         "page_by": "Period",
         "drop_cols": [
           "Period"

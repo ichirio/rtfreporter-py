@@ -1,4 +1,4 @@
-"""Pagination split strategies and continuation markers (paginate, page-split-factories)."""
+"""Pagination split strategies and continuation markers (as_rtftables(split=))."""
 
 import pytest
 

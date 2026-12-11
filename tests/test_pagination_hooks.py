@@ -1,4 +1,4 @@
-"""Phase 3: pagination factory functions, paginate(), and the custom split hook."""
+"""Phase 3: pagination strategies (as_rtftables(split=)) and the custom split hook."""
 
 import pytest
 
@@ -34,52 +34,42 @@ def test_as_frame_from_pair():
     assert fr.rows == [[1, 2]]
 
 
-# -- paginate() built-in strategies ------------------------------------------
+# -- as_rtftables() built-in strategies --------------------------------------
 
 
-def test_paginate_none_one_page():
-    pages = rr.paginate(_df(), split="none")
+def test_as_rtftables_split_none_one_page():
+    pages = rr.as_rtftables(_df(), split="none")
     assert len(pages) == 1
     assert len(pages[0].rows) == 6
 
 
-def test_paginate_rows():
+def test_as_rtftables_split_rows():
     """`split_rows` cuts once at position 2; `max_rows` would size pages."""
-    pages = rr.paginate(_df(), split="rows", split_rows=2)
+    pages = rr.as_rtftables(_df(), split="rows", split_rows=2)
     assert [len(p.rows) for p in pages] == [2, 4]
-    sized = rr.paginate(_df(), split="rows", max_rows=2)
+    sized = rr.as_rtftables(_df(), split="rows", max_rows=2)
     assert [len(p.rows) for p in sized] == [2, 2, 2]
 
 
-def test_paginate_rows_requires_split_rows():
-    with pytest.raises(PaginationError, match="split_rows"):
-        rr.paginate(_df(), split="rows")
-
-
-def test_paginate_by_value_names_pages():
-    pages = rr.paginate(_df(), split="by_value", group_col="label")
+def test_as_rtftables_split_by_value_names_pages():
+    pages = rr.as_rtftables(_df(), split="by_value", group_col="label")
     assert [p.name for p in pages] == ["A", "B", "C"]
     assert [len(p.rows) for p in pages] == [2, 3, 1]
 
 
-def test_paginate_group_safe_requires_max_rows():
-    with pytest.raises(PaginationError, match="max_rows"):
-        rr.paginate(_df(), split="group_safe", group_col="label")
-
-
-def test_paginate_group_force():
-    pages = rr.paginate(_df(), split="group_force", max_rows=3, group_col="label")
+def test_as_rtftables_split_group_force():
+    pages = rr.as_rtftables(_df(), split="group_force", max_rows=3, group_col="label")
     assert sum(len(p.rows) for p in pages) >= 6  # cont rows may be added
 
 
-def test_paginate_unknown_strategy():
+def test_as_rtftables_split_unknown_strategy():
     with pytest.raises(ValueError, match="Unknown split"):
-        rr.paginate(_df(), split="nonsense")
+        rr.as_rtftables(_df(), split="nonsense")
 
 
-def test_paginate_sort_by():
+def test_as_rtftables_split_sort_by():
     data = {"g": ["b", "a", "c"], "v": [1, 2, 3]}
-    pages = rr.paginate(data, split="none", sort_by="g")
+    pages = rr.as_rtftables(data, split="none", sort_by="g")
     assert [r[0] for r in pages[0].rows] == ["a", "b", "c"]
 
 
@@ -187,12 +177,12 @@ def test_custom_split_named_pages():
 
 def test_custom_split_bad_return_type():
     with pytest.raises(PaginationError, match="list of Frame"):
-        rr.paginate(_df(), split=lambda f: "nope")
+        rr.as_rtftables(_df(), split=lambda f: "nope")
 
 
 def test_custom_split_bad_element_type():
     with pytest.raises(PaginationError, match="Frame objects"):
-        rr.paginate(_df(), split=lambda f: [Frame(f.column_names, f.rows), 42])
+        rr.as_rtftables(_df(), split=lambda f: [Frame(f.column_names, f.rows), 42])
 
 
 def test_resolve_split_bad_type():

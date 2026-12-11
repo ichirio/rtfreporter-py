@@ -52,13 +52,11 @@ def test_bad_values_are_refused(ov, msg):
         override_rtftable_fields(_tbl(), ov)
 
 
-def test_spanning_header_and_col_header_replace_their_own_rows():
-    t = _tbl(spanning_header=[{"label": "Both", "from": 0, "to": 1}])
-    assert t.spanning_rows == 1 and len(t.col_header) == 2
+def test_col_header_replaces_the_whole_header():
+    t = _tbl(col_header=[[rr.col_cell((0, 1), "Both")], ["A", "B"]])
+    assert len(t.col_header) == 2
     t2 = override_rtftable_fields(t, {"col_header": ["a", "b"]})
-    assert len(t2.col_header) == 2 and t2.col_header[-1].labels == ["a", "b"]
-    t3 = override_rtftable_fields(t2, {"spanning_header": None})
-    assert t3.spanning_rows == 0 and len(t3.col_header) == 1
+    assert len(t2.col_header) == 1 and t2.col_header[0].labels == ["a", "b"]
 
 
 def test_blank_rows_resolve_against_the_data():

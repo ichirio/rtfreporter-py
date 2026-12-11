@@ -27,7 +27,7 @@ import pandas as pd
 
 from rtfreporter import (
     col_cell,
-    format_count_pct,
+    fmt_count_pct,
     generate_rtfreport,
     rtf_col_header,
     rtf_document,
@@ -52,13 +52,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def _count_row(adsl: pd.DataFrame, column: str, level: str, denom: pd.Series) -> list[str]:
     """A ``n (xx.x%)`` cell per arm for one category level.
 
-    Uses :func:`format_count_pct`, so a zero count renders as a padded ``0``
+    Uses :func:`fmt_count_pct`, so a zero count renders as a padded ``0``
     with no parenthetical -- identical to the R package's output.
     """
     cells = []
     for arm in ARM_LEVELS:
         n = int(((adsl[column] == level) & (adsl["TRT01A"] == arm)).sum())
-        cells.append(format_count_pct(n, n / int(denom[arm]))[0])
+        cells.append(fmt_count_pct(n, n / int(denom[arm]))[0])
     return cells
 
 
