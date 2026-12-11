@@ -55,7 +55,7 @@ def test_unknown_group_by_is_rejected():
         _keys(["A"], "sideways")
 
 
-# ------------------------------------------------------- indent + paginate ---
+# ------------------------------------------------------- indent + pagination
 def _indented_frame():
     """Two SOCs of three rows each (header + two indented children)."""
     labels = []

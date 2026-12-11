@@ -27,14 +27,8 @@ from __future__ import annotations
 from ._escape import resolve_markup
 from .adapters import as_rtftable, as_rtftables
 from .assemble import (
-    assemble_files,
     assemble_folder,
-    assemble_from_spec,
     assemble_rtf,
-    assemble_spec,
-    assemble_toc,
-    toc_entry,
-    toc_heading,
 )
 from .blank_rows import (
     AFTER_LAST,
@@ -49,15 +43,7 @@ from .borders import (
     BorderSide,
     TableBorder,
     rtf_border,
-    rtf_border_bottom,
-    rtf_border_box,
     rtf_border_line,
-    rtf_border_none,
-    rtf_border_side,
-    rtf_border_tfl,
-    rtf_border_top,
-    rtf_border_with,
-    rtf_table_border,
 )
 from .catx import catx
 from .config import rtfreporter_options, rtfreporter_reset_defaults
@@ -77,18 +63,14 @@ from .document import (
 from .figure import Figure, rtfplot
 from .format_count_pct import (
     fmt_count_paren,
-    fmt_count_paren_bare,
+    fmt_count_pct,
     fmt_right_align,
     fmt_value_paren,
-    format_count_pct,
-    realign_count_pct,
 )
 from .header_footer import (
     HeaderFooter,
     rtf_footer,
     rtf_header,
-    update_footer_row,
-    update_header_row,
 )
 from .listing import (
     ListingCol,
@@ -111,20 +93,16 @@ from .pagination import (
     Frame,
     PaginationError,
     add_cont_label,
-    paginate,
     set_blank_rows,
 )
 from .post_hoc import (
-    add_col_header_row,
     add_header_row,
-    col_header_from_names,
     collapse_repeats,
     combine_sections,
     header_map,
     rtf_columns,
     rtf_header_source,
     set_col_header,
-    set_header_cell,
 )
 from .rtf_replace_text import rtf_replace_text
 from .rtf_table_style import (
@@ -180,8 +158,6 @@ __all__ = [
     "HeaderFooter",
     "rtf_header",
     "rtf_footer",
-    "update_header_row",
-    "update_footer_row",
     # page / format / config
     "Page",
     "rtf_page",
@@ -196,14 +172,6 @@ __all__ = [
     "TableBorder",
     "rtf_border",
     "rtf_border_line",
-    "rtf_border_side",
-    "rtf_border_none",
-    "rtf_border_top",
-    "rtf_border_bottom",
-    "rtf_border_box",
-    "rtf_border_tfl",
-    "rtf_border_with",
-    "rtf_table_border",
     # table style
     "TableStyle",
     "rtf_table_style",
@@ -211,10 +179,7 @@ __all__ = [
     "rtf_table_style_with",
     # post-hoc verbs / helpers
     "set_col_header",
-    "set_header_cell",
     "add_header_row",
-    "add_col_header_row",
-    "col_header_from_names",
     "rtf_columns",
     "rtf_header_source",
     "collapse_repeats",
@@ -226,13 +191,7 @@ __all__ = [
     "rtf_replace_text",
     # assemble family
     "assemble_rtf",
-    "assemble_files",
-    "assemble_spec",
-    "assemble_toc",
-    "assemble_from_spec",
     "assemble_folder",
-    "toc_heading",
-    "toc_entry",
     # figures
     "Figure",
     "rtfplot",
@@ -244,7 +203,7 @@ __all__ = [
     "blank_rows_by_change",
     "blank_rows_by_rule",
     # count / percent formatters
-    "format_count_pct",
+    "fmt_count_pct",
     "fmt_value_paren",
     "round_num",
     "fmt_signif",
@@ -271,14 +230,11 @@ __all__ = [
     "header_map",
     "rtf_watermark",
     "Watermark",
-    "realign_count_pct",
     "fmt_count_paren",
-    "fmt_count_paren_bare",
     "fmt_right_align",
     # pagination
     "Frame",
     "PaginationError",
-    "paginate",
     "add_cont_label",
     # style verbs
     "style_body",

@@ -17,7 +17,7 @@ import rtfreporter as rr
 
 # ------------------------------------------------------- header / footer ----
 def test_footer_carries_a_top_rule_by_default():
-    """R: ``rtf_footer(border = rtf_border_top())`` -- single, width 15."""
+    """R: ``rtf_footer(border = rtf_border(top = TRUE))`` -- single, width 15."""
     band = rr.rtf_footer([{"l": "Note: percentages are of non-missing subjects."}])
     assert band.border is not None, "the footer band must default to a top rule"
     assert band.border.top is not None
@@ -151,11 +151,11 @@ def test_between_groups_via_as_rtftables_matches_r():
     [
         ("as_rtftables", "cont_label", " (Cont.)"),
         ("as_rtftables", "min_group_rows", 2),
-        ("as_rtftables", "stub_indent", 4),
+        ("stub_spec", "indent", 4),
         ("as_rtftables", "border", "tfl"),
         ("as_rtftables", "read_meta", True),
         ("as_rtftables", "split", "none"),
-        ("as_rtftables", "stub_group_summary", ("empty", "parent")),
+        ("stub_spec", "group_summary", ("empty", "parent")),
         ("rtftable", "table_align", "left"),
         ("rtftable", "border", "tfl"),
         ("rtftable", "row_height_exact", False),
@@ -219,7 +219,7 @@ def test_auto_width_shares_one_set_of_widths_across_pages():
     assert len(widths) == 1, "paginated pages must stay aligned"
 
 
-# ------------------------------------------------ between_groups + stub_vars --
+# ------------------------------------------------ between_groups + a stub ------
 def _stub_frame():
     return {
         "Characteristic": ["Age (years)"] * 4 + ["Age group, n (%)"] * 3 + ["Sex, n (%)"] * 2,
@@ -241,8 +241,7 @@ def test_between_groups_on_an_indented_stub_matches_r():
     """
     page = rr.as_rtftables(
         _stub_frame(),
-        stub_vars=["Characteristic", "Statistic"],
-        stub_label="",
+        stub=rr.stub_spec(["Characteristic", "Statistic"], label=""),
         blank_rows="between_groups",
     )[0]
     assert page.nrows == 12
@@ -252,8 +251,7 @@ def test_between_groups_on_an_indented_stub_matches_r():
 def test_between_groups_honours_an_explicit_group_by():
     page = rr.as_rtftables(
         _stub_frame(),
-        stub_vars=["Characteristic", "Statistic"],
-        stub_label="",
+        stub=rr.stub_spec(["Characteristic", "Statistic"], label=""),
         blank_rows="between_groups",
         group_by="value",
     )[0]

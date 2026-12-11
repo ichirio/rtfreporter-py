@@ -39,32 +39,7 @@ def test_add_header_row_page_containing_non_table_raises():
         rr.add_header_row([_tbl(), "not a table"], ["a", "b", "c", "d"])
 
 
-# -- col_header_from_names ----------------------------------------------------
-
-
-def test_col_header_from_names_reads_column_names_attr():
-    ch = rr.col_header_from_names(_tbl())
-    assert ch[0].kind == "labels"
-
-
-def test_col_header_from_names_reads_columns_attr():
-    pd = pytest.importorskip("pandas")
-    df = pd.DataFrame({"A": [1], "B": [2]})
-    ch = rr.col_header_from_names(df)
-    assert ch[0].labels == ["A", "B"]
-
-
-def test_col_header_from_names_empty_raises():
-    with pytest.raises(ValueError, match="non-empty"):
-        rr.col_header_from_names([])
-
-
-# -- add_col_header_row / add_header_row --------------------------------------
-
-
-def test_add_col_header_row_bad_position():
-    with pytest.raises(ValueError, match='"top" or "bottom"'):
-        rr.add_col_header_row(["A"], ["x"], position="middle")
+# -- add_header_row -----------------------------------------------------------
 
 
 def test_add_header_row_bad_position():
@@ -98,44 +73,6 @@ def test_set_col_header_clear_when_no_rows():
 def test_set_col_header_bad_align_value():
     with pytest.raises(ValueError, match="left"):
         rr.set_col_header(_tbl(), ["a", "b", "c", "d"], align=["bad"] * 4)
-
-
-# -- set_header_cell ----------------------------------------------------------
-
-
-def test_set_header_cell_no_cells_raises():
-    with pytest.raises(ValueError, match="at least one"):
-        rr.set_header_cell(_tbl(), row=0)
-
-
-def test_set_header_cell_no_header_raises():
-    t = _tbl()
-    t.col_header = []  # a table with no header rows at all
-    with pytest.raises(ValueError, match="no column header"):
-        rr.set_header_cell(t, col_cell(0, "x"), row=0)
-
-
-def test_set_header_cell_row_out_of_range():
-    with pytest.raises(ValueError, match="header rows"):
-        rr.set_header_cell(_tbl(), col_cell(0, "x"), row=5)
-
-
-def test_set_header_cell_non_colcell_raises():
-    with pytest.raises(TypeError, match="col_cell"):
-        rr.set_header_cell(_tbl(), "notacell", row=0)
-
-
-def test_set_header_cell_overlap_raises():
-    with pytest.raises(ValueError, match="overlap"):
-        rr.set_header_cell(
-            _tbl(), col_cell((0, 1), "A"), col_cell((1, 2), "B"), row=0
-        )
-
-
-def test_set_header_cell_single_pos_covered():
-    t = rr.set_header_cell(_tbl(), col_cell(0, "Cat"), row=0)
-    spans = [(s.start, s.end, s.label) for s in t.col_header[0].spans]
-    assert (0, 0, "Cat") in spans
 
 
 # -- combine_sections ---------------------------------------------------------

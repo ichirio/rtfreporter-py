@@ -69,7 +69,7 @@ def test_pk_recipe_matches_r(tmp_path):
                             blank_rows="between_groups",
                             column_widths_twips=[2000] + [1800] * 4, border="tfl")
     pages = rr.set_decimal_split(pages, cols=["Day 1", "Day 7", "Day 14", "Day 28"])
-    pages = rr.paginate_cols(pages, at=3, carry=0)
+    pages = rr.paginate_cols(pages, at=3, keep=0)
     doc = rr.rtf_document(page=rr.rtf_page(orientation="landscape"))
     for p in pages:
         doc = rr.rtf_tables(doc, p)

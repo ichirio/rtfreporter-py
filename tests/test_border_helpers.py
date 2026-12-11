@@ -43,23 +43,23 @@ def test_border_side_accepts_hex_color():
 # -- constructors -------------------------------------------------------------
 
 
-def test_rtf_border_box_all_sides():
-    b = rr.rtf_border_box()
+def test_rtf_border_all_sides():
+    b = rr.rtf_border(all=True)
     assert all(s is not None for s in (b.top, b.bottom, b.left, b.right))
 
 
 def test_rtf_border_top_only():
-    b = rr.rtf_border_top()
+    b = rr.rtf_border(top=True)
     assert b.top is not None and b.bottom is None
 
 
 def test_rtf_border_none_all_unset():
-    b = rr.rtf_border_none()
+    b = rr.rtf_border()
     assert (b.top, b.bottom, b.left, b.right) == (None, None, None, None)
 
 
-def test_rtf_border_tfl_header_top_and_bottom():
-    tb = rr.rtf_border_tfl()
+def test_tfl_preset_header_top_and_bottom():
+    tb = rr.rtftable({"a": [1]}).border
     assert tb.header.top is not None and tb.header.bottom is not None
     assert tb.body is None
 

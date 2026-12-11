@@ -32,23 +32,23 @@ wide <- data.frame(Param = c("Hgb", "ALT", "AST", "Bili"),
 # 1. cut before a column; two row pages; across and down
 rows2 <- as_rtftables(wide, header_sep = NULL, split = "rows", split_rows = 3L)
 write_doc(paginate_cols(rows2, at = "Drug____Day 1"), "at_across")
-write_doc(paginate_cols(rows2, at = "Drug____Day 1", page_order = "down"), "at_down")
+write_doc(paginate_cols(rows2, at = "Drug____Day 1", order = "down"), "at_down")
 
 # 2. by the name separator, the two-level header from the names, groups outer
 long <- rbind(cbind(Arm = "Low", wide), cbind(Arm = "High", wide))
 grp <- as_rtftables(long, header_sep = NULL, split = "by_value", group_col = "Arm",
                     drop_cols = "Arm")
-write_doc(paginate_cols(grp, by = "____", col_header = "names", page_order = "down"),
+write_doc(paginate_cols(grp, cut_by = "____", col_header = "names", order = "down"),
           "by_names_groups", auto_title = TRUE)
 
 # 3. relative widths, fill vs keep; per-cell styles and a decimal split go along
 t3 <- rtftable(wide, col_rel_width = c(2, 1, 1, 1.5, 1.5),
                cell_styles = list(NULL, list(bold = c(NA, NA, TRUE, NA, TRUE)), NULL, NULL)) |>
   set_decimal_split(cols = c(2L, 4L))
-write_doc(paginate_cols(t3, cols = list(c("Placebo____Day 1", "Placebo____Day 7"),
-                                        c("Drug____Day 1"), c("Drug____Day 7"))),
+write_doc(paginate_cols(t3, cut_by = list(c("Placebo____Day 1", "Placebo____Day 7"),
+                                          c("Drug____Day 1"), c("Drug____Day 7"))),
           "widths_fill")
-write_doc(paginate_cols(t3, at = c("Placebo____Day 7", "Drug____Day 1"), width = "keep"),
+write_doc(paginate_cols(t3, at = c("Placebo____Day 7", "Drug____Day 1"), fit = FALSE),
           "widths_keep")
 
 # 4. a whole-table header with spanning cells, sliced per page

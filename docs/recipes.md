@@ -117,7 +117,7 @@ pk_pages = as_rtftables(
     border="tfl",
 )
 pk_pages = set_decimal_split(pk_pages, cols=["Day 1", "Day 7", "Day 14", "Day 28"])
-pk_pages = paginate_cols(pk_pages, at=3, carry=0)   # split by COLUMN, repeat the stub
+pk_pages = paginate_cols(pk_pages, at=3, keep=0)    # split by COLUMN, repeat the stub
 
 pk_doc = rtf_document(page=rtf_page(orientation="landscape"))
 for p in pk_pages:
@@ -125,9 +125,9 @@ for p in pk_pages:
 generate_rtfreport(pk_doc, "t-14-2-1.rtf", overwrite=True)
 ```
 
-`at=3` and `carry=0` are 0-based column positions (R's `at = 4L`,
-`carry = 1L`): the second page starts at the fourth column, and the stub is
-carried onto it.
+`at=3` and `keep=0` are 0-based column positions (R's `at = 4L`,
+`keep = 1L`): the second page starts at the fourth column, and the stub is
+kept on it.
 
 ## 4. LB -- laboratory shift
 

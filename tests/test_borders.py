@@ -2,7 +2,8 @@
 
 import pytest
 
-from rtfreporter import Border, BorderSide, rtf_border_line, rtf_border_tfl
+from rtfreporter import Border, BorderSide, rtf_border_line
+from rtfreporter.borders import _rtf_border_tfl
 from rtfreporter.render import build_border_commands
 
 
@@ -44,7 +45,7 @@ def test_border_color_command_with_map():
 
 
 def test_border_tfl_preset():
-    tb = rtf_border_tfl()
+    tb = _rtf_border_tfl()
     assert tb.header is not None
     assert tb.header.top is not None and tb.header.bottom is not None
     assert tb.body is None and tb.last_row is None

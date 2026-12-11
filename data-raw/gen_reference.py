@@ -32,10 +32,8 @@ GROUPS: list[tuple[str, str, list[str]]] = [
         "A section applies a running header and footer to a range of pages.  The "
         "bands are themselves small tables whose rows you build with `rtf_header()` "
         "/ `rtf_footer()`; `drop_empty_rows=` leaves out a row whose tokens of "
-        "one's own are empty.  (The `update_*_row()` helpers are deprecated: "
-        "make the band again.)",
-        ["rtf_section", "rtf_header", "rtf_footer", "HeaderFooter",
-         "update_header_row", "update_footer_row"],
+        "one's own are empty.",
+        ["rtf_section", "rtf_header", "rtf_footer", "HeaderFooter"],
     ),
     (
         "Page content: tables and figures",
@@ -75,8 +73,7 @@ GROUPS: list[tuple[str, str, list[str]]] = [
         "those columns; `rtf_header_source()` deparses the current header back to "
         "editable source.",
         ["rtf_col_header", "col_cell", "col_key", "header_map", "SpanCell", "HeaderRow",
-         "col_header_from_names", "add_col_header_row", "set_col_header",
-         "set_header_cell", "rtf_columns", "rtf_header_source"],
+         "set_col_header", "rtf_columns", "rtf_header_source"],
     ),
     (
         "Post-hoc styling verbs",
@@ -94,8 +91,7 @@ GROUPS: list[tuple[str, str, list[str]]] = [
         "`rtftable()` / `as_rtftables()`, notably monospaced count/percent "
         "alignment.  You can also write your own, following the same "
         "one-column-in / one-column-out contract.",
-        ["format_count_pct", "realign_count_pct", "fmt_count_paren",
-         "fmt_count_paren_bare", "fmt_value_paren", "fmt_right_align"],
+        ["fmt_count_pct", "fmt_count_paren", "fmt_value_paren", "fmt_right_align"],
     ),
     (
         "Numeric display formatters",
@@ -118,22 +114,20 @@ GROUPS: list[tuple[str, str, list[str]]] = [
     ),
     (
         "Pagination strategies and helpers",
-        "The standalone paginator and the helpers for writing your own split "
+        "The helpers for writing your own split "
         "function (the `split=<callable>` hook of `as_rtftables()`).  The "
         "built-in strategies are named by string: `group_force` cuts on every "
         "`max_rows` and repeats the group header with a continuation label; "
         "`group_safe` never splits a group.  `paginate_cols()` splits a wide "
         "table across pages by columns.",
-        ["paginate_cols", "paginate", "Frame", "PaginationError", "add_cont_label"],
+        ["paginate_cols", "Frame", "PaginationError", "add_cont_label"],
     ),
     (
         "Borders",
         "Border specifications.  Borders apply to content-table zones, to header "
         "and footer rows, and to individual columns and cells, so the same builders "
         "are reused throughout a report.",
-        ["rtf_border_line", "rtf_border", "rtf_border_side", "rtf_border_none",
-         "rtf_border_top", "rtf_border_bottom", "rtf_border_box",
-         "Border", "BorderSide", "TableBorder"],
+        ["rtf_border_line", "rtf_border", "Border", "BorderSide", "TableBorder"],
     ),
     (
         "Shared table styles",
@@ -153,9 +147,8 @@ GROUPS: list[tuple[str, str, list[str]]] = [
         "Combine several rendered RTF files into one deliverable with a table of "
         "contents -- for example a TLF shell catalogue.  `assemble_folder()` "
         "returns a folder's table of contents, to edit and hand to "
-        "`assemble_rtf(toc=)`; the other helpers are deprecated.",
-        ["assemble_rtf", "assemble_files", "assemble_folder", "assemble_spec",
-         "assemble_from_spec", "assemble_toc", "toc_heading", "toc_entry"],
+        "`assemble_rtf(toc=)`.",
+        ["assemble_rtf", "assemble_folder"],
     ),
     (
         "Post-processing",
@@ -168,13 +161,6 @@ GROUPS: list[tuple[str, str, list[str]]] = [
         "Inline text markup: superscripts, subscripts and relational operators, "
         "resolved into RTF control words at render time.",
         ["resolve_markup"],
-    ),
-    (
-        "Deprecated -- scheduled for removal",
-        "The constructors of the old border model.  Each warns once per session "
-        "and names its replacement; build borders with `rtf_border()` and apply "
-        "them with `style_zone()` or the `border=` arguments instead.",
-        ["rtf_border_with", "rtf_table_border", "rtf_border_tfl"],
     ),
 ]
 

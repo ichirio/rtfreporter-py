@@ -75,25 +75,11 @@ def test_rtf_footer_sets_is_footer():
 
 
 def test_rtf_header_carries_options():
-    b = rr.rtf_border_bottom()
+    b = rr.rtf_border(bottom=True)
     h = rr.rtf_header(["x"], border=b, row_height_twips=200, width_twips=9000)
     assert h.border is b
     assert h.row_height_twips == 200
     assert h.width_twips == 9000
-
-
-# -- update_header_row / _update_hf_rows --------------------------------------
-
-
-def test_update_header_row_wrong_type_raises():
-    with pytest.raises(TypeError, match="rtf_header"):
-        rr.update_header_row("not a band", 0, "x")
-
-
-def test_update_header_row_appends_at_end():
-    h = rr.rtf_header(["a"])
-    h2 = rr.update_header_row(h, 1, "b")
-    assert h2.rows == [{"c": "a"}, {"c": "b"}]
 
 
 # -- normalize_hf -------------------------------------------------------------

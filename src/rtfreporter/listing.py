@@ -578,8 +578,8 @@ def _r_round_int(x: float) -> int:
     return int(round(x))
 
 
-def fit_listing_widths(data, spec: ListingSpec, page=None, font: str = "courier_new",
-                       size_half_points: int = 18, total_width=None, labels=None,
+def fit_listing_widths(data, spec: ListingSpec, page=None, font: str | None = None,
+                       font_size_half_points: int = 18, total_width=None, labels=None,
                        header_lines=4, min_width: int = 6, probs: float = 0.9) -> ListingSpec:
     """Propose each column's ``width`` from the data and the page (R
     ``fit_listing_widths()``).
@@ -613,7 +613,7 @@ def fit_listing_widths(data, spec: ListingSpec, page=None, font: str = "courier_
     if not (isinstance(probs, (int, float)) and 0 <= probs <= 1):
         raise ValueError("`probs` must be a single number in [0, 1].")
     if total_width is None:
-        char_in = text_width_in("0", font=font, size_half_points=size_half_points)[0]
+        char_in = text_width_in("0", font=font, font_size_half_points=font_size_half_points)[0]
         total_width = int(math.floor(_writable_twips(page) / (char_in * 1440)))
     total_width = int(total_width)
     if total_width < 1:

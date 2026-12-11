@@ -15,7 +15,7 @@ Cells may contain page tokens (``{AUTO_PAGE}``, ``{AUTO_TOTAL_PAGES}``,
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 from ._escape import resolve_markup
 from .borders import Border, BorderSide
@@ -114,7 +114,7 @@ def hf_row_empty(row: dict, tokens) -> bool:
 
 
 
-#: A footer band carries a top rule by default, as in R (`rtf_border_top()`);
+#: A footer band carries a top rule by default, as in R (`rtf_border(top = TRUE)`);
 #: pass ``border=None`` for no rule.
 _FOOTER_RULE = Border(top=BorderSide(style="single", width=15))
 
@@ -197,60 +197,6 @@ def rtf_footer(
         markup=markup,
         drop_empty_rows=drop_empty_rows,
     )
-
-
-def _update_hf_rows(hf: HeaderFooter, row: int, content) -> HeaderFooter:
-    if not isinstance(hf, HeaderFooter):
-        raise TypeError("First argument must be an rtf_header() or rtf_footer() object.")
-    row = int(row)
-    if row < 0:
-        raise ValueError("`row` must be >= 0 (0-based; the top row is 0).")
-    rows = list(hf.rows)
-    norm = _normalize_row(content)
-    if row >= len(rows):
-        # Fill any gap with empty centre rows, then place the content at `row`.
-        rows.extend({"c": ""} for _ in range(row - len(rows)))
-        rows.append(norm)
-    else:
-        rows[row] = norm
-    return replace(hf, rows=rows)
-
-
-def update_header_row(header: HeaderFooter, row: int, content) -> HeaderFooter:
-    """Add or replace a single row of a header band (deprecated; mirrors ``update_header_row()``).
-
-    **Deprecated** (warns once a session, still works; removed in 0.9.0, as in
-    R): make the header again with ``rtf_header(rows=)`` -- its rows are a
-    list, and a list is edited with Python.
-
-    Returns a **copy** with row ``row`` (0-based; the top row is ``0``) set to
-    ``content`` (a str, an ``l``/``c``/``r`` dict, or a short sequence).  A
-    ``row`` beyond the current rows extends the band, filling any gap with empty
-    centred rows.
-    """
-    from .borders import _deprecate_once
-
-    _deprecate_once(
-        "update_header_row",
-        "`update_header_row()` is deprecated: make the header again with "
-        "`rtf_header(rows=)` (a list of rows).\n  Removed in 0.9.0.",
-    )
-    return _update_hf_rows(header, row, content)
-
-
-def update_footer_row(footer: HeaderFooter, row: int, content) -> HeaderFooter:
-    """Add or replace a single row of a footer band (deprecated; see :func:`update_header_row`).
-
-    **Deprecated**: make the footer again with ``rtf_footer(rows=)``.
-    """
-    from .borders import _deprecate_once
-
-    _deprecate_once(
-        "update_footer_row",
-        "`update_footer_row()` is deprecated: make the footer again with "
-        "`rtf_footer(rows=)` (a list of rows).\n  Removed in 0.9.0.",
-    )
-    return _update_hf_rows(footer, row, content)
 
 
 def normalize_hf(value) -> HeaderFooter | None:

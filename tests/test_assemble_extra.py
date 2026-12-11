@@ -6,6 +6,9 @@ import pytest
 
 import rtfreporter as rr
 from rtfreporter.assemble import (
+    _assemble_files,
+    _assemble_from_spec,
+    _assemble_spec,
     _insert_bookmark,
     _insert_pgnrestart,
     _normalize_toc,
@@ -15,6 +18,7 @@ from rtfreporter.assemble import (
     _rtf_table_label,
     _rtf_unescape,
     _spec_to_toc,
+    _toc_entry,
     _write_spec,
 )
 
@@ -102,32 +106,32 @@ def test_normalize_toc_auto_fallback_to_filename(tmp_path):
 
 
 def test_normalize_toc_entry_file_none_consumes_in_order():
-    out = _normalize_toc([rr.toc_entry("A"), rr.toc_entry("B")], ["x.rtf", "y.rtf"])
+    out = _normalize_toc([_toc_entry("A"), _toc_entry("B")], ["x.rtf", "y.rtf"])
     assert [e["file_idx"] for e in out] == [0, 1]
 
 
 def test_normalize_toc_entry_by_int_index():
-    out = _normalize_toc([rr.toc_entry("A", file=1)], ["x.rtf", "y.rtf"])
+    out = _normalize_toc([_toc_entry("A", file=1)], ["x.rtf", "y.rtf"])
     assert out[0]["file_idx"] == 1
 
 
 def test_normalize_toc_entry_bad_path_raises():
     with pytest.raises(ValueError, match="not in .input_files"):
-        _normalize_toc([rr.toc_entry("A", file="missing.rtf")], ["x.rtf"])
+        _normalize_toc([_toc_entry("A", file="missing.rtf")], ["x.rtf"])
 
 
 def test_normalize_toc_entry_bad_file_type_raises():
     with pytest.raises(TypeError, match="path or integer"):
-        _normalize_toc([rr.toc_entry("A", file=1.5)], ["x.rtf"])
+        _normalize_toc([_toc_entry("A", file=1.5)], ["x.rtf"])
 
 
 def test_normalize_toc_entry_index_out_of_range():
     with pytest.raises(ValueError, match="out of range"):
-        _normalize_toc([rr.toc_entry("A", file=9)], ["x.rtf"])
+        _normalize_toc([_toc_entry("A", file=9)], ["x.rtf"])
 
 
 def test_normalize_toc_bad_element_type():
-    with pytest.raises(TypeError, match="toc_heading"):
+    with pytest.raises(TypeError, match="table"):
         _normalize_toc([123], ["x.rtf"])
 
 
@@ -194,12 +198,12 @@ def test_rtf_table_label_no_title_uses_basename(tmp_path):
     assert info["label"] == "nodata"
 
 
-# -- assemble_files / assemble_spec / assemble_toc errors ---------------------
+# -- _assemble_files / _assemble_spec errors -----------------------------------
 
 
 def test_assemble_files_dir_missing():
     with pytest.raises(FileNotFoundError, match="Directory not found"):
-        rr.assemble_files("/no/such/dir/here")
+        _assemble_files("/no/such/dir/here")
 
 
 def test_assemble_files_recursive(tmp_path):
@@ -207,28 +211,23 @@ def test_assemble_files_recursive(tmp_path):
     sub.mkdir()
     _gen(sub / "t1.rtf", "1", "One")
     _gen(tmp_path / "t2.rtf", "2", "Two")
-    files = rr.assemble_files(str(tmp_path), recursive=True)
+    files = _assemble_files(str(tmp_path), recursive=True)
     assert len(files) == 2
 
 
 def test_assemble_spec_needs_dir_or_files():
     with pytest.raises(ValueError, match="dir. or .files"):
-        rr.assemble_spec()
+        _assemble_spec()
 
 
 def test_assemble_spec_no_files_found(tmp_path):
     with pytest.raises(ValueError, match="No RTF files"):
-        rr.assemble_spec(files=[])
+        _assemble_spec(files=[])
 
 
-def test_assemble_toc_needs_files_or_spec():
-    with pytest.raises(ValueError, match="files. or .spec"):
-        rr.assemble_toc()
-
-
-def test_assemble_toc_from_spec(two_files):
-    spec = rr.assemble_spec(files=list(two_files))
-    toc = rr.assemble_toc(spec=spec)
+def test_spec_to_toc_from_spec(two_files):
+    spec = _assemble_spec(files=list(two_files))
+    toc = _spec_to_toc(spec)
     assert len(toc) == 2
 
 
@@ -236,7 +235,7 @@ def test_assemble_toc_from_spec(two_files):
 
 
 def test_write_spec_requires_csv(two_files, tmp_path):
-    spec = rr.assemble_spec(files=list(two_files))
+    spec = _assemble_spec(files=list(two_files))
     with pytest.raises(ValueError, match="end in .csv"):
         _write_spec(spec, str(tmp_path / "spec.txt"))
 
@@ -247,7 +246,7 @@ def test_read_spec_requires_csv():
 
 
 def test_spec_to_toc_dedupes_repeated_headings(two_files):
-    spec = rr.assemble_spec(files=list(two_files))
+    spec = _assemble_spec(files=list(two_files))
     spec[0]["heading"] = "SAFETY"
     spec[1]["heading"] = "SAFETY"  # repeated -> only one heading emitted
     toc = _spec_to_toc(spec)
@@ -255,24 +254,24 @@ def test_spec_to_toc_dedupes_repeated_headings(two_files):
     assert len(headings) == 1
 
 
-# -- assemble_from_spec validation --------------------------------------------
+# -- _assemble_from_spec validation -------------------------------------------
 
 
 def test_assemble_from_spec_bad_type(tmp_path):
     with pytest.raises(TypeError, match="assembly-spec"):
-        rr.assemble_from_spec([{"nope": 1}], str(tmp_path / "o.rtf"))
+        _assemble_from_spec([{"nope": 1}], str(tmp_path / "o.rtf"))
 
 
 def test_assemble_from_spec_missing_file(tmp_path):
     spec = [{"file": str(tmp_path / "gone.rtf"), "label": "X", "order": 1, "level": 2}]
     with pytest.raises(FileNotFoundError, match="missing file"):
-        rr.assemble_from_spec(spec, str(tmp_path / "o.rtf"))
+        _assemble_from_spec(spec, str(tmp_path / "o.rtf"))
 
 
 def test_assemble_from_spec_sorts_by_order(two_files, tmp_path):
     f1, f2 = two_files
-    spec = rr.assemble_spec(files=[f1, f2])
+    spec = _assemble_spec(files=[f1, f2])
     spec[0]["order"], spec[1]["order"] = 2, 1  # reverse
     out = str(tmp_path / "o.rtf")
-    rr.assemble_from_spec(spec, out, overwrite=True)
+    _assemble_from_spec(spec, out, overwrite=True)
     assert os.path.exists(out)

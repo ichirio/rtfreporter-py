@@ -115,7 +115,7 @@ def test_stub_merges_hierarchy():
         "Stat": ["n", "Mean", "Male"],
         "Val": [86, 75, 40],
     })
-    t = rr.as_rtftable(df, stub_vars=["Group", "Stat"], stub_label="")
+    t = rr.as_rtftable(df, stub=rr.stub_spec(["Group", "Stat"], label=""))
     stub = [r[0] for r in t.rows]
     assert "Age" in stub
     assert any(s.strip() == "n" and s != "n" for s in stub)  # indented
@@ -123,7 +123,7 @@ def test_stub_merges_hierarchy():
 
 def test_stub_label_becomes_first_col_name():
     df = pd.DataFrame({"Group": ["A"], "Stat": ["n"], "Val": [1]})
-    t = rr.as_rtftable(df, stub_vars=["Group", "Stat"], stub_label="Characteristic")
+    t = rr.as_rtftable(df, stub=rr.stub_spec(["Group", "Stat"], label="Characteristic"))
     assert t.column_names[0] == "Characteristic"
 
 
@@ -131,7 +131,7 @@ def test_stub_indent_width():
     """The indent is NON-BREAKING spaces, as in R, so viewers keep it."""
     nbsp = chr(0xA0)
     df = pd.DataFrame({"Group": ["A"], "Stat": ["n"], "Val": [1]})
-    t = rr.as_rtftable(df, stub_vars=["Group", "Stat"], stub_label="", stub_indent=2)
+    t = rr.as_rtftable(df, stub=rr.stub_spec(["Group", "Stat"], label="", indent=2))
     leaf = [r[0] for r in t.rows if r[0].strip() == "n"][0]
     assert leaf == nbsp * 2 + "n"
     assert not leaf.startswith("  "), "a plain space would collapse in Word"
@@ -141,7 +141,7 @@ def test_stub_needs_two_levels():
     # As R's stub_cols(): a stub merges a parent and a leaf.
     df = pd.DataFrame({"Group": ["A", "B"], "Val": [1, 2]})
     with pytest.raises(ValueError, match="at least two columns"):
-        rr.as_rtftable(df, stub_vars=["Group"], stub_label="")
+        rr.as_rtftable(df, stub=rr.stub_spec(["Group"], label=""))
 
 
 # -- col-header-from-names ----------------------------------------------------

@@ -84,14 +84,14 @@ from the R package.
 
 ## Counts that line up
 
-Percentages come from [`format_count_pct`][rtfreporter.format_count_pct.format_count_pct], which
+Percentages come from [`fmt_count_pct`][rtfreporter.format_count_pct.fmt_count_pct], which
 pads each cell so the closing parenthesis aligns down the column:
 
 ```python
-from rtfreporter import format_count_pct
+from rtfreporter import fmt_count_pct
 
-format_count_pct(14, 14 / 86)   # ' 14 (16.3)'  (padded with U+00A0)
-format_count_pct(0, 0.0)        # '  0       '  (a zero keeps its digit)
+fmt_count_pct(14, 14 / 86)   # ' 14 (16.3)'  (padded with U+00A0)
+fmt_count_pct(0, 0.0)        # '  0       '  (a zero keeps its digit)
 ```
 
 A zero renders as a padded `0` with no parenthetical, identical to R. The

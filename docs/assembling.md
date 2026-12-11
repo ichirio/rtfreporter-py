@@ -82,12 +82,4 @@ assemble_rtf(toc=toc, output_file="deliverable.rtf", overwrite=True)
 assemble_folder("output/tfl", "deliverable.rtf", spec_file="toc.csv", overwrite=True)
 ```
 
-!!! warning "Deprecated in 0.5.0 (as in R 0.8.2.9014)"
-    `assemble_files()`, `assemble_spec()`, `assemble_toc()`,
-    `assemble_from_spec()`, `toc_heading()` and `toc_entry()` still work and
-    warn once a session; they are removed in 0.9.0.  `assemble_spec(dir)` is
-    `assemble_folder(dir)`, `assemble_from_spec(spec, out)` is
-    `assemble_rtf(toc=spec, output_file=out)`, and a list of `toc_heading()` /
-    `toc_entry()` is a table whose `heading` column is filled.
-
 See the runnable [`examples/assemble.py`](https://github.com/ichirio/rtfreporter-py/blob/main/examples/assemble.py).

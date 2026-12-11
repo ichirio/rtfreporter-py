@@ -150,7 +150,7 @@ as_rtftables(df, table_width_pct=80)                   # % of the writable width
 from rtfreporter import auto_col_widths, text_width_in
 
 widths = auto_col_widths(df, table_width_twips=13680)
-text_width_in(["Xanomeline High Dose"], font="courier_new", size_half_points=18)
+text_width_in(["Xanomeline High Dose"], font="courier_new", font_size_half_points=18)
 ```
 
 `13680` twips is the writable width of default-geometry Letter landscape

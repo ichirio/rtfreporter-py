@@ -1,12 +1,9 @@
 """assemble_folder() without output_file returns the table of contents, and
 assemble_rtf(toc=) takes that table (or its .csv path) -- R 0.8.2.9014."""
 
-import warnings
-
 import pytest
 
 import rtfreporter as rr
-from rtfreporter.borders import _reset_deprecations
 
 
 def _gen(path, tnum, title):
@@ -26,14 +23,6 @@ def folder(tmp_path):
     return d
 
 
-@pytest.fixture(autouse=True)
-def no_warnings():
-    _reset_deprecations()
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", DeprecationWarning)
-        yield
-
-
 def test_assemble_folder_without_output_file_returns_the_table(folder):
     spec = rr.assemble_folder(str(folder))
     assert [r["table"] for r in spec] == ["14.1.1", "14.2.1"]
@@ -49,13 +38,6 @@ def test_assemble_rtf_takes_the_table_and_its_files(folder, tmp_path):
     rtf = open(out).read()
     assert "DEMOGRAPHICS" in rtf and "SAFETY ANALYSES" in rtf
     assert rtf.index("Demographics") < rtf.index("Adverse Events")
-    # the same as the old spelling
-    _reset_deprecations()
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", DeprecationWarning)
-        old = rr.assemble_from_spec(spec, str(tmp_path / "old.rtf"),
-                                    toc_page_numbering="none")
-    assert open(old).read() == rtf
 
 
 def test_the_table_is_ordered_by_order_and_may_be_partial(folder, tmp_path):
@@ -93,23 +75,3 @@ def test_the_table_is_checked(folder, tmp_path):
 def test_assemble_folder_with_output_file(folder, tmp_path):
     res = rr.assemble_folder(str(folder), str(tmp_path / "o.rtf"))
     assert res["output"].endswith("o.rtf") and len(res["spec"]) == 2
-
-
-@pytest.mark.parametrize("call, match", [
-    (lambda d: rr.assemble_files(d), r"assemble_folder\(dir\)"),
-    (lambda d: rr.assemble_spec(d), r"no `output_file`"),
-    (lambda d: rr.assemble_toc(spec=rr.assemble_folder(d)), r"assemble_rtf\(toc=\)"),
-    (lambda d: rr.toc_heading("H"), r"assemble_rtf\(toc=\)"),
-    (lambda d: rr.toc_entry("E"), r"assemble_rtf\(toc=\)"),
-])
-def test_the_assembly_helpers_are_deprecated(folder, call, match):
-    with pytest.warns(DeprecationWarning, match=match):
-        call(str(folder))
-
-
-def test_assemble_toc_from_files_still_works(folder):
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", DeprecationWarning)
-        files = rr.assemble_files(str(folder))
-        toc = rr.assemble_toc(files=files)
-    assert [type(e).__name__ for e in toc] == ["TocEntry", "TocEntry"]
