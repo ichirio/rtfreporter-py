@@ -1310,6 +1310,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What &#34;a faithful port&#34; means here">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#not-ported-on-purpose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not ported on purpose
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1570,6 +1587,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What &#34;a faithful port&#34; means here">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#not-ported-on-purpose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not ported on purpose
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1708,6 +1742,25 @@ they consume <code>cards</code> / <code>cardx</code> analysis results data, whic
 in R. The "every R export exists in Python" statement above refers to
 the rendering toolkit and does not include this layer.</p>
 </div>
+<h3 id="not-ported-on-purpose">Not ported on purpose<a class="headerlink" href="#not-ported-on-purpose" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>R export</th>
+<th>Why it is not in the Python package</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rtfreporter_ai_manual()</code></td>
+<td>The R package's AI-assistant manuals describe the R API.</td>
+</tr>
+<tr>
+<td><code>rtfreporter_validation_kit()</code></td>
+<td>The Python package ships no validation documents. Its quality checks are the byte-for-byte comparison with R (the xcheck harness) and the test suite.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="where-the-two-packages-necessarily-differ">Where the two packages necessarily differ<a class="headerlink" href="#where-the-two-packages-necessarily-differ" title="Permanent link">&para;</a></h2>
 <p>The R package's headline feature is reading <strong>table objects from the wider
 pharmaverse</strong> — <code>gt</code>, <code>gtsummary</code>, <code>rtables</code>/<code>tern</code>, <code>tfrmt</code>, <code>flextable</code>,
@@ -1761,7 +1814,7 @@ from <code>tab_style()</code>, row groups, summary rows and footnotes. See
 </tr>
 <tr>
 <td>Exported functions</td>
-<td><span class="rtf-badge partial">70 / 75</span> of R 0.9.0's exports outside the ARD / plan engine (114 exports, 39 of them ARD / plan): all but <code>rtfreporter_ai_manual()</code> (the R package's AI-assistant manuals, which describe the R API) and the four new in 0.9.0 not ported yet -- <code>default_col_widths()</code>, <code>rtf_layout()</code>, <code>rtf_style()</code>, <code>rtfreporter_validation_kit()</code>; <code>tests/test_api_parity.py</code> checks it</td>
+<td><span class="rtf-badge partial">70 / 75</span> of R 0.9.0's exports outside the ARD / plan engine (114 exports, 39 of them ARD / plan): all but the two <a href="#not-ported-on-purpose">not ported on purpose</a> and the three new in 0.9.0 not ported yet -- <code>default_col_widths()</code>, <code>rtf_layout()</code>, <code>rtf_style()</code>; <code>tests/test_api_parity.py</code> checks it</td>
 </tr>
 <tr>
 <td>Renderer, pagination, borders, styling, listings, figures, assembly, run tokens</td>
