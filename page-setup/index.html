@@ -1743,24 +1743,30 @@ replace, dicts merge field by field:</p>
 <p>This is the copy-on-modify behaviour the R package has; see
 <a href="../document-api/">Document API guide</a>.</p>
 <h2 id="fonts-row-height-and-padding">Fonts, row height and padding<a class="headerlink" href="#fonts-row-height-and-padding" title="Permanent link">&para;</a></h2>
-<p><code>rtf_default_format()</code> carries the document-wide typographic defaults:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">rtf_default_format</span><span class="p">,</span> <span class="n">rtf_document</span>
+<p><code>rtf_style()</code> carries the look of the whole document -- the document-wide
+typographic defaults, and a section per module (<code>table</code>, <code>titles</code>, <code>footnotes</code>,
+<code>header</code>, <code>footer</code>) under that module's own argument names:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_style</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">fmt</span> <span class="o">=</span> <span class="n">rtf_default_format</span><span class="p">(</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">style</span> <span class="o">=</span> <span class="n">rtf_style</span><span class="p">(</span>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">font_size_half_points</span><span class="o">=</span><span class="mi">18</span><span class="p">,</span>        <span class="c1"># 9 pt (half-points, as RTF counts them)</span>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">row_height_twips</span><span class="o">=</span><span class="mi">240</span><span class="p">,</span>
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">cell_padding_left_twips</span><span class="o">=</span><span class="mi">72</span><span class="p">,</span>
 <a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">cell_padding_right_twips</span><span class="o">=</span><span class="mi">72</span><span class="p">,</span>
 <a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">title_format</span><span class="o">=</span><span class="s2">"text"</span><span class="p">,</span>             <span class="c1"># or "table"</span>
 <a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="n">footnote_format</span><span class="o">=</span><span class="s2">"table"</span><span class="p">,</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">)</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_document</span><span class="p">(</span><span class="n">default_format</span><span class="o">=</span><span class="n">fmt</span><span class="p">)</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="n">table</span><span class="o">=</span><span class="p">{</span><span class="s2">"cell_valign"</span><span class="p">:</span> <span class="s2">"center"</span><span class="p">},</span> <span class="c1"># for the content tables only</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p">)</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_document</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="n">style</span><span class="p">)</span>
 </code></pre></div>
 <p>Sizes are in <strong>half-points</strong> for fonts and <strong>twips</strong> (1/1440 inch) for
 everything else — RTF's own units, kept rather than converted so values map
 one-to-one onto the emitted control words.</p>
-<p>A per-table setting always beats the document default, which in turn beats the
-<code>rtfreporter.*</code> option, which beats the factory value.</p>
+<p>A module's own argument (<code>rtftable()</code>, <code>rtf_titles()</code>, <code>rtf_header()</code>, ...)
+always beats the style's section for that module, which beats the style's shared
+level, which beats the <code>rtfreporter.*</code> option, which beats the factory value.
+Styles given through <code>rtf_config(doc, style=)</code> merge key by key, the later one
+winning.</p>
 <h2 id="site-wide-defaults">Site-wide defaults<a class="headerlink" href="#site-wide-defaults" title="Permanent link">&para;</a></h2>
 <p><code>rtfreporter_options()</code> reads the resolved defaults, and sets them when called
 with keywords — handy in a <code>sitecustomize.py</code> or at the top of a reporting run
