@@ -10,6 +10,20 @@ The version is **0.5.0.dev0**.
 
 ### Added
 
+- The three R 0.9.0 style keys `rtf_style()` accepted but did not render are
+  rendered now (#27).  `cell_padding_top_twips` / `cell_padding_bottom_twips`
+  (also arguments of `rtftable()`, `rtf_table_style()`, `rtf_header()` and
+  `rtf_footer()`, and the `rtfreporter.*` options) are written into every cell
+  definition of the content table, the page header / footer, and the title and
+  footnote tables, as Word writes them (`\clpadl` is the top padding,
+  `\clpadb` the bottom); blank separator rows take none.  The band `color`
+  (`rtf_header(color=)` / `rtf_footer(color=)`, the shared `rtf_style(color=)`
+  and a header / footer section's) colours the band's text and joins the
+  colour table.  A title block's `border` (`rtf_titles(border=)`, the `titles`
+  section of `rtf_style()`) is the whole block's -- `top` above the first row,
+  `bottom` below the last, `inside_h` between rows -- and is drawn in the table
+  form (`title_format="table"`); the text form ignores it and warns.  Five
+  cross-check cases, rendered by R 0.9.0, pin the output byte for byte.
 - `fmt_count_pct()` takes R 0.9.0's input checks (R #765): a `count` that is not
   whole (`5.7`) is a `ValueError`; `nbsp` must be a string and `pct_sign` a
   bool (`TypeError`); with `pct_unit="fraction"` a `pct` above 1 warns once per
@@ -155,10 +169,10 @@ wrapped stay (as private helpers where other code still needs them).
   module only, under the module's own argument names.  The module's own
   argument beats the section, the section the shared level, which beats the
   `rtfreporter.*` option and the resource baseline; several styles given
-  through `rtf_config(style=)` merge key by key, the later winning.  The
-  keys with no counterpart here yet -- `cell_padding_top_twips` /
-  `cell_padding_bottom_twips`, the band `color`, a titles `border` -- are
-  accepted and checked, and have no effect.  `RtfStyle` is its type.
+  through `rtf_config(style=)` merge key by key, the later winning.
+  `RtfStyle` is its type.  (Its `cell_padding_top_twips` /
+  `cell_padding_bottom_twips`, band `color` and titles `border` keys are
+  rendered as of the entry above, #27.)
 
 #### Removed
 

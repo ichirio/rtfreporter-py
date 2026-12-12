@@ -696,6 +696,8 @@ class RtfTable:
     blank_row_height_twips: int | None = None
     cell_padding_left_twips: int | None = None
     cell_padding_right_twips: int | None = None
+    cell_padding_top_twips: int | None = None
+    cell_padding_bottom_twips: int | None = None
     cell_valign: str = "bottom"
     cell_styles: list | None = None
     blank_row_normalize: frozenset = field(default_factory=lambda: frozenset({"detect", "collapse"}))
@@ -764,6 +766,8 @@ def rtftable(
     blank_row_height_twips=None,
     cell_padding_left_twips=None,
     cell_padding_right_twips=None,
+    cell_padding_top_twips=None,
+    cell_padding_bottom_twips=None,
     cell_valign=_DEFAULT_BOTTOM,
     cell_styles=None,
     blank_row_normalize=("detect", "collapse"),
@@ -801,6 +805,9 @@ def rtftable(
             fold a ``rtf_blank_rows`` attribute read off ``data`` (a pandas
             ``.attrs`` entry, as written by :func:`set_blank_rows`) into
             ``blank_rows``.
+        cell_padding_top_twips, cell_padding_bottom_twips: Cell padding above /
+            below the text, in twips (0 writes nothing); ``None`` inherits the
+            document's ``rtf_style()``, else the option, else 0.
         style: An optional shared style object (see
             :func:`~rtfreporter.rtf_table_style`) providing defaults for
             ``border`` / ``table_align`` / padding / row heights / alignment;
@@ -851,6 +858,11 @@ def rtftable(
         )
         if col_header_align is None and getattr(style, "header_align", None) is not None:
             col_header_align = style.header_align
+        # a style seeds the top / bottom padding only where it was left unset
+        if cell_padding_top_twips is None:
+            cell_padding_top_twips = getattr(style, "cell_padding_top_twips", None)
+        if cell_padding_bottom_twips is None:
+            cell_padding_bottom_twips = getattr(style, "cell_padding_bottom_twips", None)
     else:
         _style_aligns = None
         _style_default_spec = None
@@ -962,6 +974,12 @@ def rtftable(
         ),
         cell_padding_right_twips=(
             int(cell_padding_right_twips) if cell_padding_right_twips is not None else None
+        ),
+        cell_padding_top_twips=(
+            int(cell_padding_top_twips) if cell_padding_top_twips is not None else None
+        ),
+        cell_padding_bottom_twips=(
+            int(cell_padding_bottom_twips) if cell_padding_bottom_twips is not None else None
         ),
         cell_valign=str(cell_valign),
         cell_styles=cell_styles,

@@ -9,6 +9,9 @@ is ASCII-safe via ``\\uNNNN?`` escapes.
 
 from __future__ import annotations
 
+import warnings
+from dataclasses import replace
+
 from . import _commands as C
 from ._escape import (
     format_cell_text,
@@ -546,6 +549,21 @@ def _as_bool(v):
     return bool(v) if v is not None else False
 
 
+def _cell_vpad_cmd(top=0, bottom=0) -> str:
+    """Top / bottom cell padding as cell-definition commands (R
+    ``._cell_vpad_cmd()``); ``""`` when both are 0 or ``None``.
+
+    Word reads ``\\clpadl`` as the TOP padding and ``\\clpadt`` as the LEFT one
+    (the reverse of the RTF specification's names) and writes them that way
+    itself, so the top is written as ``\\clpadl<N>\\clpadfl3`` and the bottom as
+    ``\\clpadb<N>\\clpadfb3`` (the ``\\clpadf*`` unit 3 is twips).
+    """
+    top = int(top or 0)
+    bottom = int(bottom or 0)
+    return (f"\\clpadl{top}\\clpadfl3" if top > 0 else "") + (
+        f"\\clpadb{bottom}\\clpadfb3" if bottom > 0 else "")
+
+
 # -- rtftable renderer --------------------------------------------------------
 
 
@@ -565,6 +583,8 @@ def render_rtftable(
     doc_pad_r=0,
     doc_markup="script",
     font_index_map=None,
+    doc_pad_t=0,
+    doc_pad_b=0,
 ) -> list[str]:
     """Render an :class:`RtfTable` to a list of RTF row strings."""
     border = expand_table_border(tbl.border, has_header=bool(tbl.col_header))
@@ -572,7 +592,12 @@ def render_rtftable(
     eff_markup = tbl.markup if tbl.markup is not None else resolve_markup(doc_markup)
     pad_l = tbl.cell_padding_left_twips if tbl.cell_padding_left_twips is not None else doc_pad_l
     pad_r = tbl.cell_padding_right_twips if tbl.cell_padding_right_twips is not None else doc_pad_r
-    valign_cmd = C.CELL_VALIGN.get(tbl.cell_valign, r"\clvertalb")
+    # Top / bottom padding (R #125) the same way, written with the vertical
+    # alignment into every cell definition (blank separator rows excepted).
+    pad_t = tbl.cell_padding_top_twips if tbl.cell_padding_top_twips is not None else doc_pad_t
+    pad_b = (tbl.cell_padding_bottom_twips if tbl.cell_padding_bottom_twips is not None
+             else doc_pad_b)
+    valign_cmd = C.CELL_VALIGN.get(tbl.cell_valign, r"\clvertalb") + _cell_vpad_cmd(pad_t, pad_b)
 
     ncols = tbl.ncols
     if ncols == 0:
@@ -762,6 +787,8 @@ def render_header_footer(
     doc_pad_r=None,
     doc_markup=None,
     font_index_map=None,
+    doc_pad_t=0,
+    doc_pad_b=0,
 ) -> list[str]:
     """Render a header/footer band to a list of RTF row strings."""
     if hf is None or not hf.rows:
@@ -796,6 +823,15 @@ def render_header_footer(
     pad_l = _first_not_none(hf.cell_padding_left_twips, doc_pad_l, C.DEFAULT_CELL_PADDING_LEFT_TWIPS, 0)
     pad_r = _first_not_none(hf.cell_padding_right_twips, doc_pad_r, C.DEFAULT_CELL_PADDING_RIGHT_TWIPS, 0)
 
+    # Top / bottom (R #125): the same chain, written into each cell definition.
+    vpad_cmd = _cell_vpad_cmd(
+        _first_not_none(hf.cell_padding_top_twips, doc_pad_t, 0),
+        _first_not_none(hf.cell_padding_bottom_twips, doc_pad_b, 0),
+    )
+    # the band's text colour (R #42)
+    color_idx = (color_index_map.get(hf.color.upper())
+                 if hf.color and color_index_map is not None else None)
+
     out_rows = []
     for row_idx, row in enumerate(rows):
         cols_display, aligns = _hf_row_columns(row)
@@ -807,14 +843,16 @@ def render_header_footer(
         )
         parts = [C.ROW_START, rh_str]
         for cx in cellx:
-            if border_cmds:
-                parts.append(f"{border_cmds}\\cellx{cx}")
+            if border_cmds or vpad_cmd:
+                parts.append(f"{border_cmds}{vpad_cmd}\\cellx{cx}")
             else:
                 parts.append(f"\\cellx{cx}")
         for i in range(n_cols):
             at = _ALIGN_CMD.get(aligns[i], r"\ql")
             txt = render_tokens(cols_display[i], current_page=current_page,
                                 total_pages=total_pages, markup=hf_markup)
+            if color_idx is not None and txt:
+                txt = f"\\cf{int(color_idx)} {txt}\\cf1 "
             parts.append(f"{at}\\li{int(pad_l)}\\ri{int(pad_r)}{hf_fs} {txt}\\cell")
         parts.append(C.ROW_END)
         out_rows.append("".join(parts))
@@ -902,6 +940,31 @@ def text_block_colors(block, is_footer: bool) -> list[str]:
     return cols
 
 
+def _block_row_borders(zone: Border | None, own: list) -> list:
+    """The border of each row of a block whose rows are fixed, written as one
+    zone (R ``.block_row_borders()``).
+
+    ``zone`` is the whole block's: ``top`` above the first row, ``bottom``
+    below the last, ``inside_h`` between rows.  ``own`` holds each row's own
+    border (or ``None``), merged side by side over the zone's, so a side the
+    row sets wins.  A boundary both rows draw is drawn once, as the upper
+    row's bottom.
+    """
+    n = len(own)
+    eff = [merge_border(zone_row_border(zone, i, n), own[i]) for i in range(n)]
+    for i in range(1, n):
+        top = eff[i].top if eff[i] is not None else None
+        bottom = eff[i - 1].bottom if eff[i - 1] is not None else None
+        if top is None or bottom is None:
+            continue
+        # the upper row's bottom carries it -- the lower row's own top when
+        # the upper row's comes only from the zone
+        if own[i - 1] is None or own[i - 1].bottom is None:
+            eff[i - 1] = replace(eff[i - 1], bottom=top)
+        eff[i] = replace(eff[i], top=None)
+    return eff
+
+
 def render_text_block_table(
     block, total_width: int, is_footer: bool, font_half_points: int,
     pad_l: int, pad_r: int, valign_cmd: str, table_align: str,
@@ -923,6 +986,11 @@ def render_text_block_table(
     if style.get("markup") is not None:
         markup = style["markup"]
     cellx = int(total_width)
+    # The block's border (rtf_titles(border=)) is the whole block's, as a
+    # band's is; each row's own border wins side by side.
+    borders = _block_row_borders(style.get("border"), [rec["border"] for rec in rows])
+    for rec, b in zip(rows, borders, strict=True):
+        rec["border"] = b
     out = []
     for rec in rows:
         cell_def = f"{build_border_commands(rec['border'], color_index_map)}{valign_cmd}\\cellx{cellx}"
@@ -949,6 +1017,13 @@ def render_text_block_text(
     rows = _normalize_text_block(block, is_footer, style.get("align"))
     if not rows:
         return []
+    # The text format draws no paragraph border: one the block's style set is
+    # ignored there (R warns).
+    if style.get("border") is not None:
+        warnings.warn(
+            "A title or footnote `border` is drawn only when title_format / "
+            'footnote_format = "table"; it is ignored in the text format.',
+            UserWarning, stacklevel=2)
     if style.get("markup") is not None:
         markup = style["markup"]
     fs_cmd = (f_cmd_for(style.get("font"), font_index_map)
@@ -1001,6 +1076,8 @@ def collect_report_colors(report) -> list[str]:
         cols.extend(report.color_table)
     for sec in report.sections:
         for hf in (normalize_hf(sec.get("header")), normalize_hf(sec.get("footer"))):
+            if hf and hf.color:
+                cols.append(hf.color)  # the band's text colour, before its border's
             if hf and hf.border:
                 cols.extend(collect_border_colors(hf.border))
     for page in report.pages:
@@ -1009,6 +1086,9 @@ def collect_report_colors(report) -> list[str]:
             if isinstance(ct, RtfTable):
                 cols.extend(_table_colors(ct))
             cols.extend(text_block_colors(seg.get("title"), is_footer=False))
+    ti_border = (getattr(report, "title_style", None) or {}).get("border")
+    if ti_border is not None:
+        cols.extend(collect_border_colors(ti_border))
     fn_border = (getattr(report, "footnote_style", None) or {}).get("border")
     if fn_border is not None:
         cols.extend(collect_border_colors(fn_border))
