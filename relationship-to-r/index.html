@@ -1822,7 +1822,7 @@ from <code>tab_style()</code>, row groups, summary rows and footnotes. See
 </tr>
 <tr>
 <td>Table-object adapters</td>
-<td><span class="rtf-badge partial">pandas, polars, great_tables</span> — the R-only frameworks have no Python counterpart</td>
+<td><span class="rtf-badge partial">pandas, polars, great_tables, matplotlib</span> — results in Python gather in pandas / polars frames and matplotlib figures, so the port reads those in full (index, MultiIndex columns, Series, <code>Axes</code>); other objects are converted to a frame first. <code>as_rtftables(index=)</code> is the one input argument R does not have</td>
 </tr>
 <tr>
 <td>ARD / plan layer (<code>table_plan()</code>, <code>plan_*()</code>, <code>normalize_ard()</code>, …)</td>

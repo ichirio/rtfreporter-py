@@ -810,6 +810,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Supported inputs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-pandas-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A pandas index
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1583,6 +1600,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Supported inputs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-pandas-index" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A pandas index
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1741,8 +1775,8 @@ a tidy frame and let <code>as_rtftables()</code> finish it with <code>stub=stub_
 <h2 id="supported-inputs">Supported inputs<a class="headerlink" href="#supported-inputs" title="Permanent link">&para;</a></h2>
 <p><code>as_rtftables()</code> accepts any of:</p>
 <ul>
-<li>a <strong>pandas</strong> <code>DataFrame</code>,</li>
-<li>a <strong>polars</strong> <code>DataFrame</code>,</li>
+<li>a <strong>pandas</strong> <code>DataFrame</code> or <code>Series</code>,</li>
+<li>a <strong>polars</strong> <code>DataFrame</code>, <code>LazyFrame</code> (collected) or <code>Series</code>,</li>
 <li>a <strong>great_tables</strong> <code>GT</code> object (fully featured — see
   <a href="#importing-a-great_tables-gt">Importing a great_tables <code>GT</code></a> below),</li>
 <li>a plain <strong>dict</strong> of columns,</li>
@@ -1751,33 +1785,48 @@ a tidy frame and let <code>as_rtftables()</code> finish it with <code>stub=stub_
 </ul>
 <p><code>as_rtftable()</code> is a thin wrapper that runs with <code>split="none"</code> and returns the
 single resulting page (raising if the input would produce more than one).</p>
+<p>Other objects are converted to a DataFrame first: a pandas <code>Styler</code> by its
+<code>.data</code>, a numpy array with column names, a pyarrow table by <code>.to_pandas()</code>.</p>
+<h3 id="a-pandas-index">A pandas index<a class="headerlink" href="#a-pandas-index" title="Permanent link">&para;</a></h3>
+<p>A pandas index is read as the leading column(s) when it carries row labels:
+when it is named, has several levels, or is not an integer index.  That covers
+the results of <code>describe()</code>, <code>crosstab()</code>, <code>groupby().agg()</code> and
+<code>pivot_table()</code>.  An unnamed integer index (a default or filtered frame) is
+left out.  <code>index=True</code> or <code>index=False</code> forces it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">summary</span> <span class="o">=</span> <span class="n">adsl</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"TRT01A"</span><span class="p">)</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="p">(</span><span class="s2">"USUBJID"</span><span class="p">,</span> <span class="s2">"size"</span><span class="p">))</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">summary</span><span class="p">)</span>                <span class="c1"># columns "TRT01A", "n"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">adsl</span><span class="p">[</span><span class="n">adsl</span><span class="o">.</span><span class="n">SAFFL</span> <span class="o">==</span> <span class="s2">"Y"</span><span class="p">])</span>  <span class="c1"># no index column</span>
+</code></pre></div>
+<p>Columns with several levels (a pandas MultiIndex, as from
+<code>agg({"AGE": ["mean", "std"]})</code>) make a spanning header, whatever
+<code>header_sep</code> is.</p>
 <h2 id="spanning-headers-from-delimited-names">Spanning headers from delimited names<a class="headerlink" href="#spanning-headers-from-delimited-names" title="Permanent link">&para;</a></h2>
 <p>Column names that encode a hierarchy with a delimiter are automatically
 reconstructed into a spanning header. The default delimiters are <code>____</code> and
 <code>___tlang_delim___</code> (configurable via <code>header_sep</code>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="s2">"Item"</span><span class="p">:</span>          <span class="p">[</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"Mean"</span><span class="p">],</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="s2">"Drug A____N"</span><span class="p">:</span>    <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">11</span><span class="p">],</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="s2">"Drug A____Mean"</span><span class="p">:</span> <span class="p">[</span><span class="mf">1.1</span><span class="p">,</span> <span class="mf">2.2</span><span class="p">],</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="s2">"Drug B____N"</span><span class="p">:</span>    <span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">21</span><span class="p">],</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="s2">"Drug B____Mean"</span><span class="p">:</span> <span class="p">[</span><span class="mf">3.3</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">],</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">})</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">tbl</span> <span class="o">=</span> <span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="c1"># tbl.col_header -&gt; a spanning row ("Drug A" over cols 1-2, "Drug B" over 3-4)</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1">#                   above a label row ("Item", "N", "Mean", "N", "Mean")</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="s2">"Item"</span><span class="p">:</span>          <span class="p">[</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"Mean"</span><span class="p">],</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="s2">"Drug A____N"</span><span class="p">:</span>    <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">11</span><span class="p">],</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="s2">"Drug A____Mean"</span><span class="p">:</span> <span class="p">[</span><span class="mf">1.1</span><span class="p">,</span> <span class="mf">2.2</span><span class="p">],</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="s2">"Drug B____N"</span><span class="p">:</span>    <span class="p">[</span><span class="mi">20</span><span class="p">,</span> <span class="mi">21</span><span class="p">],</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="s2">"Drug B____Mean"</span><span class="p">:</span> <span class="p">[</span><span class="mf">3.3</span><span class="p">,</span> <span class="mf">4.4</span><span class="p">],</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">})</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">tbl</span> <span class="o">=</span> <span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1"># tbl.col_header -&gt; a spanning row ("Drug A" over cols 1-2, "Drug B" over 3-4)</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1">#                   above a label row ("Item", "N", "Mean", "N", "Mean")</span>
 </code></pre></div>
 <h2 id="building-a-clinical-stub">Building a clinical stub<a class="headerlink" href="#building-a-clinical-stub" title="Permanent link">&para;</a></h2>
 <p><code>stub_cols</code> merges one or more hierarchy columns (outer → inner) into a single
 indented leading <strong>stub</strong> column — the classic clinical row-label layout. Each
 non-leaf level emits its own un-indented label row when its value changes; the
 leaf level becomes the indented stub of each data row.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="s2">"Group"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Age"</span><span class="p">,</span> <span class="s2">"Age"</span><span class="p">,</span> <span class="s2">"Sex"</span><span class="p">],</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="s2">"Stat"</span><span class="p">:</span>  <span class="p">[</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"Mean"</span><span class="p">,</span> <span class="s2">"Male"</span><span class="p">],</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="s2">"Value"</span><span class="p">:</span> <span class="p">[</span><span class="mi">86</span><span class="p">,</span> <span class="mf">75.1</span><span class="p">,</span> <span class="mi">40</span><span class="p">],</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="p">})</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="n">tbl</span> <span class="o">=</span> <span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">stub</span><span class="o">=</span><span class="n">stub_spec</span><span class="p">([</span><span class="s2">"Group"</span><span class="p">,</span> <span class="s2">"Stat"</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">4</span><span class="p">))</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="c1"># stub column -&gt; "Age", "    n", "    Mean", "Sex", "    Male"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="s2">"Group"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Age"</span><span class="p">,</span> <span class="s2">"Age"</span><span class="p">,</span> <span class="s2">"Sex"</span><span class="p">],</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="s2">"Stat"</span><span class="p">:</span>  <span class="p">[</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"Mean"</span><span class="p">,</span> <span class="s2">"Male"</span><span class="p">],</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="s2">"Value"</span><span class="p">:</span> <span class="p">[</span><span class="mi">86</span><span class="p">,</span> <span class="mf">75.1</span><span class="p">,</span> <span class="mi">40</span><span class="p">],</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">})</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">tbl</span> <span class="o">=</span> <span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">stub</span><span class="o">=</span><span class="n">stub_spec</span><span class="p">([</span><span class="s2">"Group"</span><span class="p">,</span> <span class="s2">"Stat"</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">4</span><span class="p">))</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># stub column -&gt; "Age", "    n", "    Mean", "Sex", "    Male"</span>
 </code></pre></div>
 <h2 id="reshaping-knobs">Reshaping knobs<a class="headerlink" href="#reshaping-knobs" title="Permanent link">&para;</a></h2>
 <p>All of these act on a <strong>column</strong> selected by name or 0-based index:</p>
@@ -1807,35 +1856,35 @@ leaf level becomes the indented stub of each data row.</p>
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"grp"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">],</span> <span class="s2">"v"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]})</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">sort_by</span><span class="o">=</span><span class="s2">"v"</span><span class="p">,</span> <span class="n">sort_desc</span><span class="o">=</span><span class="p">[</span><span class="kc">True</span><span class="p">])</span>   <span class="c1"># rows 3, 2, 1</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">collapse_repeats</span><span class="o">=</span><span class="s2">"grp"</span><span class="p">)</span>          <span class="c1"># second "A" blanked</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">drop_cols</span><span class="o">=</span><span class="s2">"grp"</span><span class="p">)</span>                 <span class="c1"># only column "v" printed</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">group_col</span><span class="o">=</span><span class="s2">"grp"</span><span class="p">)</span>                 <span class="c1"># blank row inserted at A→B change</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"grp"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">],</span> <span class="s2">"v"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]})</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">sort_by</span><span class="o">=</span><span class="s2">"v"</span><span class="p">,</span> <span class="n">sort_desc</span><span class="o">=</span><span class="p">[</span><span class="kc">True</span><span class="p">])</span>   <span class="c1"># rows 3, 2, 1</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">collapse_repeats</span><span class="o">=</span><span class="s2">"grp"</span><span class="p">)</span>          <span class="c1"># second "A" blanked</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">drop_cols</span><span class="o">=</span><span class="s2">"grp"</span><span class="p">)</span>                 <span class="c1"># only column "v" printed</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">group_col</span><span class="o">=</span><span class="s2">"grp"</span><span class="p">)</span>                 <span class="c1"># blank row inserted at A→B change</span>
 </code></pre></div>
 <h2 id="missing-values">Missing values<a class="headerlink" href="#missing-values" title="Permanent link">&para;</a></h2>
-<p><code>NaN</code> / <code>None</code> cells are normalised to blank cells during conversion, so a
-pandas <code>float</code> column with gaps renders cleanly.</p>
+<p><code>None</code>, <code>NaN</code>, and pandas <code>NaT</code> / <code>NA</code> cells are normalised to blank cells
+during conversion, so a column with gaps renders cleanly.</p>
 <h2 id="importing-a-great_tables-gt">Importing a great_tables <code>GT</code><a class="headerlink" href="#importing-a-great_tables-gt" title="Permanent link">&para;</a></h2>
 <p>The <code>GT</code> adapter is <strong>full-featured</strong>: it reads the rendered table and the
 metadata channels the RTF renderer can reproduce.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">great_tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">GT</span><span class="p">,</span> <span class="n">style</span><span class="p">,</span> <span class="n">loc</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_rtftable</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"grp"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">],</span> <span class="s2">"lbl"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">],</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>                   <span class="s2">"n"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="s2">"pct"</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]})</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">gt</span> <span class="o">=</span> <span class="p">(</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">GT</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">rowname_col</span><span class="o">=</span><span class="s2">"lbl"</span><span class="p">,</span> <span class="n">groupname_col</span><span class="o">=</span><span class="s2">"grp"</span><span class="p">)</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="o">.</span><span class="n">tab_header</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Table 14.1"</span><span class="p">,</span> <span class="n">subtitle</span><span class="o">=</span><span class="s2">"Demographics"</span><span class="p">)</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="o">.</span><span class="n">tab_spanner</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">"Statistics"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"pct"</span><span class="p">])</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="o">.</span><span class="n">cols_label</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="s2">"Count"</span><span class="p">,</span> <span class="n">pct</span><span class="o">=</span><span class="s2">"Percent"</span><span class="p">)</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="o">.</span><span class="n">fmt_percent</span><span class="p">(</span><span class="s2">"pct"</span><span class="p">,</span> <span class="n">decimals</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="o">.</span><span class="n">tab_style</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="n">style</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">weight</span><span class="o">=</span><span class="s2">"bold"</span><span class="p">),</span> <span class="n">locations</span><span class="o">=</span><span class="n">loc</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">"n"</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="o">.</span><span class="n">tab_source_note</span><span class="p">(</span><span class="s2">"Source: ADSL"</span><span class="p">)</span>
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="p">)</span>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="n">tbl</span> <span class="o">=</span> <span class="n">as_rtftable</span><span class="p">(</span><span class="n">gt</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">great_tables</span><span class="w"> </span><span class="kn">import</span> <span class="n">GT</span><span class="p">,</span> <span class="n">style</span><span class="p">,</span> <span class="n">loc</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_rtftable</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"grp"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">],</span> <span class="s2">"lbl"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">],</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>                   <span class="s2">"n"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="s2">"pct"</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]})</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">gt</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">GT</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">rowname_col</span><span class="o">=</span><span class="s2">"lbl"</span><span class="p">,</span> <span class="n">groupname_col</span><span class="o">=</span><span class="s2">"grp"</span><span class="p">)</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="o">.</span><span class="n">tab_header</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Table 14.1"</span><span class="p">,</span> <span class="n">subtitle</span><span class="o">=</span><span class="s2">"Demographics"</span><span class="p">)</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="o">.</span><span class="n">tab_spanner</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">"Statistics"</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"pct"</span><span class="p">])</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    <span class="o">.</span><span class="n">cols_label</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="s2">"Count"</span><span class="p">,</span> <span class="n">pct</span><span class="o">=</span><span class="s2">"Percent"</span><span class="p">)</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="o">.</span><span class="n">fmt_percent</span><span class="p">(</span><span class="s2">"pct"</span><span class="p">,</span> <span class="n">decimals</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="o">.</span><span class="n">tab_style</span><span class="p">(</span><span class="n">style</span><span class="o">=</span><span class="n">style</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="n">weight</span><span class="o">=</span><span class="s2">"bold"</span><span class="p">),</span> <span class="n">locations</span><span class="o">=</span><span class="n">loc</span><span class="o">.</span><span class="n">body</span><span class="p">(</span><span class="s2">"n"</span><span class="p">,</span> <span class="n">rows</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="o">.</span><span class="n">tab_source_note</span><span class="p">(</span><span class="s2">"Source: ADSL"</span><span class="p">)</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="p">)</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="n">tbl</span> <span class="o">=</span> <span class="n">as_rtftable</span><span class="p">(</span><span class="n">gt</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="what-is-carried">What <strong>is</strong> carried<a class="headerlink" href="#what-is-carried" title="Permanent link">&para;</a></h3>
 <table>
@@ -1913,9 +1962,9 @@ the footnote <em>text</em> is still collected into the footnote block.</p>
 <p><code>read_meta</code> controls which metadata channels are read. The clean, reshaped body
 (formatted values, hidden columns dropped, row groups interleaved) is <strong>always</strong>
 produced; only the channels below are gated:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">gt</span><span class="p">,</span> <span class="n">read_meta</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>                 <span class="c1"># everything (default)</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">gt</span><span class="p">,</span> <span class="n">read_meta</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>                <span class="c1"># clean body only</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">gt</span><span class="p">,</span> <span class="n">read_meta</span><span class="o">=</span><span class="p">[</span><span class="s2">"titles"</span><span class="p">,</span> <span class="s2">"styles"</span><span class="p">])</span> <span class="c1"># just these channels</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">gt</span><span class="p">,</span> <span class="n">read_meta</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>                 <span class="c1"># everything (default)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">gt</span><span class="p">,</span> <span class="n">read_meta</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>                <span class="c1"># clean body only</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">gt</span><span class="p">,</span> <span class="n">read_meta</span><span class="o">=</span><span class="p">[</span><span class="s2">"titles"</span><span class="p">,</span> <span class="s2">"styles"</span><span class="p">])</span> <span class="c1"># just these channels</span>
 </code></pre></div>
 <p>The tokens are <code>"col_header"</code>, <code>"alignment"</code>, <code>"spanning"</code>, <code>"widths"</code>,
 <code>"titles"</code>, <code>"footnotes"</code>, and <code>"styles"</code>

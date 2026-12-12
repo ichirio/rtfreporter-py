@@ -1776,6 +1776,10 @@ list is short and open-ended:</p>
 <td>saved at the render size; the figure's own size is put back afterwards</td>
 </tr>
 <tr>
+<td>a matplotlib <code>Axes</code> (seaborn's axes-level plots, lifelines' KM plot, pandas' <code>.plot()</code>)</td>
+<td>its Figure is saved, as above</td>
+</tr>
+<tr>
 <td>a <strong>plotnine</strong> plot, or anything with <code>save(filename, width, height, dpi)</code></td>
 <td>asked to save itself</td>
 </tr>
@@ -1789,6 +1793,8 @@ list is short and open-ended:</p>
 </tr>
 </tbody>
 </table>
+<p>altair and plotly charts are not read: save one as a PNG (<code>chart.save("f.png")</code>,
+<code>fig.write_image("f.png")</code>) and pass the path.</p>
 <p>The function is the escape hatch, and the natural way to give pyplot-style code
 -- which draws as a side effect and leaves no object to pass:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">boxplot</span><span class="p">():</span>
