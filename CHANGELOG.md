@@ -10,6 +10,22 @@ The version is **0.5.0.dev0**.
 
 ### Added
 
+- `assemble_rtf()` follows R 0.9.0's table of contents (#20).  `toc_style=`
+  (default the option `toc_style`) sets the size and boldness of the title,
+  headings and entries, the blank line below the title (`gap`) and the indent
+  of each level (`indent`, twips; 0 puts every level flush left); an entry's
+  `hanging` lines its wrapped lines up after its number (`True`) or a given
+  number of twips in.  `toc_title=` takes a newline as a line break, fills
+  the tokens as a page's title does (the session's own, `{DATETIME}`,
+  `{PROGRAM}`, `{AUTO_PAGE}` ...) and, as a one-key dict named `l` / `c` /
+  `r`, aligns the title.  A table of contents that does not fit one page goes
+  on to as many as it needs (`\pagebb` starts each later one), and the cached
+  page numbers, the `book_page` and `{AUTO_TOTAL_PAGES}` totals count them.
+  The title reader behind `toc="auto"`, a table row with no `label` and
+  `assemble_folder()` is R's: the title rows joined with two spaces
+  (`"Table 14.1.1  Demographics"`, not the first row alone).  A table of
+  contents needs only the column `file`.
+
 - The three R 0.9.0 style keys `rtf_style()` accepted but did not render are
   rendered now (#27).  `cell_padding_top_twips` / `cell_padding_bottom_twips`
   (also arguments of `rtftable()`, `rtf_table_style()`, `rtf_header()` and

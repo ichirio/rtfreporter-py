@@ -20,11 +20,13 @@ from __future__ import annotations
 
 import csv
 import inspect
+import math
 import os
 import re
 from dataclasses import dataclass
 
 from ._escape import rtf_unicode_decode, rtf_unicode_escape
+from .config import _UNSET, _resolve
 
 # -- TOC entries (the internal list a table of contents becomes) -------------
 
@@ -44,14 +46,17 @@ class TocEntry:
     label: str
     file: object = None
     level: int = 2
+    number: str | None = None
 
 
 def _toc_heading(label: str, level: int = 1) -> TocHeading:
     return TocHeading(label=str(label), level=int(level))
 
 
-def _toc_entry(label: str, file=None, level: int = 2) -> TocEntry:
-    return TocEntry(label=str(label), file=file, level=int(level))
+def _toc_entry(label: str, file=None, level: int = 2, number=None) -> TocEntry:
+    """``number``: the "Table N" the file's title reader found, for the
+    hanging style's split of the label (R ``.toc_entry()``)."""
+    return TocEntry(label=str(label), file=file, level=int(level), number=number)
 
 
 # -- RTF post-processing helpers ---------------------------------------------
@@ -251,10 +256,9 @@ def _normalize_toc(toc, input_files: list[str]) -> list[dict] | None:
     if isinstance(toc, str) and toc == "auto":
         out = []
         for i, f in enumerate(input_files):
-            ttl = _extract_first_title(_read_lines(f))
-            if not ttl:
-                ttl = re.sub(r"\.rtf$", "", os.path.basename(f), flags=re.IGNORECASE)
-            out.append({"label": ttl, "level": 1, "file_idx": i, "type": "entry"})
+            info = _rtf_table_label(f)
+            out.append({"label": info["label"], "level": 1, "file_idx": i,
+                        "type": "entry", "number": _toc_number_of(info["table"])})
         return out
 
     if isinstance(toc, (list, tuple)) and toc and all(isinstance(t, str) for t in toc):
@@ -297,7 +301,7 @@ def _normalize_toc(toc, input_files: list[str]) -> list[dict] | None:
                     raise ValueError("`toc`: file index out of range.")
                 used.append(fi)
                 out.append({"label": e.label, "level": e.level,
-                            "file_idx": fi, "type": "entry"})
+                            "file_idx": fi, "type": "entry", "number": e.number})
             else:
                 raise TypeError(
                     '`toc` must be "auto", a list of labels, a table (rows with the keys '
@@ -357,6 +361,170 @@ def _toc_indent_for_level(level: int, indent: int = 0) -> int:
     return int(indent) * (max(1, int(level)) - 1)
 
 
+# -- The TOC's text styles (assemble_rtf(toc_style=)) --------------------------
+
+# Today's sizes: the title 14 pt bold, a heading 11 pt bold, an entry 10 pt,
+# and the blank line below the title 9 pt (``gap``, a size only); ``indent``,
+# the twips each level is indented more than the one above it, 0 (R #972, #1068).
+_TOC_STYLE_DEFAULT = {
+    "title": {"size": 14.0, "bold": True},
+    "heading": {"size": 11.0, "bold": True},
+    "entry": {"size": 10.0, "bold": False, "hanging": False},
+    "gap": {"size": 9.0},
+    "indent": 0,
+}
+
+
+def _toc_hp(item: dict) -> int:
+    """A style item's size in half-points (the ``\\fs`` unit)."""
+    return int(round(item["size"] * 2))
+
+
+def _toc_hanging(item: dict) -> int:
+    """An entry's hanging indent in twips: 0 when off, 720 for ``True``, else
+    the number of twips given."""
+    h = item.get("hanging")
+    if h is True:
+        return 720
+    if isinstance(h, (int, float)) and not isinstance(h, bool):
+        return int(h)
+    return 0
+
+
+def _is_number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _toc_style(x=None, where: str = "toc_style") -> dict:
+    """``toc_style`` (``None``, or a dict of ``{"size": , "bold": }`` by title /
+    heading / entry / gap, and ``indent``: a whole number of twips >= 0) merged
+    over the defaults, key by key; anything else an error."""
+    out = {k: (dict(v) if isinstance(v, dict) else v) for k, v in _TOC_STYLE_DEFAULT.items()}
+    if x is None:
+        return out
+    keys = list(out)
+    if not isinstance(x, dict):
+        raise ValueError(
+            f"`{where}` must be None or a dict with the keys {', '.join(keys)}, "
+            'e.g. {"title": {"size": 12}}.'
+        )
+    bad = [k for k in x if k not in keys]
+    if bad:
+        raise ValueError(
+            f"`{where}` has unknown key(s) " + ", ".join(f"'{b}'" for b in bad)
+            + f"; the keys are {', '.join(keys)}."
+        )
+    for k, v in x.items():
+        w = f"`{where}.{k}`"
+        if k == "indent":
+            if (not _is_number(v) or v != v or v in (float("inf"), float("-inf"))
+                    or v < 0 or v != round(v)):
+                raise ValueError(
+                    f"{w} must be a whole number of twips >= 0, the indent of each "
+                    "level below level 1 (0, the default, puts every level flush "
+                    "left; 600 indents each level 600 twips more)."
+                )
+            out["indent"] = int(v)
+            continue
+        fields = list(out[k])
+        if not isinstance(v, dict):
+            raise ValueError(
+                f"{w} must be a dict with {' and '.join(fields)}, "
+                'e.g. {"size": 12}.'
+            )
+        if v.get("hanging") is not None:
+            hg = v["hanging"]
+            ok = isinstance(hg, bool) or (
+                _is_number(hg) and hg == hg and abs(hg) != float("inf")
+                and hg > 0 and hg == round(hg))
+            if not ok:
+                raise ValueError(
+                    f"`{where}.{k}.hanging` must be True, False or a positive "
+                    "whole number of twips (720 is True)."
+                )
+            out[k]["hanging"] = hg if isinstance(hg, bool) else int(hg)
+        badf = [f for f in v if f not in fields]
+        if badf:
+            raise ValueError(
+                f"{w} has unknown key(s) " + ", ".join(f"'{b}'" for b in badf)
+                + f"; it takes {', '.join(fields)}."
+            )
+        if v.get("size") is not None:
+            sz = v["size"]
+            if (not _is_number(sz) or sz != sz or abs(sz) == float("inf")
+                    or sz <= 0 or sz * 2 != round(sz * 2)):
+                raise ValueError(
+                    f"`{where}.{k}.size` must be a positive number of points, "
+                    "whole or half (10, 10.5)."
+                )
+            out[k]["size"] = float(sz)
+        if v.get("bold") is not None:
+            if not isinstance(v["bold"], bool):
+                raise ValueError(f"`{where}.{k}.bold` must be True or False.")
+            out[k]["bold"] = v["bold"]
+    return out
+
+
+def _toc_char_cmd(item: dict) -> str:
+    """The control words of a styled paragraph: ``\\b`` (when bold) and ``\\fs<n>``."""
+    return ("\\b" if item.get("bold") is True else "") + f"\\fs{_toc_hp(item)}"
+
+
+# -- The TOC's title -----------------------------------------------------------
+
+
+def _check_toc_title(toc_title) -> None:
+    """``toc_title``: one string, or one string named l / c / r (a header
+    cell's name) for its alignment."""
+    if isinstance(toc_title, dict):
+        if len(toc_title) != 1 or not all(isinstance(v, str) for v in toc_title.values()):
+            raise ValueError("`toc_title` must be a single string.")
+        bad = [k for k in toc_title if k not in ("l", "c", "r")]
+        if bad:
+            raise ValueError(
+                "`assemble_rtf()` row 1: a cell may only be named l, c or r "
+                "(left, centre, right); got " + ", ".join(f"'{b}'" for b in bad)
+                + '.  e.g. {"l": "Protocol"}.'
+            )
+        return
+    if not isinstance(toc_title, str):
+        raise ValueError("`toc_title` must be a single string.")
+
+
+def _toc_title_align(toc_title) -> str:
+    """The title's alignment: named l / c / r as a header cell is; centred
+    when unnamed."""
+    name = next(iter(toc_title), "c") if isinstance(toc_title, dict) else "c"
+    return {"l": "\\ql", "r": "\\qr"}.get(name, "\\qc")
+
+
+def _toc_title_rtf(toc_title) -> str:
+    """The TOC title as RTF text, filled as a page's title is: a newline
+    becomes a line break, and the tokens are filled (the session's own, the
+    run tokens, ``{AUTO_PAGE}`` ...).  The page tokens that need a page
+    (``{PAGE}``, ``{TOTAL_PAGES}``) are not: the title is on no page of its
+    own.  A heading's text is filled the same way."""
+    from ._escape import escape, substitute_page_tokens
+    from ._run_tokens import run_context
+
+    if isinstance(toc_title, dict):
+        toc_title = next(iter(toc_title.values()))
+    with run_context():
+        return substitute_page_tokens(escape(toc_title))
+
+
+_TITLE_LINE_RE = re.compile(r"(?<!\\)(?:\\\\)*\\line(?![A-Za-z])")
+
+
+def _toc_title_lines(title_rtf: str) -> int:
+    """The lines a rendered TOC title takes: one, and one more per line break
+    (a ``\\line`` that is not an escaped backslash followed by "line")."""
+    return 1 + len(_TITLE_LINE_RE.findall(title_rtf))
+
+
+# -- Where the TOC's entries fall on its pages ---------------------------------
+
+
 def _toc_entry_ri(hp: int, digits: int = 4) -> int:
     """An entry's right indent in twips: room for the page number (at least
     4 digits) and 2 characters more, Courier New 0.6 em at ``hp`` half-points
@@ -365,36 +533,182 @@ def _toc_entry_ri(hp: int, digits: int = 4) -> int:
     return int(round((max(4, digits) + 2) * char))
 
 
+_TOC_SPLIT_RE = re.compile(r"^((?:Table|Figure|Listing)\s+[0-9][0-9A-Za-z.-]*)\s+(\S.*)$")
+
+
+def _toc_split_label(label, number=None) -> tuple[str, str] | None:
+    """A label as a number and a title, for the hanging style, or ``None`` when
+    it does not split.  ``number`` is what the file's title reader found: the
+    label splits after it when it starts with it.  Else a label that starts
+    with Table, Figure or Listing and a number splits after the number.  The
+    title is what follows, without the spaces before it, and is not empty."""
+    if label is None:
+        return None
+    if isinstance(number, str) and number and label.startswith(number):
+        rest = label[len(number):]
+        if re.match(r"^\s+\S", rest):
+            return number, re.sub(r"^\s+", "", rest)
+    m = _TOC_SPLIT_RE.match(label)
+    if not m:
+        return None
+    return m.group(1), m.group(2)
+
+
+def _toc_font_em(lines: list[str]) -> float:
+    """The width of a character of the TOC's font in ems, for the hanging
+    style's number column: 0.6 for Courier New (or Courier), exact; 0.75 for
+    any other font, a generous estimate.  The font is the document's: that of
+    the first input's ``\\deff``."""
+    head = " ".join(lines[:20])
+    m = re.search(r"\\deff([0-9]+)", head)
+    f = m.group(1) if m else "0"
+    m = re.search(r"\{\\f" + f + r"(?![0-9])[^ ;}]* ([^;}]*);", head)
+    if m and m.group(1).strip(" \t\r\n").startswith("Courier"):
+        return 0.6
+    return 0.75
+
+
+def _toc_hang(toc_entries, item: dict, em: float = 0.6) -> int:
+    """The hanging indent of the TOC's entries in twips: 0 when off; a number
+    of twips when given; for ``True`` the widest number of the entries that
+    split at ``em`` ems a character, and a gap of 1 em, at the entry size; 720
+    when no entry splits."""
+    h = _toc_hanging(item)
+    if item.get("hanging") is not True:
+        return h
+    nums = []
+    for e in toc_entries:
+        if e["type"] == "heading":
+            continue
+        sp = _toc_split_label(e["label"], e.get("number"))
+        if sp is not None:
+            nums.append(sp[0])
+    if not nums:
+        return 720
+    pt = item["size"]
+    return int(math.ceil(max(len(n) for n in nums) * em * pt * 20 + pt * 20))
+
+
+def _toc_label_lines(label, level: int, hp: int, hang: int = 0, ri: int = 720,
+                     indent: int = 0) -> int:
+    """The lines a label takes at ``hp`` half-points: it wraps at Courier New's
+    width beside its level's indent and the page-number column (``ri`` twips);
+    the lines after the first have ``hang`` twips less width."""
+    from .text_width import _char_width_in
+
+    char = _char_width_in("courier_new", 10) * 1440  # a 10 pt character, twips
+    width = _TOC_TEXT_W - _toc_indent_for_level(level, indent) - ri
+    n_chars = len(label or "")
+    n = max(1, math.ceil(n_chars * char * hp / 20 / width))
+    if hang > 0 and n > 1:
+        first = math.floor(width * 20 / (char * hp))
+        rest = max(1, math.floor((width - hang) * 20 / (char * hp)))
+        n = max(n, 1 + math.ceil(max(0, n_chars - first) / rest))
+    return n
+
+
+def _toc_entry_pages(toc_entries, title_lines: int = 1, style: dict | None = None,
+                     em: float = 0.6) -> list[int]:
+    """The TOC page each entry goes on (R #767).  The TOC section is landscape
+    Letter with 0.9" top / bottom margins: 9648 twips to write in.  A line is
+    taken as 1.15 x its font size, a label wraps at Courier New's width beside
+    its indent and page number, and a page is filled to 90% only, so the page
+    breaks are the TOC's own (``\\pagebb``) and its page count is known for the
+    cached page numbers.  A heading last on a page goes over with what it
+    heads."""
+    if style is None:
+        style = _toc_style(None)
+    if not toc_entries:
+        return []
+    room = 0.9 * (12240 - 2 * 1296)
+
+    def line(hp):
+        return 1.15 * hp * 10  # half-points -> twips
+
+    used = title_lines * line(_toc_hp(style["title"])) + line(_toc_hp(style["gap"]))
+    page = 1
+    out = [0] * len(toc_entries)
+    hang_all = _toc_hang(toc_entries, style["entry"], em)
+    for i, e in enumerate(toc_entries):
+        is_head = e["type"] == "heading"
+        hp = _toc_hp(style["heading"] if is_head else style["entry"])
+        hang = 0 if is_head else hang_all
+        ri = 720 if is_head else _toc_entry_ri(hp)
+        sp = None
+        if hang > 0 and style["entry"].get("hanging") is True:
+            sp = _toc_split_label(e["label"], e.get("number"))
+        if sp is not None:
+            n = _toc_label_lines(sp[1], e["level"], hp, 0, ri + hang, style["indent"])
+        else:
+            n = _toc_label_lines(e["label"], e["level"], hp, hang, ri, style["indent"])
+        h = n * line(hp)
+        if used + h > room and used > 0:
+            page += 1
+            used = 0
+        used += h
+        out[i] = page
+    for i in range(len(out) - 2, -1, -1):
+        if toc_entries[i]["type"] == "heading" and out[i + 1] > out[i]:
+            out[i] = out[i + 1]
+    return out
+
+
 def _build_toc_section(toc_entries, bookmarks, toc_title, toc_leader="dot",
-                       entry_pages=None) -> list[str]:
+                       entry_pages=None, title_rtf=None, toc_style=None,
+                       em: float = 0.6) -> list[str]:
     """The TOC section.  It writes no page-number command: its pages carry on
     the document's one Arabic sequence (R #1049)."""
+    if title_rtf is None:
+        title_rtf = _toc_title_rtf(toc_title)
+    style = _toc_style(toc_style)
     leader_cmd = "\\tldot" if toc_leader == "dot" else ""
     # The page numbers sit on a right tab at the right margin (R #967).
     tab_pos = _TOC_TEXT_W
     # A long label wraps before the page-number column; \keep: an entry is
     # never split across two pages (R #1056).
     digits = len(str(max(entry_pages))) if entry_pages else 1
-    ri_cmd = f"\\ri{_toc_entry_ri(20, digits)}\\keep"
+    ri_cmd = f"\\ri{_toc_entry_ri(_toc_hp(style['entry']), digits)}\\keep"
     lines = [
         "\\sectd\\sbkpage\\lndscpsxn",
         *_TOC_PAGE_LINES,
-        f"{{\\pard\\qc\\b\\fs28 {_toc_escape(toc_title)}\\par}}",
-        "{\\pard\\fs18\\par}",
+        f"{{\\pard{_toc_title_align(toc_title)}{_toc_char_cmd(style['title'])} {title_rtf}\\par}}",
+        f"{{\\pard{_toc_char_cmd(style['gap'])}\\par}}",
     ]
-    for e in toc_entries:
-        indent = _toc_indent_for_level(e["level"])
+    on_page = _toc_entry_pages(toc_entries, _toc_title_lines(title_rtf), style, em)
+    # The hanging style: one hang for every entry
+    hang_all = _toc_hang(toc_entries, style["entry"], em)
+    for k, e in enumerate(toc_entries):
+        indent = _toc_indent_for_level(e["level"], style["indent"])
         indent_cmd = f"\\li{indent}" if indent > 0 else ""
-        if e["type"] == "heading":
-            lines.append(f"{{\\pard{indent_cmd}\\b\\fs22 {_toc_escape(e['label'])}\\par}}")
+        is_head = e["type"] == "heading"
+        hang = 0 if is_head else hang_all
+        if hang > 0:
+            indent_cmd = f"\\li{indent + hang}\\fi-{hang}"
+        sp = None
+        if hang > 0 and style["entry"].get("hanging") is True:
+            sp = _toc_split_label(e["label"], e.get("number"))
+        # (the first entry of each later TOC page starts that page)
+        if k > 0 and on_page[k] > on_page[k - 1]:
+            indent_cmd = "\\pagebb" + indent_cmd
+        if is_head:
+            lines.append(
+                f"{{\\pard{indent_cmd}{_toc_char_cmd(style['heading'])} "
+                f"{_toc_title_rtf(e['label'])}\\par}}"
+            )
             continue
         bm = bookmarks[e["file_idx"]]
         txt = _toc_escape(e["label"])
+        tabs = ""
+        if sp is not None:
+            txt = f"{_toc_escape(sp[0])}\\tab {_toc_escape(sp[1])}"
+            # one left stop, at the hang: where every wrapped line starts (R #1068)
+            tabs = f"\\tx{indent + hang}"
         pg = 1
         if entry_pages is not None and e["file_idx"] < len(entry_pages):
             pg = int(entry_pages[e["file_idx"]])
         lines.append(
-            f"{{\\pard{indent_cmd}{ri_cmd}\\fs20\\tqr{leader_cmd}\\tx{tab_pos} "
+            f"{{\\pard{indent_cmd}{ri_cmd}{_toc_char_cmd(style['entry'])}{tabs}"
+            f"\\tqr{leader_cmd}\\tx{tab_pos} "
             f'{{\\field{{\\*\\fldinst HYPERLINK \\\\l "{bm}"}}'
             f"{{\\fldrslt {txt}}}}}"
             f"\\tab"
@@ -431,8 +745,9 @@ def _fill_book_page_slots(lines, book_page, total_pages):
 
 def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
                  cover: dict | None = None, toc=None,
-                 toc_title: str = "Table of Contents", toc_leader: str = "dot",
-                 bookmark_prefix: str = "tfl_", book_page: str | None = None) -> str:
+                 toc_title: str | dict = "Table of Contents", toc_leader: str = "dot",
+                 bookmark_prefix: str = "tfl_", book_page: str | None = None,
+                 toc_style=_UNSET) -> str:
     """Assemble several rendered RTF files into one deliverable.
 
     Every page is numbered in one Arabic sequence from the assembled file's
@@ -461,9 +776,28 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
             :func:`assemble_folder` makes one from a folder, ready to edit.
             The path of such a table (a ``.csv``, e.g. the one
             ``assemble_folder(spec_file=)`` wrote) works too.
-        toc_title: Centred title on the TOC page.
+        toc_title: The title of the TOC page, centred, in bold.  A newline in it
+            is a line break, and the tokens are filled as in a page's title
+            (the session's own, ``{DATETIME}``, ``{PROGRAM}``, ``{AUTO_PAGE}``
+            ...; ``{PAGE}`` and ``{TOTAL_PAGES}`` are not, the title is on no
+            page of its own).  A one-key dict named ``l`` / ``c`` / ``r``
+            (``{"l": "Contents"}``) aligns it as a header cell is.
         toc_leader: ``"dot"`` (dotted leader) or ``"none"``.
         bookmark_prefix: Prefix for auto-generated bookmark names.
+        toc_style: The size and boldness of the TOC's text and the indent of
+            its levels: ``None`` (the built-in values; default the option
+            ``toc_style``) or a dict with the keys ``title``, ``heading`` and
+            ``entry``, each ``{"size": <points>, "bold": True/False}``, ``gap``
+            (``{"size": }``: the blank line below the title) and ``indent``
+            (twips per level below level 1; 0 puts every level flush left).
+            It is merged over the built-in values key by key (title 14 pt
+            bold, heading 11 pt bold, entry 10 pt, gap 9 pt).  ``entry`` also
+            takes ``hanging``: ``False`` (default) writes an entry's wrapped
+            lines at the indent of its first line; ``True`` lines them up
+            where the title starts, after the number; a positive whole number
+            of twips hangs them that far in.  Headings are not affected.  A
+            TOC that does not fit one page goes on to the next, as many as it
+            needs, and every page count follows it.
         book_page: Text for the compiled document's page number, put into every
             ``{BOOK_PAGE}`` slot the inputs reserved (R #413); ``None`` leaves
             the slots empty.  A deliverable bound into a book needs two page
@@ -488,6 +822,8 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
         raise TypeError("assemble_rtf() needs `output_file`.")
     if toc_leader not in ("dot", "none"):
         raise ValueError('`toc_leader` must be "dot" or "none".')
+    _check_toc_title(toc_title)
+    toc_style = _toc_style(_resolve(toc_style, "toc_style"))
     input_files = list(input_files) if input_files is not None else []
     if len(input_files) < 2:
         raise ValueError("`input_files` must have at least 2 elements.")
@@ -504,6 +840,9 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
     bookmarks = [""] * len(input_files)
     file_outline_labels: list[str | None] = [None] * len(input_files)
     entry_pages = None
+    title_rtf = None
+    toc_em = 0.6
+    toc_pages = 0
     if use_toc:
         bookmarks = [bookmark_prefix + _sanitize_bookmark(f) for f in input_files]
         # De-duplicate collisions by suffixing "_1", "_2", ...
@@ -526,9 +865,14 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
                 )
 
         # One page sequence from the first page, a cover and the TOC's own
-        # page included (R #815, #1049).
+        # pages included (R #815, #1049).  The TOC's pages are known from how
+        # its entries wrap (R #767).
+        title_rtf = _toc_title_rtf(toc_title)
+        toc_em = _toc_font_em(_read_lines(input_files[0])[:20])
+        toc_pages = max([1, *_toc_entry_pages(
+            toc_entries, _toc_title_lines(title_rtf), toc_style, toc_em)])
         npages = [_count_rtf_pages(_read_lines(f)) for f in input_files]
-        front = (1 if use_cover else 0) + 1
+        front = (1 if use_cover else 0) + toc_pages
         entry_pages = []
         cum = 0
         for k in range(len(input_files)):
@@ -553,7 +897,8 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
                 front_matter.append("\\sect")
             front_matter += _build_toc_section(
                 toc_entries, bookmarks, toc_title, toc_leader=toc_leader,
-                entry_pages=entry_pages,
+                entry_pages=entry_pages, title_rtf=title_rtf, toc_style=toc_style,
+                em=toc_em,
             )
         # No page-number command anywhere: the body runs on from the front
         # matter (R #1049).
@@ -574,7 +919,7 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
     # counts: a cover is one page, the TOC one more.  Then make every NUMPAGES
     # cache -- the inputs' own included -- agree with the book it now sits in.
     body_pages = sum(_count_rtf_pages(_read_lines(f)) for f in input_files)
-    front_pages = (1 if use_cover else 0) + (1 if use_toc else 0)
+    front_pages = (1 if use_cover else 0) + toc_pages
     book_pages = body_pages + front_pages
     if book_page is not None:
         body = _fill_book_page_slots(body, book_page, book_pages)
@@ -616,32 +961,181 @@ def _assemble_files(dir, pattern: str = r"\.rtf$", recursive: bool = False,
     return files
 
 
-def _rtf_table_label(file: str) -> dict:
-    """Read a file's TOC label from its rendered title block (Python adaptation)."""
-    cells = _title_cells(_read_lines(file))
+_BRK = "\u0005"   # a line break inside a title row
+_BSL = "\u0007"   # an escaped backslash, kept apart from the control words
+_GONE = "\u0006"  # what a page token wrote in a label
+
+
+def _rtf_label_text(x: str) -> str:
+    """A title's RTF as the text of a label: what a page token wrote there is
+    left out (a page number, a NUMPAGES field, the ``{BOOK_PAGE}`` slot), and
+    a markup group keeps its text without its formatting (R
+    ``.rtf_label_text()``)."""
+    x = re.sub(r"(?<!\\)\{\\\*\\[A-Za-z]+\}", _GONE, x)
+    x = re.sub(r"(?<!\\)\{\\field\{\\\*\\fldinst [^{}]*\}\{\\fldrslt [^{}]*\}\}", _GONE, x)
+    x = re.sub(r"\\chpgn(?![A-Za-z]) ?", _GONE, x)
+    group = re.compile(
+        r"(?<!\\)\{\\[A-Za-z]+-?[0-9]* ?((?:[^{}\\]|\\[^{}A-Za-z]|\\u-?[0-9]+\?)*)(?<!\\)\}"
+    )
+    while True:
+        y = group.sub(r"\1", x)
+        if y == x:
+            break
+        x = y
+    x = re.sub(" *" + _GONE + "[" + _GONE + " ]*", " ", x)
+    return x.strip(" \t\r\n")
+
+
+def _rtf_decode_text(x: str) -> str:
+    """One title row or header cell as plain text: ``\\uN?`` escapes become
+    their characters, a line break joins the text around it with two spaces,
+    and other control words are left out (R ``.rtf_decode_text()``)."""
+    x = _rtf_label_text(x)
+    x = x.replace("\\\\", _BSL)
+    x = re.sub(r"\\(?:line|par)(?![A-Za-z]) ?", _BRK, x)
+    x = re.sub(r"\\tab(?![A-Za-z]) ?", " ", x)
+    x = rtf_unicode_decode(x)
+    x = re.sub(r"\\[A-Za-z]+-?[0-9]* ?", "", x)
+    x = x.replace("\\~", " ").replace("\u00a0", " ")
+    x = x.replace("\\{", "{").replace("\\}", "}").replace(_BSL, "\\")
+    parts = [p.strip(" \t\r\n") for p in x.split(_BRK)]
+    return "  ".join(p for p in parts if p)
+
+
+_TITLE_ROW_RE = re.compile(r"\\qc\\li[0-9]+\\ri[0-9]+\s+\\b\s+(.+?)\\b0")
+_BLANK_ROW_RE = re.compile(
+    r"\\q[lcr]\\li[0-9]+\\ri[0-9]+(?:\\[a-z]+-?[0-9]*)*\s*\\(?:par|cell)")
+
+
+def _rtf_title_text(lines: list[str]) -> str | None:
+    """A file's title as the file shows it: the run of centred bold rows that
+    begins at the first one, within the first 200 lines and before any
+    picture (a blank row inside the run passed over), each decoded and joined
+    with two spaces.  ``None`` when the file has no such row (R
+    ``.rtf_title_text()``)."""
+    rows: list[str] = []
+    gap = False
+    for line in lines[:200]:
+        if "\\pict" in line:
+            break
+        m = _TITLE_ROW_RE.search(line)
+        if m and m.group(1).strip(" \t\r\n"):
+            rows.append(_rtf_decode_text(m.group(1)))
+            gap = False
+        elif rows and not gap and _BLANK_ROW_RE.search(line):
+            gap = True
+        elif rows:
+            break
+    rows = [r for r in rows if r]
+    return "  ".join(rows) if rows else None
+
+
+def _rtf_header_block(txt: str) -> str:
+    """The ``{\\header ...}`` group of an RTF string (balanced braces)."""
+    m = re.search(r"\\header(?![a-z])", txt)
+    if not m:
+        return ""
+    opn = m.start()
+    while opn > 0 and txt[opn] != "{":
+        opn -= 1
+    depth = 0
+    i = opn
+    n = len(txt)
+    while i < n:
+        ch = txt[i]
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                break
+        i += 1
+    return txt[opn:min(i + 1, n)]
+
+
+def _rtf_centered_cells(block: str) -> list[str]:
+    """The centred cells of a header block, decoded."""
+    if not block:
+        return []
+    hits = re.findall(r"\\qc\\li0\\ri0 .*?\\cell", block)
+    return [_rtf_decode_text(h[len("\\qc\\li0\\ri0 "):-len("\\cell")]) for h in hits]
+
+
+def _rtf_body_title_lines(lines: list[str]) -> list[str]:
+    """The centred bold title lines of the body's title block: the run of
+    consecutive ones that contains the first "Table N" line."""
+    n_scan = min(len(lines), 200)
+    texts: list[str | None] = [None] * n_scan
+    for i in range(n_scan):
+        if "\\pict" in lines[i]:
+            n_scan = i
+            break
+        m = _TITLE_ROW_RE.search(lines[i])
+        if m:
+            texts[i] = _rtf_decode_text(m.group(1))
+    texts = texts[:n_scan]
+    is_tab = [t is not None and re.match(r"^Table\s+[0-9]", t) is not None for t in texts]
+    if not any(is_tab):
+        return []
+    first = is_tab.index(True)
+    lo = first
+    while lo > 0 and texts[lo - 1] is not None:
+        lo -= 1
+    hi = first
+    while hi < n_scan - 1 and texts[hi + 1] is not None:
+        hi += 1
+    return [t for t in texts[lo:hi + 1] if t is not None]
+
+
+def _rtf_cells_table_title(cells: list[str]) -> dict:
+    """Table number and title from a set of centred cells (R
+    ``.rtf_cells_table_title()``, #1046)."""
     tabnum = None
-    title = None
-    title_inline = None
+    title_inline = ""
     for c in cells:
         m = re.match(r"^Table\s+([0-9][0-9.A-Za-z-]*)\b\s*(.*)$", c)
         if m and m.group(1):
             tabnum = m.group(1)
-            title_inline = m.group(2).strip()
+            title_inline = m.group(2).strip(" \t\r\n")
             break
-    cand = [c for c in cells if not c.startswith("Table ")
-            and not re.match(r"^<.*>$", c) and c]
-    if cand:
-        title = max(cand, key=len)
-    if tabnum is not None and title_inline and title is None:
-        title = title_inline
+    if tabnum is not None and title_inline:
+        return {"table": tabnum, "title": title_inline}
+    cand = [c for c in cells
+            if not re.match(r"^Table\s", c) and not re.match(r"^<.*>$", c) and len(c) > 0]
+    title = max(cand, key=len) if cand else None
+    return {"table": tabnum, "title": title}
+
+
+def _rtf_table_label(file: str) -> dict:
+    """Read one file's table number, title and TOC label (R
+    ``.rtf_table_label()``): the number and title from the running header,
+    else the body's title block; the label is the title rows joined, else the
+    header's "Table N" line, else the file's name."""
+    lines = _read_lines(file)
+    cells = _rtf_centered_cells(_rtf_header_block(" ".join(lines)))
+    tt = _rtf_cells_table_title(cells)
+    if tt["table"] is None:
+        body = _rtf_cells_table_title(_rtf_body_title_lines(lines))
+        if body["table"] is not None:
+            tt = body
+    tabnum, title = tt["table"], tt["title"]
     base = re.sub(r"\.rtf$", "", os.path.basename(file), flags=re.IGNORECASE)
-    if tabnum is not None:
-        label = ("Table " + tabnum + (f"  {title}" if title else "")).strip()
-    elif title:
-        label = title
-    else:
-        label = base
+    label = _rtf_title_text(lines)
+    if not label:
+        if tabnum is not None:
+            tail = f"  {title}" if title is not None else ""
+            label = ("Table " + tabnum + tail).strip(" \t\r\n")
+        else:
+            label = base
     return {"file": file, "table": tabnum, "title": title, "label": label}
+
+
+def _toc_number_of(table) -> str | None:
+    """The number a contents entry's label starts with: "Table " and the
+    table number the title reader found; ``None`` when it found none."""
+    if table is None or not str(table):
+        return None
+    return "Table " + str(table)
 
 
 def _assemble_spec(dir=None, files=None, recursive: bool = False) -> list[dict]:
@@ -695,16 +1189,17 @@ def _check_toc_table(spec) -> list[dict]:
         frame = as_frame(spec)
         spec = [dict(zip(frame.column_names, r, strict=True)) for r in frame.rows]
     rows = [dict(r) for r in spec]
-    if not rows or not all("file" in r and "label" in r for r in rows):
+    if not rows or not all("file" in r for r in rows):
         raise ValueError(
-            "A table of contents needs the columns `file` and `label` (and "
-            "optionally `heading`, `level`, `order`; see assemble_folder())."
+            "A table of contents needs the column `file` (and optionally "
+            "`label`, `heading`, `level`, `order`; see assemble_folder())."
         )
     if all(not _na(r.get("order")) for r in rows):
         rows = sorted(rows, key=lambda r: r["order"])
     for r in rows:
         r["file"] = str(r["file"])
-        r["label"] = str(r["label"])
+        # (no label, or an empty one: the file's own title, read in _spec_to_toc())
+        r["label"] = None if _na(r.get("label")) else str(r["label"])
         r["heading"] = None if _na(r.get("heading")) else str(r["heading"])
     missing = [r["file"] for r in rows if not os.path.exists(r["file"])]
     if missing:
@@ -725,7 +1220,15 @@ def _spec_to_toc(spec) -> list:
             toc.append(_toc_heading(h.strip(), level=1))
             last_heading = h
         lvl = 2 if _na(row.get("level")) else int(row["level"])
-        toc.append(_toc_entry(row["label"], file=row["file"], level=lvl))
+        # The number the title reader found (assemble_folder()'s `table`, or
+        # the file's when the label is read here), for the hanging style.
+        label = row["label"]
+        num = None if _na(row.get("table")) else str(row["table"])
+        if label is None:
+            info = _rtf_table_label(row["file"])
+            label, num = info["label"], info["table"]
+        toc.append(_toc_entry(label, file=row["file"], level=lvl,
+                              number=_toc_number_of(num)))
     return toc
 
 
@@ -766,7 +1269,7 @@ def _assemble_from_spec(spec, output_file, toc_title: str = "Table of Contents",
     if isinstance(spec, str):
         spec = _read_spec(spec)
     if not isinstance(spec, list) or not all(
-        isinstance(r, dict) and "file" in r and "label" in r for r in spec
+        isinstance(r, dict) and "file" in r for r in spec
     ):
         raise TypeError("`spec` must be an assembly-spec list (see assemble_folder()) or a path.")
     if spec and spec[0].get("order") is not None:

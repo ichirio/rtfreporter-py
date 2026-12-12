@@ -53,6 +53,10 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     # Tokens of one's own for a session (R: rtfreporter.tokens), a dict such
     # as {"STUDY": "ABC-123"}; a document's rtf_document(tokens=) wins.
     "tokens": None,
+    # The text styles of assemble_rtf()'s table of contents (R:
+    # rtfreporter.toc_style): a dict of title / heading / entry / gap, each
+    # {"size": , "bold": }, and indent; None = the built-in values.
+    "toc_style": None,
 }
 
 # Session overrides.  Empty by default; set via ``rtfreporter_options(**kw)``.
