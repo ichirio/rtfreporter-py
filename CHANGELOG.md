@@ -63,6 +63,8 @@ the port reads those in full:
   tables get an error that names the conversion to make.
 - A `GT` whose formatted values or row groups great_tables cannot give is an
   error, no longer printed with its unformatted values.
+- "Importing tables" shows how to pass the results of tableone,
+  statsmodels, lifelines and DuckDB, and SAS7BDAT / XPT data sets.
 
 ### Not ported on purpose
 
