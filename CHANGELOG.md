@@ -72,6 +72,9 @@ The version is **0.5.0.dev0**.
   counted variable and the `by` variable, with unobserved levels, in the order the
   rows use.  `to_pandas()` keeps it in `df.attrs["ard_levels"]`; cells stay plain values.
   Compared with R in the oracle (11 new cases).
+- `assemble_rtf()` orders file names with R's `.natural_key` (a run of digits after its
+  length, leading zeros dropped), so long digit runs sort as in R (#48).  New golden:
+  `tests/xcheck_golden/assemble/natural_order.txt`.
 
 ### Changed
 
