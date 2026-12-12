@@ -20,6 +20,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from ._escape import resolve_markup
+from ._inputs import read_input
 from .borders import (
     Border,
     TableBorder,
@@ -936,57 +937,10 @@ def rtftable(
     )
 
 
-def _coerce_data(data) -> tuple[list[str], list[list[Any]]]:
-    """Coerce accepted inputs to ``(column_names, rows)``."""
+def _coerce_data(data, index=None) -> tuple[list[str], list[list[Any]]]:
+    """Coerce accepted inputs to ``(column_names, rows)`` (see :mod:`._inputs`)."""
     # A pagination Frame / stub_cols result (duck-typed on its two fields).
     if hasattr(data, "column_names") and hasattr(data, "rows") and not hasattr(data, "columns"):
         return list(data.column_names), [list(r) for r in data.rows]
-    # pandas / polars DataFrame (duck-typed to avoid a hard dependency).
-    if type(data).__module__.split(".")[0] == "polars":
-        cols = data.to_dict(as_series=False)
-        return _coerce_data(cols)
-    if hasattr(data, "columns") and hasattr(data, "itertuples"):  # pandas
-        return _from_pandas(data)
-    if isinstance(data, dict):
-        names = list(data.keys())
-        cols = [list(v) for v in data.values()]
-        n = max((len(c) for c in cols), default=0)
-        rows = [[cols[j][i] if i < len(cols[j]) else None for j in range(len(names))]
-                for i in range(n)]
-        return names, rows
-    if isinstance(data, (list, tuple)):
-        if data and isinstance(data[0], dict):
-            names: list[str] = []
-            for rec in data:
-                for k in rec:
-                    if k not in names:
-                        names.append(k)
-            rows = [[rec.get(k) for k in names] for rec in data]
-            return names, rows
-        # (column_names, rows) pair.
-        if len(data) == 2 and isinstance(data[0], (list, tuple)):
-            names = list(data[0])
-            rows = [list(r) for r in data[1]]
-            return names, rows
-    raise TypeError(
-        "`data` must be a dict of columns, a (names, rows) pair, a list of row "
-        "dicts, or a pandas/polars DataFrame."
-    )
-
-
-def _from_pandas(df) -> tuple[list[str], list[list[Any]]]:
-    import math
-
-    names = [str(c) for c in df.columns]
-    rows = []
-    for rec in df.itertuples(index=False, name=None):
-        row = []
-        for v in rec:
-            if v is None:
-                row.append(None)
-            elif isinstance(v, float) and math.isnan(v):
-                row.append(None)
-            else:
-                row.append(v)
-        rows.append(row)
-    return names, rows
+    got = read_input(data, index=index)
+    return got.column_names, got.rows

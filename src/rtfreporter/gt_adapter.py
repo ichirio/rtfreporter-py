@@ -409,6 +409,15 @@ def _raw_columns(tbl_data) -> dict[str, list]:
     return {str(c): list(tbl_data[c]) for c in tbl_data.columns}
 
 
+def _gt_version() -> str:
+    try:
+        from importlib.metadata import version
+
+        return version("great_tables")
+    except Exception:  # pragma: no cover
+        return "version unknown"
+
+
 def _display_matrix(gt) -> dict[str, list[str]]:
     """Rendered/display value for every data column (formatted where available)."""
     raw = _raw_columns(gt._tbl_data)
@@ -423,8 +432,13 @@ def _display_matrix(gt) -> dict[str, list[str]]:
             for i, bv in enumerate(bvals):
                 if i < len(col) and not _is_na(bv):
                     col[i] = _strip_html(_to_text(bv))
-    except Exception:  # pragma: no cover - version-fragile, degrade to raw
-        pass
+    except Exception as e:  # pragma: no cover - version-fragile
+        # Do not fall back to the unformatted values: the table would print
+        # other numbers than the GT shows, with nothing to say so.
+        raise RuntimeError(
+            "Could not read the formatted values of this GT object with the "
+            f"installed great_tables ({_gt_version()}): {type(e).__name__}: {e}"
+        ) from e
     return disp
 
 
@@ -477,9 +491,12 @@ def _stub_rows(gt):
                         int(getattr(r, "indent", 0) or 0),
                     )
                 )
-        except Exception:  # pragma: no cover - defensive
-            rows_meta = []
-            group_order = []
+        except Exception as e:  # pragma: no cover - version-fragile
+            # Do not drop the row groups and stub labels without a word.
+            raise RuntimeError(
+                "Could not read the row groups and stub of this GT object with "
+                f"the installed great_tables ({_gt_version()}): {type(e).__name__}: {e}"
+            ) from e
     return rows_meta, group_order
 
 

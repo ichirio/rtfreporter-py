@@ -54,9 +54,13 @@ list is short and open-ended:
 | what you pass | how it is drawn |
 |---|---|
 | a **matplotlib** `Figure`, or anything with a `savefig()` method (a seaborn grid) | saved at the render size; the figure's own size is put back afterwards |
+| a matplotlib `Axes` (seaborn's axes-level plots, lifelines' KM plot, pandas' `.plot()`) | its Figure is saved, as above |
 | a **plotnine** plot, or anything with `save(filename, width, height, dpi)` | asked to save itself |
 | a **function of no arguments** that draws with matplotlib | called on a fresh figure of the render size |
 | a path to a **PNG or JPEG** file | read as it stands |
+
+altair and plotly charts are not read: save one as a PNG (`chart.save("f.png")`,
+`fig.write_image("f.png")`) and pass the path.
 
 The function is the escape hatch, and the natural way to give pyplot-style code
 -- which draws as a side effect and leaves no object to pass:

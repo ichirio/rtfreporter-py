@@ -18,6 +18,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from . import gt_adapter
+from ._inputs import MULTI_SEP, check_index, read_input
 from .blank_rows import blank_rows_by_change
 from .table import HeaderRow, RtfTable, SpanCell, rtftable
 
@@ -47,7 +48,7 @@ class _Coerced:
     column_widths_twips: list[int] | None = None
 
 
-def _coerce_input(x, read_meta, header_sep) -> _Coerced:
+def _coerce_input(x, read_meta, header_sep, index=None) -> _Coerced:
     """Normalise a supported input to a :class:`_Coerced` record.
 
     ``auto_header`` is a list of :class:`HeaderRow` reconstructed from delimited
@@ -69,55 +70,16 @@ def _coerce_input(x, read_meta, header_sep) -> _Coerced:
             column_widths_twips=res.column_widths_twips,
         )
 
-    if type(x).__module__.split(".")[0] == "polars":  # polars (no pyarrow needed)
-        data = x.to_dict(as_series=False)
-        column_names = list(data.keys())
-        n = max((len(v) for v in data.values()), default=0)
-        rows = [[data[c][i] if i < len(data[c]) else None for c in column_names]
-                for i in range(n)]
-        rows = [[_clean(v) for v in r] for r in rows]
-        auto_header = _split_names_to_col_header(column_names, header_sep)
-        return _Coerced(column_names, rows, auto_header)
-
-    if hasattr(x, "columns") and hasattr(x, "itertuples"):  # pandas
-        column_names, rows = _pandas_to_rows(x)
-    elif hasattr(x, "column_names") and hasattr(x, "rows"):  # a Frame (build_listing, stub_cols)
-        column_names, rows = list(x.column_names), [list(r) for r in x.rows]
-    elif isinstance(x, dict):
-        column_names = list(x.keys())
-        cols = [list(v) for v in x.values()]
-        n = max((len(c) for c in cols), default=0)
-        rows = [[cols[j][i] if i < len(cols[j]) else None for j in range(len(column_names))]
-                for i in range(n)]
-    elif isinstance(x, (list, tuple)) and x and isinstance(x[0], dict):
-        column_names = []
-        for rec in x:
-            for k in rec:
-                if k not in column_names:
-                    column_names.append(k)
-        rows = [[rec.get(k) for k in column_names] for rec in x]
+    if hasattr(x, "column_names") and hasattr(x, "rows") and not hasattr(x, "columns"):
+        # a Frame (build_listing, stub_cols)
+        column_names, rows, multi = list(x.column_names), [list(r) for r in x.rows], False
     else:
-        raise TypeError(
-            "as_rtftables() supports pandas/polars DataFrames, great_tables GT "
-            "objects, dicts of columns, or lists of row dicts."
-        )
-
-    auto_header = _split_names_to_col_header(column_names, header_sep)
+        got = read_input(x, index=index, what="as_rtftables() input")
+        column_names, rows, multi = got.column_names, got.rows, got.multi_columns
+    # a pandas MultiIndex's levels always make a spanning header
+    auto_header = _split_names_to_col_header(column_names, MULTI_SEP if multi else header_sep)
     return _Coerced(column_names, rows, auto_header)
 
-
-def _clean(v):
-    import math
-
-    if v is None or (isinstance(v, float) and math.isnan(v)):
-        return None
-    return v
-
-
-def _pandas_to_rows(df):
-    names = [str(c) for c in df.columns]
-    rows = [[_clean(v) for v in rec] for rec in df.itertuples(index=False, name=None)]
-    return names, rows
 
 
 # ============================================================================
@@ -964,6 +926,7 @@ def as_rtftables(
     listing=None,
     stub=None,
     header_sep=_DEFAULT_HEADER_SEPS,
+    index=None,
     auto_width: bool = False,
     table_width_twips=None,
     border="tfl",
@@ -1057,6 +1020,12 @@ def as_rtftables(
             blanked (per page).
         drop_cols: Carrier column(s) used for grouping/sorting but not printed.
         header_sep: Delimiters used to reconstruct spanning headers from names.
+        index: A pandas index as leading row-label column(s): ``None`` (the
+            default) shows it when it carries row labels -- it is named, has
+            several levels, or is not an integer index, as after
+            ``describe()``, ``crosstab()``, ``groupby().agg()`` or
+            ``pivot_table()``; ``True`` / ``False`` force it.  Columns with
+            several levels (a MultiIndex) always make a spanning header.
         border: Passed to :func:`~rtfreporter.rtftable`.
         **table_kwargs: Extra keyword arguments forwarded to
             :func:`~rtfreporter.rtftable` for every page.
@@ -1065,6 +1034,7 @@ def as_rtftables(
         A list of :class:`RtfTable` objects, one per page.  When a page carries
         a name (group value), it is stored on the table's ``name`` attribute.
     """
+    check_index(index)
     spec = _resolve_stub_spec(stub)
     if table_width_twips is not None:
         table_kwargs = {**table_kwargs, "table_width_twips": table_width_twips}
@@ -1084,7 +1054,7 @@ def as_rtftables(
                     blank_row_first=blank_row_first, blank_row_end=blank_row_end,
                     align_count_pct=align_count_pct,
                     collapse_repeats=collapse_repeats, drop_cols=drop_cols,
-                    stub=spec, header_sep=header_sep,
+                    stub=spec, header_sep=header_sep, index=index,
                     border=border, **table_kwargs,
                 )
             )
@@ -1129,7 +1099,7 @@ def as_rtftables(
             else:
                 drop_cols = ([drop_cols] if isinstance(drop_cols, (str, int)) else list(drop_cols)) + [rec]
 
-    coerced = _coerce_input(x, read_meta, header_sep)
+    coerced = _coerce_input(x, read_meta, header_sep, index)
     if listing_meta is not None:
         coerced.auto_header = [HeaderRow(kind="labels", labels=listing_meta["col_header"])]
         if "col_spec" not in table_kwargs:

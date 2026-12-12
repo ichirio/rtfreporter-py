@@ -43,6 +43,27 @@ writes the same bytes:
   a right indent before the page-number column and `\keep` (R #1056), and
   no level is indented (R #1068).
 
+### Added: reading Python's table and figure objects
+
+Results in Python gather in pandas / polars frames and matplotlib figures, so
+the port reads those in full:
+
+- A pandas index that carries row labels (named, several levels, or not an
+  integer index, as after `describe()`, `crosstab()`, `groupby().agg()` or
+  `pivot_table()`) is read as leading column(s); an unnamed integer index
+  stays out.  `as_rtftables(index=)` forces it either way.
+- pandas MultiIndex columns make a spanning header.
+- A pandas or polars `Series` and a polars `LazyFrame` (collected) are read.
+- pandas `NaT` and `NA` are missing values, and numpy scalars are read as
+  plain values; every entry point (`rtftable()`, `as_rtftables()`, the
+  listing helpers) reads its input the same way.
+- `rtfplot()` draws a matplotlib `Axes` as its Figure (seaborn's axes-level
+  plots, lifelines' KM plot, pandas' `.plot()`).
+- altair and plotly charts, a pandas `Styler`, numpy arrays and pyarrow
+  tables get an error that names the conversion to make.
+- A `GT` whose formatted values or row groups great_tables cannot give is an
+  error, no longer printed with its unformatted values.
+
 ### Not ported on purpose
 
 `rtfreporter_ai_manual()`: the R package's AI-assistant manuals describe the
