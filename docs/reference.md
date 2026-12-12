@@ -22,6 +22,7 @@ each a program that ends in a rendered RTF.
 | [Sections: headers and footers](#sections-headers-and-footers) | `rtf_section`, `rtf_header`, `rtf_footer`, `HeaderFooter` |
 | [Page content: tables and figures](#page-content-tables-and-figures) | `rtf_tables`, `rtf_figures`, `rtf_layout`, `rtf_titles`, `rtf_footnotes`, `rtftable`, `RtfTable`, `ColSpec`, `rtfplot`, `Figure` |
 | [Importing tables](#importing-tables) | `as_rtftables`, `as_rtftable`, `combine_sections`, `stub_cols`, `stub_spec`, `StubSpec` |
+| [Analysis results data (ARD)](#analysis-results-data-(ard)) | `ard`, `Ard`, `summary`, `Summary` |
 | [Listings](#listings) | `listing_col`, `ListingCol`, `listing_spec`, `ListingSpec`, `build_listing`, `fit_listing_widths`, `listing_code`, `listing_wrap`, `listing_wrap_code`, `listing_disp_width`, `listing_take`, `listing_split_after`, `catx` |
 | [Column headers](#column-headers) | `rtf_col_header`, `col_cell`, `col_key`, `header_map`, `SpanCell`, `HeaderRow`, `set_col_header`, `rtf_columns`, `rtf_header_source` |
 | [Post-hoc styling verbs](#post-hoc-styling-verbs) | `style_header`, `style_body`, `style_cols`, `style_zone`, `add_header_row`, `collapse_repeats`, `set_decimal_split` |
@@ -131,6 +132,19 @@ Convert a pandas or polars DataFrame, a `great_tables` GT object, or a plain dic
 ::: rtfreporter.stub.stub_spec
 
 ::: rtfreporter.stub.StubSpec
+
+
+## Analysis results data (ARD)
+
+Build the analysis results data that R rtfreporter's plan engine reads, from a data frame: `ard()` takes an ordered list of typed operations (`summary()` for now) and returns an `Ard`.  The columns and statistic names are cards'; the values are checked against R.
+
+::: rtfreporter.ard.ard
+
+::: rtfreporter.ard.Ard
+
+::: rtfreporter.ard.summary
+
+::: rtfreporter.ard.Summary
 
 
 ## Listings

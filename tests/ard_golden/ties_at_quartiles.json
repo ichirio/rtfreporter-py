@@ -1,0 +1,260 @@
+{
+  "case": "ties_at_quartiles",
+  "cards_version": "0.9.0",
+  "r_version": "R version 4.6.1 (2026-06-24)",
+  "rows": [
+    {
+      "group1": "g",
+      "group1_level": "A",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "N",
+      "stat_label": "N",
+      "stat": 9,
+      "stat_class": "integer"
+    },
+    {
+      "group1": "g",
+      "group1_level": "A",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "mean",
+      "stat_label": "Mean",
+      "stat": 5.22222222222222,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": "g",
+      "group1_level": "A",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "sd",
+      "stat_label": "SD",
+      "stat": 2.72845092395748,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": "g",
+      "group1_level": "A",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "median",
+      "stat_label": "Median",
+      "stat": 3,
+      "stat_class": "integer"
+    },
+    {
+      "group1": "g",
+      "group1_level": "A",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "p25",
+      "stat_label": "Q1",
+      "stat": 3,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": "g",
+      "group1_level": "A",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "p75",
+      "stat_label": "Q3",
+      "stat": 7,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": "g",
+      "group1_level": "A",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "min",
+      "stat_label": "Min",
+      "stat": 3,
+      "stat_class": "integer"
+    },
+    {
+      "group1": "g",
+      "group1_level": "A",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "max",
+      "stat_label": "Max",
+      "stat": 9,
+      "stat_class": "integer"
+    },
+    {
+      "group1": "g",
+      "group1_level": "B",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "N",
+      "stat_label": "N",
+      "stat": 7,
+      "stat_class": "integer"
+    },
+    {
+      "group1": "g",
+      "group1_level": "B",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "mean",
+      "stat_label": "Mean",
+      "stat": 3.71428571428571,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": "g",
+      "group1_level": "B",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "sd",
+      "stat_label": "SD",
+      "stat": 1.60356745147455,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": "g",
+      "group1_level": "B",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "median",
+      "stat_label": "Median",
+      "stat": 5,
+      "stat_class": "integer"
+    },
+    {
+      "group1": "g",
+      "group1_level": "B",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "p25",
+      "stat_label": "Q1",
+      "stat": 2,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": "g",
+      "group1_level": "B",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "p75",
+      "stat_label": "Q3",
+      "stat": 5,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": "g",
+      "group1_level": "B",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "min",
+      "stat_label": "Min",
+      "stat": 2,
+      "stat_class": "integer"
+    },
+    {
+      "group1": "g",
+      "group1_level": "B",
+      "variable": "x",
+      "variable_level": null,
+      "context": "summary",
+      "stat_name": "max",
+      "stat_label": "Max",
+      "stat": 5,
+      "stat_class": "integer"
+    },
+    {
+      "group1": null,
+      "group1_level": null,
+      "variable": "g",
+      "variable_level": "A",
+      "context": "tabulate",
+      "stat_name": "n",
+      "stat_label": "n",
+      "stat": 9,
+      "stat_class": "integer"
+    },
+    {
+      "group1": null,
+      "group1_level": null,
+      "variable": "g",
+      "variable_level": "A",
+      "context": "tabulate",
+      "stat_name": "N",
+      "stat_label": "N",
+      "stat": 16,
+      "stat_class": "integer"
+    },
+    {
+      "group1": null,
+      "group1_level": null,
+      "variable": "g",
+      "variable_level": "A",
+      "context": "tabulate",
+      "stat_name": "p",
+      "stat_label": "%",
+      "stat": 0.5625,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": null,
+      "group1_level": null,
+      "variable": "g",
+      "variable_level": "B",
+      "context": "tabulate",
+      "stat_name": "n",
+      "stat_label": "n",
+      "stat": 7,
+      "stat_class": "integer"
+    },
+    {
+      "group1": null,
+      "group1_level": null,
+      "variable": "g",
+      "variable_level": "B",
+      "context": "tabulate",
+      "stat_name": "N",
+      "stat_label": "N",
+      "stat": 16,
+      "stat_class": "integer"
+    },
+    {
+      "group1": null,
+      "group1_level": null,
+      "variable": "g",
+      "variable_level": "B",
+      "context": "tabulate",
+      "stat_name": "p",
+      "stat_label": "%",
+      "stat": 0.4375,
+      "stat_class": "numeric"
+    },
+    {
+      "group1": null,
+      "group1_level": null,
+      "variable": "..ard_total_n..",
+      "variable_level": null,
+      "context": "total_n",
+      "stat_name": "N",
+      "stat_label": "N",
+      "stat": 16,
+      "stat_class": "integer"
+    }
+  ]
+}

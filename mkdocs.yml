@@ -110,6 +110,7 @@ nav:
           - Adding tables and figures: adding-content.md
           - Borders and rules: borders.md
           - Importing tables: importing-tables.md
+          - ARD builders: ard.md
           - Listings: listings.md
           - Paginating: pagination.md
           - Headers and footers: headers-footers.md

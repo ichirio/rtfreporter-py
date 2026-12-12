@@ -18,6 +18,10 @@ is named, has several levels, or is not an integer index (``describe()``,
 index (a default or filtered frame) is left out.  ``index=True`` / ``False``
 forces it either way.
 
+The level order of a pandas Categorical or a polars Enum / Categorical column
+is kept in ``Read.levels`` (column name -> list of levels); the rows stay plain
+scalars, so the table entry points render what they always did.
+
 Columns with several levels (a pandas MultiIndex) are named by joining the
 levels with :data:`MULTI_SEP`, so ``as_rtftables()`` builds a spanning header
 from them, as it does from names like ``"Placebo____Day 1"``.
@@ -34,12 +38,16 @@ MULTI_SEP = "____"
 class Read:
     """What :func:`read_input` returns."""
 
-    __slots__ = ("column_names", "rows", "multi_columns")
+    __slots__ = ("column_names", "rows", "multi_columns", "levels")
 
-    def __init__(self, column_names, rows, multi_columns=False):
+    def __init__(self, column_names, rows, multi_columns=False, levels=None):
         self.column_names = column_names
         self.rows = rows
         self.multi_columns = multi_columns
+        #: column name -> declared level order, for pandas Categorical and
+        #: polars Enum / Categorical columns only.  The rows hold plain
+        #: scalars, as before; the ARD builders read the order from here.
+        self.levels = levels if levels is not None else {}
 
 
 def _module(x) -> str:
@@ -84,18 +92,47 @@ def _col_name(c) -> str:
     return str(c)
 
 
+def _pandas_levels(df, names) -> dict:
+    out: dict = {}
+    try:
+        for i, nm in enumerate(names):
+            col = df.iloc[:, i]
+            if str(getattr(col, "dtype", "")) == "category":
+                out[nm] = [clean(v) for v in col.cat.categories.tolist()]
+    except Exception:  # metadata only: never stop a read
+        return {}
+    return out
+
+
+def _polars_levels(df) -> dict:
+    out: dict = {}
+    try:
+        for nm in df.columns:
+            col = df[nm]
+            dt = col.dtype
+            kind = type(dt).__name__ if not isinstance(dt, type) else dt.__name__
+            if kind == "Enum":
+                out[nm] = [clean(v) for v in dt.categories.to_list()]
+            elif kind == "Categorical":
+                out[nm] = [clean(v) for v in col.cat.get_categories().to_list()]
+    except Exception:  # metadata only: never stop a read
+        return {}
+    return out
+
+
 def _from_pandas(df, index) -> Read:
     multi = getattr(df.columns, "nlevels", 1) > 1
     names = [_col_name(c) for c in df.columns]
+    levels = _pandas_levels(df, names)
     if _show_index(df.index, index):
         idx_names = ["" if n is None else str(n) for n in df.index.names]
         rows = []
         for rec in df.itertuples(index=True, name=None):
             key = rec[0] if isinstance(rec[0], tuple) and len(idx_names) > 1 else (rec[0],)
             rows.append([clean(v) for v in key] + [clean(v) for v in rec[1:]])
-        return Read(idx_names + names, rows, multi)
+        return Read(idx_names + names, rows, multi, levels)
     rows = [[clean(v) for v in rec] for rec in df.itertuples(index=False, name=None)]
-    return Read(names, rows, multi)
+    return Read(names, rows, multi, levels)
 
 
 def _from_columns(names, cols) -> Read:
@@ -127,11 +164,15 @@ def read_input(x, *, index=None, what: str = "`data`") -> Read:
             x = x.to_frame()
         if hasattr(x, "to_dict"):
             data = x.to_dict(as_series=False)
-            return _from_columns(list(data.keys()), [list(v) for v in data.values()])
+            got = _from_columns(list(data.keys()), [list(v) for v in data.values()])
+            got.levels = _polars_levels(x)
+            return got
     if mod == "pandas" and not hasattr(x, "columns") and hasattr(x, "to_frame"):  # Series
         x = x.to_frame()
     if hasattr(x, "columns") and hasattr(x, "itertuples"):  # pandas DataFrame
         return _from_pandas(x, index)
+    if hasattr(x, "_as_read"):  # an Ard
+        return x._as_read()
     if isinstance(x, dict):
         return _from_columns(list(x.keys()), [list(v) for v in x.values()])
     if isinstance(x, (list, tuple)) and x:

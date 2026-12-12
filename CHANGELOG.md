@@ -8,6 +8,26 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 The version is **0.5.0.dev0**.
 
+### Added
+
+- `ard()`, `summary()` and the `Ard` container: build the analysis results
+  data (ARD) that R rtfreporter's plan engine reads, from a pandas / polars
+  frame, a dict or a list of records.  This release has the summary operation
+  (`N`, `mean`, `sd`, `median`, `p25`, `p75`, `min`, `max`); the columns and
+  `stat_name` values are cards', and the header-N rows (the `by` variable's
+  `n` / `N` / `p` and `..ard_total_n..`) are always added.  Quartiles are R's
+  `quantile(type = 2)`; `sd` is `n - 1` and missing below two values.  An
+  `Ard` converts to records, a dict of columns or pandas, and is accepted by
+  the table entry points.  See [ARD builders](docs/ard.md).
+- `data-raw/ard_oracle/ard_oracle_r.R` and `tests/test_ard_vs_r.py`: the R
+  (cards 0.9.0) oracle for these values.
+
+### Changed
+
+- Table inputs keep the level order of a pandas Categorical and a polars
+  Enum / Categorical column (`Read.levels` in `rtfreporter._inputs`); the
+  rendered tables are unchanged.
+
 ### Changed: R 0.9.0's defaults and output
 
 Every xcheck golden is re-rendered by R v0.9.0 (0858f0d), and the port
