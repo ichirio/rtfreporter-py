@@ -1240,7 +1240,7 @@ def _generate(report: _Report) -> str:
             hf_column_tokens(cur_header, sec_cols) + hf_column_tokens(cur_footer, sec_cols)))
 
         def emit_preamble(pg_for_hf, cur_header=None, cur_footer=None,
-                          watermark_rtf=watermark_rtf):
+                          watermark_rtf=watermark_rtf, band_cols=band_cols):
             lines.append(C.SECTION_DEFAULTS)
             lnd = r"\lndscpsxn" if geo["orientation"] == "landscape" else ""
             lines.append(
