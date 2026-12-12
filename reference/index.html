@@ -2111,6 +2111,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rtfreporter.ard.ard_bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ard_bind
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rtfreporter.ard.Ard" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3875,6 +3886,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rtfreporter.ard.ard_bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ard_bind
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rtfreporter.ard.Ard" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5007,7 +5029,7 @@ each a program that ends in a rendered RTF.</p>
 </tr>
 <tr>
 <td><a href="#analysis-results-data-(ard)">Analysis results data (ARD)</a></td>
-<td><code>ard</code>, <code>Ard</code>, <code>Summary</code>, <code>Count</code></td>
+<td><code>ard</code>, <code>ard_bind</code>, <code>Ard</code>, <code>Summary</code>, <code>Count</code></td>
 </tr>
 <tr>
 <td><a href="#listings">Listings</a></td>
@@ -16275,7 +16297,7 @@ label row is never spanned: it carries statistics.</p>
     </div>
 
 </div><h2 id="analysis-results-data-ard">Analysis results data (ARD)<a class="headerlink" href="#analysis-results-data-ard" title="Permanent link">&para;</a></h2>
-<p>Build the analysis results data that R rtfreporter's plan engine reads, from a data frame: <code>ard()</code> takes an ordered list of typed operations (<code>Summary</code>, <code>Count</code>) and returns an <code>Ard</code>.  The columns and statistic names are cards'; the values are checked against R.</p>
+<p>Build the analysis results data that R rtfreporter's plan engine reads, from a data frame: <code>ard()</code> takes an ordered list of typed operations (<code>Summary</code>, <code>Count</code>) and returns an <code>Ard</code>; <code>ard_bind()</code> combines them.  The columns and statistic names are cards'; the values are checked against R.</p>
 
 
 <div class="doc doc-object doc-function">
@@ -16699,6 +16721,205 @@ and <code>..ard_total_n..</code> (<code>context = "total_n"</code>, the rows kep
 <a id="rtfreporter.ard.ard--source--__codelineno-0-224" name="rtfreporter.ard.ard--source--__codelineno-0-224"></a>        <span class="n">row</span> <span class="o">+=</span> <span class="p">[</span><span class="n">var</span><span class="p">,</span> <span class="n">vlevel</span><span class="p">,</span> <span class="n">ctx</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">digits</span><span class="p">,</span> <span class="n">warn</span><span class="p">,</span> <span class="n">err</span><span class="p">]</span>
 <a id="rtfreporter.ard.ard--source--__codelineno-0-225" name="rtfreporter.ard.ard--source--__codelineno-0-225"></a>        <span class="n">final</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
 <a id="rtfreporter.ard.ard--source--__codelineno-0-226" name="rtfreporter.ard.ard--source--__codelineno-0-226"></a>    <span class="k">return</span> <span class="n">Ard</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">final</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="n">deflevels</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rtfreporter.ard.ard_bind" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">rtfreporter.ard.ard_bind</span>
+
+
+<a href="#rtfreporter.ard.ard_bind" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ard_bind</span><span class="p">(</span><span class="o">*</span><span class="n">ards</span><span class="p">,</span> <span class="n">output_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">analysis_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">population_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Ard</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Combine ARDs into one :class:<code>Ard</code>, keeping every row in input order.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>ards</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>one or more :class:<code>Ard</code> (or anything with <code>columns</code>, <code>levels</code>
+and <code>to_records()</code>).  One is allowed, to only add IDs.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>output_id, analysis_id, population_id</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>IDs put on the rows that have no
+value for that ID (missing or blank).  An ID a row already has is
+never changed.  The ID columns are present, first, only when an input
+has them or one is given.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+        <p>The columns are the union, in the schema's order (IDs first); a row from an
+ARD without a column gets <code>None</code> there.  The level definitions are the
+union of the inputs' <code>levels</code>; the same variable with different levels (or
+a different order) is a <code>ValueError</code> naming it.</p>
+<p>Rows that differ in any ID are not duplicates.  The same row key twice,
+IDs included (the key is every column except <code>stat</code>, <code>stat_label</code>,
+<code>stat_fmt</code>, <code>fmt_fun</code>, <code>warning</code> and <code>error</code>), is a <code>ValueError</code>
+naming the key, even when the values agree.  Whether two rows give one
+table cell different values is checked when the table is made.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/rtfreporter/ard/_bind.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-22">22</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-23">23</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-24">24</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-25">25</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-26">26</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-27">27</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-28">28</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-29">29</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-30">30</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-31">31</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-32">32</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-33">33</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-34">34</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-35">35</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-36">36</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-37">37</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-38">38</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-78">78</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-79">79</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard_bind--source--__codelineno-0-80">80</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="rtfreporter.ard.ard_bind--source--__codelineno-0-22" name="rtfreporter.ard.ard_bind--source--__codelineno-0-22"></a><span class="k">def</span><span class="w"> </span><span class="nf">ard_bind</span><span class="p">(</span><span class="o">*</span><span class="n">ards</span><span class="p">,</span> <span class="n">output_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">analysis_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">population_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Ard</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-23" name="rtfreporter.ard.ard_bind--source--__codelineno-0-23"></a><span class="w">    </span><span class="sd">"""Combine ARDs into one :class:`Ard`, keeping every row in input order.</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-24" name="rtfreporter.ard.ard_bind--source--__codelineno-0-24"></a>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-25" name="rtfreporter.ard.ard_bind--source--__codelineno-0-25"></a><span class="sd">    Args:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-26" name="rtfreporter.ard.ard_bind--source--__codelineno-0-26"></a><span class="sd">        ards: one or more :class:`Ard` (or anything with ``columns``, ``levels``</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-27" name="rtfreporter.ard.ard_bind--source--__codelineno-0-27"></a><span class="sd">            and ``to_records()``).  One is allowed, to only add IDs.</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-28" name="rtfreporter.ard.ard_bind--source--__codelineno-0-28"></a><span class="sd">        output_id, analysis_id, population_id: IDs put on the rows that have no</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-29" name="rtfreporter.ard.ard_bind--source--__codelineno-0-29"></a><span class="sd">            value for that ID (missing or blank).  An ID a row already has is</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-30" name="rtfreporter.ard.ard_bind--source--__codelineno-0-30"></a><span class="sd">            never changed.  The ID columns are present, first, only when an input</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-31" name="rtfreporter.ard.ard_bind--source--__codelineno-0-31"></a><span class="sd">            has them or one is given.</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-32" name="rtfreporter.ard.ard_bind--source--__codelineno-0-32"></a>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-33" name="rtfreporter.ard.ard_bind--source--__codelineno-0-33"></a><span class="sd">    The columns are the union, in the schema's order (IDs first); a row from an</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-34" name="rtfreporter.ard.ard_bind--source--__codelineno-0-34"></a><span class="sd">    ARD without a column gets ``None`` there.  The level definitions are the</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-35" name="rtfreporter.ard.ard_bind--source--__codelineno-0-35"></a><span class="sd">    union of the inputs' ``levels``; the same variable with different levels (or</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-36" name="rtfreporter.ard.ard_bind--source--__codelineno-0-36"></a><span class="sd">    a different order) is a ``ValueError`` naming it.</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-37" name="rtfreporter.ard.ard_bind--source--__codelineno-0-37"></a>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-38" name="rtfreporter.ard.ard_bind--source--__codelineno-0-38"></a><span class="sd">    Rows that differ in any ID are not duplicates.  The same row key twice,</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-39" name="rtfreporter.ard.ard_bind--source--__codelineno-0-39"></a><span class="sd">    IDs included (the key is every column except ``stat``, ``stat_label``,</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-40" name="rtfreporter.ard.ard_bind--source--__codelineno-0-40"></a><span class="sd">    ``stat_fmt``, ``fmt_fun``, ``warning`` and ``error``), is a ``ValueError``</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-41" name="rtfreporter.ard.ard_bind--source--__codelineno-0-41"></a><span class="sd">    naming the key, even when the values agree.  Whether two rows give one</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-42" name="rtfreporter.ard.ard_bind--source--__codelineno-0-42"></a><span class="sd">    table cell different values is checked when the table is made.</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-43" name="rtfreporter.ard.ard_bind--source--__codelineno-0-43"></a><span class="sd">    """</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-44" name="rtfreporter.ard.ard_bind--source--__codelineno-0-44"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">ards</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-45" name="rtfreporter.ard.ard_bind--source--__codelineno-0-45"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"`ard_bind()` needs at least one ARD."</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-46" name="rtfreporter.ard.ard_bind--source--__codelineno-0-46"></a>    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">ards</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-47" name="rtfreporter.ard.ard_bind--source--__codelineno-0-47"></a>        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="s2">"columns"</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="s2">"levels"</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="s2">"to_records"</span><span class="p">)):</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-48" name="rtfreporter.ard.ard_bind--source--__codelineno-0-48"></a>            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"`ard_bind()` takes ARDs; got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-49" name="rtfreporter.ard.ard_bind--source--__codelineno-0-49"></a>    <span class="n">given</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ID_COLUMNS</span><span class="p">,</span> <span class="p">(</span><span class="n">output_id</span><span class="p">,</span> <span class="n">analysis_id</span><span class="p">,</span> <span class="n">population_id</span><span class="p">),</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-50" name="rtfreporter.ard.ard_bind--source--__codelineno-0-50"></a>                                  <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-51" name="rtfreporter.ard.ard_bind--source--__codelineno-0-51"></a>    <span class="n">seen</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-52" name="rtfreporter.ard.ard_bind--source--__codelineno-0-52"></a>    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">ards</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-53" name="rtfreporter.ard.ard_bind--source--__codelineno-0-53"></a>        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">a</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-54" name="rtfreporter.ard.ard_bind--source--__codelineno-0-54"></a>            <span class="k">if</span> <span class="n">c</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-55" name="rtfreporter.ard.ard_bind--source--__codelineno-0-55"></a>                <span class="n">seen</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-56" name="rtfreporter.ard.ard_bind--source--__codelineno-0-56"></a>    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">given</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-57" name="rtfreporter.ard.ard_bind--source--__codelineno-0-57"></a>        <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-58" name="rtfreporter.ard.ard_bind--source--__codelineno-0-58"></a>            <span class="n">seen</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-59" name="rtfreporter.ard.ard_bind--source--__codelineno-0-59"></a>    <span class="n">cols</span> <span class="o">=</span> <span class="n">_order</span><span class="p">(</span><span class="n">seen</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-60" name="rtfreporter.ard.ard_bind--source--__codelineno-0-60"></a>    <span class="n">levels</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-61" name="rtfreporter.ard.ard_bind--source--__codelineno-0-61"></a>    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">ards</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-62" name="rtfreporter.ard.ard_bind--source--__codelineno-0-62"></a>        <span class="n">levels</span> <span class="o">=</span> <span class="n">_merge_levels</span><span class="p">(</span><span class="n">levels</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">levels</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-63" name="rtfreporter.ard.ard_bind--source--__codelineno-0-63"></a>    <span class="n">keycols</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cols</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_VALUE_COLS</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-64" name="rtfreporter.ard.ard_bind--source--__codelineno-0-64"></a>    <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-65" name="rtfreporter.ard.ard_bind--source--__codelineno-0-65"></a>    <span class="n">first</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{}</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-66" name="rtfreporter.ard.ard_bind--source--__codelineno-0-66"></a>    <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">ards</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-67" name="rtfreporter.ard.ard_bind--source--__codelineno-0-67"></a>        <span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">a</span><span class="o">.</span><span class="n">to_records</span><span class="p">():</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-68" name="rtfreporter.ard.ard_bind--source--__codelineno-0-68"></a>            <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">given</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-69" name="rtfreporter.ard.ard_bind--source--__codelineno-0-69"></a>                <span class="k">if</span> <span class="n">_blank</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)):</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-70" name="rtfreporter.ard.ard_bind--source--__codelineno-0-70"></a>                    <span class="n">rec</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">v</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-71" name="rtfreporter.ard.ard_bind--source--__codelineno-0-71"></a>            <span class="n">row</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cols</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-72" name="rtfreporter.ard.ard_bind--source--__codelineno-0-72"></a>            <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">keycols</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-73" name="rtfreporter.ard.ard_bind--source--__codelineno-0-73"></a>            <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">first</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-74" name="rtfreporter.ard.ard_bind--source--__codelineno-0-74"></a>                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-75" name="rtfreporter.ard.ard_bind--source--__codelineno-0-75"></a>                    <span class="s2">"Duplicate rows in `ard_bind()`: the same key twice, "</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-76" name="rtfreporter.ard.ard_bind--source--__codelineno-0-76"></a>                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">keycols</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span><span class="si">}</span><span class="s2">.  Give the ARDs different "</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-77" name="rtfreporter.ard.ard_bind--source--__codelineno-0-77"></a>                    <span class="s2">"`analysis_id` / `output_id` / `population_id`, or drop one."</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-78" name="rtfreporter.ard.ard_bind--source--__codelineno-0-78"></a>            <span class="n">first</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-79" name="rtfreporter.ard.ard_bind--source--__codelineno-0-79"></a>            <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard_bind--source--__codelineno-0-80" name="rtfreporter.ard.ard_bind--source--__codelineno-0-80"></a>    <span class="k">return</span> <span class="n">Ard</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="n">levels</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

@@ -887,6 +887,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#combining-ards-ard_bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Combining ARDs: ard_bind()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#module-and-contract" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1621,6 +1632,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#combining-ards-ard_bind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Combining ARDs: ard_bind()
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#module-and-contract" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1735,12 +1757,36 @@ variable's own <code>n</code>, <code>N</code> and <code>p</code> per level (<cod
 <code>..ard_total_n..</code> (<code>context = "total_n"</code>).  <code>output_id</code>, <code>analysis_id</code> and
 <code>population_id</code> are columns only when given, and come first.</p>
 <p>An <code>Ard</code> can be passed where a table is taken (<code>rtftable()</code>, <code>as_rtftables()</code>).</p>
+<h2 id="combining-ards-ard_bind">Combining ARDs: <code>ard_bind()</code><a class="headerlink" href="#combining-ards-ard_bind" title="Permanent link">&para;</a></h2>
+<p><code>ard_bind(*ards, output_id=None, analysis_id=None, population_id=None)</code> joins
+ARDs into one, keeping every row in input order.</p>
+<ul>
+<li>The IDs only fill in: a row that has no value (missing or blank) for an ID
+  gets the argument; an ID already on a row is kept.  The ID columns come first
+  and exist only when an input has them or one is given.</li>
+<li>The columns are the union, in the schema's order; an ARD without a column gets
+  <code>None</code> there.  <code>levels</code> is the union of the inputs' <code>levels</code>; the same variable
+  with a different order is a <code>ValueError</code> naming the variable.</li>
+<li>Rows that differ in any ID are not duplicates.  The same key twice, IDs
+  included (every column except <code>stat</code>, <code>stat_label</code>, <code>stat_fmt</code>, <code>fmt_fun</code>,
+  <code>warning</code> and <code>error</code>) is a <code>ValueError</code> naming the key, even if the values
+  agree.  Whether one table cell gets two different values is checked when the
+  table is made, not here.</li>
+<li>Header N rows are kept like any row.  Two ARDs built from the same data and
+  both without an <code>analysis_id</code> carry the same <code>..ard_total_n..</code> row, so give
+  them different <code>analysis_id</code>s (<code>ard(..., analysis_id="DM")</code>, or
+  <code>ard_bind(a, analysis_id=...)</code> on each) before binding.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">a</span> <span class="o">=</span> <span class="n">rr</span><span class="o">.</span><span class="n">ard</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">rr</span><span class="o">.</span><span class="n">Summary</span><span class="p">(</span><span class="s2">"age"</span><span class="p">)],</span> <span class="n">analysis_id</span><span class="o">=</span><span class="s2">"AGE"</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">b</span> <span class="o">=</span> <span class="n">rr</span><span class="o">.</span><span class="n">ard</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">rr</span><span class="o">.</span><span class="n">Count</span><span class="p">(</span><span class="s2">"sex"</span><span class="p">)],</span> <span class="n">analysis_id</span><span class="o">=</span><span class="s2">"SEX"</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">both</span> <span class="o">=</span> <span class="n">rr</span><span class="o">.</span><span class="n">ard_bind</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">output_id</span><span class="o">=</span><span class="s2">"T-14-1"</span><span class="p">)</span>
+</code></pre></div>
 <h2 id="module-and-contract">Module and contract<a class="headerlink" href="#module-and-contract" title="Permanent link">&para;</a></h2>
 <p>The ARD code is the subpackage <code>rtfreporter/ard/</code> and imports only the standard
 library and itself (<code>tests/test_ard_independent.py</code> checks it), so it can move to
 a separate package unchanged.  It has its own small input reader (dict of lists,
 list of records, pandas, polars; Categorical / Enum order; missing values as
-<code>None</code>).  The public names stay <code>ard</code>, <code>Ard</code>, <code>Summary</code> and <code>Count</code>.</p>
+<code>None</code>).  The public names are <code>ard</code>, <code>ard_bind</code>, <code>Ard</code>, <code>Summary</code> and <code>Count</code>.</p>
 <p>The contract is typed and versioned.  In <code>rtfreporter.ard</code> (import it with
 <code>importlib.import_module("rtfreporter.ard")</code>, because <code>rtfreporter.ard</code> as an
 attribute is the function): <code>ARD_SCHEMA_VERSION</code> (<code>"1"</code>), <code>COLUMNS</code> (a tuple of
