@@ -266,3 +266,85 @@ def test_ard_bind_level_order_conflict_and_bad_input():
         rr.ard_bind()
     with pytest.raises(TypeError):
         rr.ard_bind([1])
+
+
+# ---- header N (BIGN): from the population, not from the records ----
+
+ADSL = {"USUBJID": ["1", "2", "3", "4", "5"], "TRTA": ["A", "A", "B", "B", "C"]}
+ADAE = {"USUBJID": ["1", "1", "2", "3", "3"], "TRTA": ["A", "A", "A", "B", "B"],
+        "AESER": ["Y", "N", "N", "Y", "Y"]}
+
+
+def _header(a):
+    return {(r["variable_level"], r["stat_name"]): r["stat"] for r in a.to_records()
+            if r["variable"] == "TRTA"}
+
+
+def test_header_n_from_denominator_with_empty_arm():
+    a = rr.ard(ADAE, by="TRTA", denominator=ADSL, subject="USUBJID",
+               operations=[rr.Count("AESER")])
+    h = _header(a)
+    assert [h[(lv, "n")] for lv in "ABC"] == [2, 2, 1]
+    assert h[("A", "N")] == 5
+    tot = [r for r in a.to_records() if r["variable"] == "..ard_total_n.."]
+    assert tot[0]["stat"] == 5
+    assert a.levels["TRTA"] == ("A", "B", "C")
+    # the arm C has no AE rows: n = 0 for the declared levels, N is its header N
+    c = {(r["variable_level"], r["stat_name"]): r["stat"] for r in a.to_records()
+         if r["variable"] == "AESER" and r["group1_level"] == "C"}
+    assert c[("Y", "n")] == 0 and c[("Y", "N")] == 1 and c[("Y", "p")] == 0.0
+
+
+def test_header_n_empty_arm_summary_and_by_order():
+    a = rr.ard({"TRTA": ["B"], "x": [1.0]}, by="TRTA", denominator=ADSL,
+               operations=[rr.Summary("x", stats=["N", "mean"])])
+    rec = a.to_records()
+    assert a.levels["TRTA"] == ("A", "B", "C")
+    n = [r["stat"] for r in rec if r["group1_level"] == "A" and r["stat_name"] == "N"]
+    m = [r["stat"] for r in rec if r["group1_level"] == "A" and r["stat_name"] == "mean"]
+    assert n == [0] and m == [None]
+
+
+def test_header_n_from_data_with_subject():
+    a = rr.ard(ADSL, by="TRTA", subject="USUBJID", operations=[rr.Count("TRTA")])
+    assert [_header(a)[(lv, "n")] for lv in "ABC"] == [2, 2, 1]
+    dup = {"USUBJID": ["1", "2", "2"], "TRTA": ["A", "A", "A"], "x": [1, 2, 3]}
+    b = rr.ard(dup, by="TRTA", subject="USUBJID", header_n=False,
+               operations=[rr.Summary("x", stats="N")])
+    assert [r["variable"] for r in b.to_records()] == ["x"] and b.to_records()[0]["stat"] == 3
+
+
+def test_header_n_guard_names_both_fixes():
+    with pytest.raises(ValueError) as e:
+        rr.ard(ADAE, by="TRTA", subject="USUBJID", operations=[rr.Count("AESER")])
+    msg = str(e.value)
+    assert "repeated subjects in `USUBJID`" in msg
+    assert 'denominator=ADSL' in msg and "header_n=False" in msg
+    assert 'ard(ADAE, by="TRTA", denominator=ADSL, subject="USUBJID"' in msg
+    # no guard without a subject, with header_n=False, or with a denominator
+    rr.ard(ADAE, by="TRTA", operations=[rr.Count("AESER")])
+    rr.ard(ADAE, by="TRTA", subject="USUBJID", header_n=False, operations=[rr.Count("AESER")])
+
+
+def test_header_n_denominator_columns_are_checked():
+    with pytest.raises(ValueError, match="no column `TRTA`"):
+        rr.ard(ADAE, by="TRTA", denominator={"USUBJID": ["1"]}, operations=[rr.Count("AESER")])
+    with pytest.raises(ValueError, match="no column `USUBJID`"):
+        rr.ard(ADAE, by="TRTA", denominator={"TRTA": ["A"]}, subject="USUBJID",
+               operations=[rr.Count("AESER")])
+
+
+def test_header_n_false_keeps_levels():
+    a = rr.ard(ADAE, by="TRTA", denominator=ADSL, header_n=False, operations=[rr.Count("AESER")])
+    assert not [r for r in a.to_records() if r["variable"] in ("TRTA", "..ard_total_n..")]
+    assert a.levels["TRTA"] == ("A", "B", "C")
+
+
+def test_count_inherits_the_denominator_and_its_own_wins():
+    ops = [rr.Count("AESER"), rr.Count("AESER", denominator="column")]
+    a = rr.ard(ADAE, by="TRTA", denominator=ADSL, subject="USUBJID", operations=ops)
+    big = [r["stat"] for r in a.to_records()
+           if r["variable"] == "AESER" and r["group1_level"] == "A" and r["variable_level"] == "Y"
+           and r["stat_name"] == "N"]
+    assert big == [2, 3]  # the header N of arm A, then its own "column" (3 rows)
+    assert rr.Count("x").denominator is None and "denominator=None" in repr(rr.Count("x"))

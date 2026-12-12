@@ -62,12 +62,13 @@ is 0 for `n` and `N` and 1 for `p`.  The `context` is `tabulate`, or
   still use the whole group.  A value that is not a level is an error.  A
   variable not in `values` gives every level.  `Count` does not guess a default
   value for a `bool` or 0/1 column; name it.
-- **denominator**: `"column"` (default; the non-missing rows of the group),
+- **denominator**: default is the `denominator` given to `ard()` (the group's header
+  N, see below), or `"column"` when there is none.  `"column"` (the non-missing rows of the group),
   `"row"` (the rows of the level over all groups), `"cell"` (all non-missing
   rows), or a data frame (the analysis population; its rows of the group, rows
-  with a missing `by` value dropped).  The header-N rows still count the rows
-  of `data`; a denominator frame for them, and `subject=` (people instead of
-  rows), are not available yet.
+  with a missing `by` value dropped).  A setting on the `Count` wins over the one
+  of `ard()`.  `Count` counts rows; `subject=` does not change its `n` (counting
+  distinct subjects in the body is planned, issue #35).
 
 ## Groups and levels
 
@@ -89,12 +90,43 @@ The mapping is str to tuple, so it serialises as is; `to_pandas()` puts a copy i
 identical levels in the identical order in both, otherwise it is an error naming
 the variable (a subset in the same order is also an error).
 
-## Header N rows and IDs
+## Header N (BIGN)
 
-`ard()` always adds the rows R reads for a column header's N: the `by`
+`ard()` adds, by default, the rows R reads for a column header's N: the `by`
 variable's own `n`, `N` and `p` per level (`context = "tabulate"`), then
-`..ard_total_n..` (`context = "total_n"`).  `output_id`, `analysis_id` and
-`population_id` are columns only when given, and come first.
+`..ard_total_n..` (`context = "total_n"`).  The header N is the size of the
+population, not the number of records, so give the population:
+
+```python
+rr.ard(adae, by="TRTA", denominator=adsl, subject="USUBJID",
+       operations=[rr.Count("AESER")])
+```
+
+- **Source**: with `denominator=`, the arms of that frame (it needs the `by` column,
+  and the `subject` column if given).  Without it, `data`.  Each arm is its number of
+  distinct `subject` values, or of rows when `subject` is not given.
+  `..ard_total_n..` is the total, counted the same way.  Rows with a missing `by`
+  value are left out.
+- **Guard**: if `subject` is given, `data` repeats a subject, there is no
+  `denominator` and `header_n=True`, `ard()` raises `ValueError`; a record count is
+  never output as the N.  Fix it with `denominator=adsl` or `header_n=False`.
+- **Count**: a `Count` with no `denominator` of its own uses the `denominator` of `ard()`
+  (its `N` is the arm's header N); its own setting wins.
+- **Arms with no rows**: an arm in `denominator` but not in `data` is a group.  The
+  `by` levels are `levels=` or the Categorical / Enum order, then the other levels of
+  `data`, then of `denominator`; with no declared order, all of them sorted.  The arm
+  gets its header N rows; a `Count` gives `n = 0` for the declared levels and a
+  `Summary` gives `N = 0` with missing statistics.  A `denominator` value outside
+  `levels=` is an error.
+- **header_n=False** adds no header rows (use it when the header N comes from another
+  ARD).  `Ard.levels` still holds the `by` levels.
+- `subject` affects only the header N.  `Count` and the nested bodies still count
+  rows until issue #35.
+
+## IDs
+
+`output_id`, `analysis_id` and `population_id` are columns only when given, and
+come first.
 
 An `Ard` can be passed where a table is taken (`rtftable()`, `as_rtftables()`).
 

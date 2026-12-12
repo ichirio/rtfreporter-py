@@ -30,7 +30,7 @@ def _operations(cs):
         if op["type"] == "summary":
             ops.append(rr.Summary(op["variables"]))
             continue
-        den = op.get("denominator", "column")
+        den = op.get("denominator", None if cs.get("ard_denominator") else "column")
         if den == "frame":
             den = cs["denominator_frame"]
         ops.append(rr.Count(op["variables"], values=op.get("values"), denominator=den))
@@ -39,8 +39,11 @@ def _operations(cs):
 
 def _py(name):
     cs = CASES[name]
+    extra = {}
+    if cs.get("ard_denominator"):
+        extra = {"denominator": cs["denominator_frame"], "subject": cs.get("subject")}
     return rr.ard(cs["data"], by=cs["by"], operations=_operations(cs),
-                  levels=cs.get("levels")).to_records()
+                  levels=cs.get("levels"), **extra).to_records()
 
 
 def _r(name):

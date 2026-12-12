@@ -728,5 +728,83 @@
     ]
    }
   ]
+ },
+ "header_n_population": {
+  "data": {
+   "USUBJID": [
+    "1",
+    "1",
+    "2",
+    "3",
+    "3",
+    "4"
+   ],
+   "TRTA": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "B",
+    "B"
+   ],
+   "AESER": [
+    "Y",
+    "N",
+    "N",
+    "Y",
+    "Y",
+    "N"
+   ],
+   "AESEV": [
+    1.0,
+    2.0,
+    1.0,
+    3.0,
+    2.0,
+    2.0
+   ]
+  },
+  "by": "TRTA",
+  "levels": {
+   "TRTA": [
+    "A",
+    "B",
+    "C"
+   ]
+  },
+  "subject": "USUBJID",
+  "ard_denominator": true,
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "AESER"
+    ]
+   },
+   {
+    "type": "summary",
+    "variables": [
+     "AESEV"
+    ]
+   }
+  ],
+  "denominator_frame": {
+   "USUBJID": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "TRTA": [
+    "A",
+    "A",
+    "B",
+    "B",
+    "C",
+    "B"
+   ]
+  }
  }
 }
