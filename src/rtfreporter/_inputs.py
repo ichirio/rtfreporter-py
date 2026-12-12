@@ -31,6 +31,8 @@ from __future__ import annotations
 
 import math
 
+from .ard import ArdLike
+
 #: The separator that joins the levels of a pandas MultiIndex column name.
 MULTI_SEP = "____"
 
@@ -171,8 +173,9 @@ def read_input(x, *, index=None, what: str = "`data`") -> Read:
         x = x.to_frame()
     if hasattr(x, "columns") and hasattr(x, "itertuples"):  # pandas DataFrame
         return _from_pandas(x, index)
-    if hasattr(x, "_as_read"):  # an Ard
-        return x._as_read()
+    if isinstance(x, ArdLike):  # an Ard, through its public contract
+        names = [str(c) for c in x.columns]
+        return Read(names, [[clean(r[c]) for c in x.columns] for r in x.to_records()])
     if isinstance(x, dict):
         return _from_columns(list(x.keys()), [list(v) for v in x.values()])
     if isinstance(x, (list, tuple)) and x:

@@ -10,6 +10,11 @@ The version is **0.5.0.dev0**.
 
 ### Added
 
+- The ARD is an independent subpackage, `rtfreporter/ard/`, that imports nothing
+  else from rtfreporter, with a public typed contract: `ARD_SCHEMA_VERSION` (`"1"`),
+  the column specification `COLUMNS`, `Ard.schema` and the `ArdLike` protocol.  The
+  table entry points read an `Ard` through `to_records()`, `columns` and `levels`
+  (the private `_as_read()` hook is gone); output and values are unchanged (#51).
 - `assemble_rtf()` follows R 0.9.0's table of contents (#20).  `toc_style=`
   (default the option `toc_style`) sets the size and boldness of the title,
   headings and entries, the blank line below the title (`gap`) and the indent

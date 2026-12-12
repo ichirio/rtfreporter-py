@@ -193,7 +193,7 @@ def test_levels_are_read_only():
 
 
 def test_merge_levels_names_the_variable():
-    from rtfreporter.ard import _merge_levels
+    from rtfreporter.ard._core import _merge_levels
 
     assert _merge_levels({"a": ("x", "y")}, {"a": ("x", "y"), "b": (1,)}) == {
         "a": ("x", "y"), "b": (1,)}
