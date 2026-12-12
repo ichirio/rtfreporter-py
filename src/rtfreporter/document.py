@@ -885,6 +885,7 @@ def rtf_titles(
     markup=None,
     font: str | None = None,
     align: str | None = None,
+    border=None,
 ) -> RtfDocument:
     """Assign per-page titles (mirrors R ``rtf_titles()``).
 
@@ -898,7 +899,16 @@ def rtf_titles(
             ``align`` sets the block's default row alignment; a per-row
             ``align`` still beats it.
         font: Font family for the block; declared in the font table as needed.
+        border: ``None`` (default) for no rule, or an
+            :class:`~rtfreporter.Border` for the title block as a whole:
+            ``top`` above the first row, ``bottom`` below the last,
+            ``inside_h`` between rows, ``left`` / ``right`` on the outer edges
+            of every row.  A row's own ``border`` is merged side by side over
+            it.  It is drawn in the table form (``title_format="table"``); the
+            text form ignores it and warns.
     """
+    from .borders import Border
+
     if not isinstance(doc, RtfDocument):
         raise TypeError("`doc` must be an RtfDocument.")
     n = len(doc._pages)
@@ -907,6 +917,10 @@ def rtf_titles(
     blocks = _broadcast_blocks(titles, n, require_list=True)
     st = element_style(font_size_half_points, row_height_twips, markup, align,
                        verb="rtf_titles", font=font)
+    if border is not None:
+        if not isinstance(border, Border):
+            raise TypeError("`rtf_titles(border=)` must be None or an rtf_border() object.")
+        st["border"] = border
     new = doc.titles(blocks)
     if st:
         new.title_style = st
@@ -1169,6 +1183,9 @@ def _generate(report: _Report) -> str:
     doc_row_height = fmt.row_height_twips
     doc_pad_l = fmt.cell_padding_left_twips if fmt.cell_padding_left_twips is not None else C.DEFAULT_CELL_PADDING_LEFT_TWIPS
     doc_pad_r = fmt.cell_padding_right_twips if fmt.cell_padding_right_twips is not None else C.DEFAULT_CELL_PADDING_RIGHT_TWIPS
+    # Top / bottom (R #125): the same chain; 0 writes nothing.
+    doc_pad_t = fmt.cell_padding_top_twips if fmt.cell_padding_top_twips is not None else 0
+    doc_pad_b = fmt.cell_padding_bottom_twips if fmt.cell_padding_bottom_twips is not None else 0
     doc_markup = resolve_markup(fmt.markup)
     title_format = fmt.title_format
     footnote_format = fmt.footnote_format
@@ -1214,13 +1231,15 @@ def _generate(report: _Report) -> str:
                 total_pages=total_pages, color_index_map=color_index_map,
                 font_half_points=fhp, doc_row_height=doc_row_height,
                 doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                font_index_map=font_index_map)
+                font_index_map=font_index_map,
+                doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
             footer_rtf = R.render_header_footer(
                 cur_footer, writable, is_footer=True, current_page=pg_for_hf,
                 total_pages=total_pages, color_index_map=color_index_map,
                 font_half_points=fhp, doc_row_height=doc_row_height,
                 doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                font_index_map=font_index_map)
+                font_index_map=font_index_map,
+                doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
             # The watermark goes in even when there is no header text; then the
             # header group carries the shape and nothing else.  The document's
             # font is said at the band's start: a reader may not carry \deff
@@ -1256,7 +1275,7 @@ def _generate(report: _Report) -> str:
                 ct = seg.get("content")
                 content_w = R.content_width_twips(ct, writable)
                 calign = R.content_align(ct)
-                tf_valign = r"\clvertalt"
+                tf_valign = r"\clvertalt" + R._cell_vpad_cmd(doc_pad_t, doc_pad_b)
                 # Per-element width (#291): "content" (the default -- follow the
                 # body), "page", a fraction of the writable width, or twips.
                 title_st = report.title_style
@@ -1285,7 +1304,8 @@ def _generate(report: _Report) -> str:
                         ct, writable, fhp, color_index_map,
                         doc_row_height=doc_row_height, doc_pad_l=doc_pad_l,
                         doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                        font_index_map=font_index_map))
+                        font_index_map=font_index_map,
+                        doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b))
                 elif isinstance(ct, Figure):
                     lines.append(R.render_rtfplot(ct, writable))
 
@@ -1306,7 +1326,8 @@ def _generate(report: _Report) -> str:
                         total_pages=total_pages, color_index_map=color_index_map,
                         font_half_points=fhp, doc_row_height=doc_row_height,
                         doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                        font_index_map=font_index_map)
+                        font_index_map=font_index_map,
+                        doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
                     # An INDEPENDENT table: RTF merges consecutive \trowd runs that
                     # no paragraph separates, so without this the footnote would
                     # still be the body table wearing different \cellx values --

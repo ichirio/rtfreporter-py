@@ -43,6 +43,8 @@ class TableStyle:
     cell_padding_left_twips: int | None = None
     cell_padding_right_twips: int | None = None
     row_height_twips: int | None = None
+    cell_padding_top_twips: int | None = None
+    cell_padding_bottom_twips: int | None = None
 
     @property
     def border(self) -> TableBorder:
@@ -77,6 +79,8 @@ def rtf_table_style(
     cell_padding_left_twips: int | None = None,
     cell_padding_right_twips: int | None = None,
     row_height_twips: int | None = None,
+    cell_padding_top_twips: int | None = None,
+    cell_padding_bottom_twips: int | None = None,
 ) -> TableStyle:
     """Build a shared :class:`TableStyle` (mirrors R's ``rtf_table_style()``).
 
@@ -94,6 +98,8 @@ def rtf_table_style(
         bold, italic, underline: Body decoration defaults.
         cell_padding_left_twips, cell_padding_right_twips: Cell padding defaults.
         row_height_twips: Default data-row height.
+        cell_padding_top_twips, cell_padding_bottom_twips: Cell padding above /
+            below the text, in twips.
     """
     for b, name in (
         (border_header, "border_header"),
@@ -122,6 +128,8 @@ def rtf_table_style(
         cell_padding_left_twips=cell_padding_left_twips,
         cell_padding_right_twips=cell_padding_right_twips,
         row_height_twips=row_height_twips,
+        cell_padding_top_twips=cell_padding_top_twips,
+        cell_padding_bottom_twips=cell_padding_bottom_twips,
     )
 
 

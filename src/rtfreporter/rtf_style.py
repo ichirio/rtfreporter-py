@@ -183,11 +183,11 @@ def rtf_style(
     Several styles given through ``rtf_config(style=)`` merge key by key, the
     later winning.
 
-    This port does not render ``cell_padding_top_twips`` /
-    ``cell_padding_bottom_twips``, the band ``color`` (shared or in a header /
-    footer section) or a titles ``border``, since ``rtftable()``,
-    ``rtf_header()`` / ``rtf_footer()`` and ``rtf_titles()`` have no such
-    argument here yet; they are accepted and checked, and have no effect.
+    The top / bottom cell padding reaches every table-shaped element (the
+    content table, the band, the title and footnote in their table form); the
+    band ``color`` (shared or in a header / footer section) reaches the page
+    header and footer; a titles ``border`` is drawn when ``title_format`` is
+    ``"table"`` (the text form ignores it and warns).
 
     Args:
         font: Font family for the text of every module, e.g. ``"Arial"``.  A
@@ -369,6 +369,8 @@ class DocDefaults:
     row_height_twips: int | None
     cell_padding_left_twips: int | None
     cell_padding_right_twips: int | None
+    cell_padding_top_twips: int | None
+    cell_padding_bottom_twips: int | None
     markup: object
     title_format: str
     footnote_format: str
@@ -389,6 +391,8 @@ def doc_defaults(style: RtfStyle | None) -> DocDefaults:
         row_height_twips=pick("row_height_twips"),
         cell_padding_left_twips=pick("cell_padding_left_twips"),
         cell_padding_right_twips=pick("cell_padding_right_twips"),
+        cell_padding_top_twips=pick("cell_padding_top_twips"),
+        cell_padding_bottom_twips=pick("cell_padding_bottom_twips"),
         markup=pick("markup"),
         title_format=pick("title_format"),
         footnote_format=pick("footnote_format"),

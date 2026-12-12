@@ -33,6 +33,8 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     "row_height_twips": None,
     "cell_padding_left_twips": None,
     "cell_padding_right_twips": None,
+    "cell_padding_top_twips": None,
+    "cell_padding_bottom_twips": None,
     "markup": "script",
     "title_format": "text",
     "footnote_format": "table",

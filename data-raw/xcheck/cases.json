@@ -2515,6 +2515,207 @@
         "max_rows": 4,
         "first_rows": 2
       }
+    },
+    {
+      "id": "style_cell_padding_top_bottom",
+      "why": "rtf_style() cell_padding_top_twips / cell_padding_bottom_twips (R 0.9.0 #125): the shared level reaches the content table, the title and footnote tables and the bands as \\clpadl / \\clpadb; a table / header section key beats it; blank separator rows take none.",
+      "data": {
+        "Grp": [
+          "a",
+          "a",
+          "b",
+          "b"
+        ],
+        "Val": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "as_rtftables": {
+        "blank_rows_by_change": [
+          "Grp"
+        ]
+      },
+      "style": {
+        "cell_padding_top_twips": 60,
+        "cell_padding_bottom_twips": 40,
+        "title_format": "table",
+        "table": {
+          "cell_padding_top_twips": 80
+        },
+        "header": {
+          "cell_padding_bottom_twips": 20
+        }
+      },
+      "titles": [
+        "Table 1",
+        "Padded"
+      ],
+      "footnotes": [
+        "Note 1"
+      ],
+      "header": [
+        {
+          "l": "Acme",
+          "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"
+        },
+        {
+          "c": "Protocol X-1"
+        }
+      ],
+      "footer": [
+        {
+          "l": "Note: padded"
+        },
+        {
+          "l": "Program: t1.R",
+          "r": "CONFIDENTIAL"
+        }
+      ]
+    },
+    {
+      "id": "table_cell_padding_top_bottom_own",
+      "why": "rtftable(cell_padding_top_twips=, cell_padding_bottom_twips=) through as_rtftables(): the table's own value beats the document's; a 0 writes nothing.",
+      "data": {
+        "Grp": [
+          "a",
+          "a",
+          "b",
+          "b"
+        ],
+        "Val": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "as_rtftables": {
+        "cell_padding_top_twips": 30,
+        "cell_padding_bottom_twips": 0,
+        "col_header": [
+          "Group",
+          "Value"
+        ]
+      },
+      "style": {
+        "cell_padding_top_twips": 60,
+        "cell_padding_bottom_twips": 50
+      }
+    },
+    {
+      "id": "style_band_color",
+      "why": "rtf_style() header / footer band colour (R 0.9.0 #42): the shared colour reaches both bands, a header section colour beats it; the colour enters the colour table and wraps each non-empty cell as \\cfN ... \\cf1.",
+      "data": {
+        "Grp": [
+          "a",
+          "a",
+          "b",
+          "b"
+        ],
+        "Val": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "as_rtftables": {},
+      "style": {
+        "color": "#7f7f7f",
+        "header": {
+          "color": "#c00000"
+        }
+      },
+      "header": [
+        {
+          "l": "Acme",
+          "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"
+        },
+        {
+          "c": "Protocol X-1"
+        }
+      ],
+      "footer": [
+        {
+          "l": "Note: padded"
+        },
+        {
+          "l": "Program: t1.R",
+          "r": "CONFIDENTIAL"
+        }
+      ]
+    },
+    {
+      "id": "style_titles_border",
+      "why": "rtf_style(titles = list(border = )) (R 0.9.0): the title block's border is the whole block's -- top above the first row, bottom below the last, inside_h between rows -- drawn in the table form.",
+      "data": {
+        "Grp": [
+          "a",
+          "a",
+          "b",
+          "b"
+        ],
+        "Val": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "as_rtftables": {},
+      "style": {
+        "title_format": "table",
+        "titles": {
+          "border": {
+            "top": true,
+            "bottom": true,
+            "inside_h": "dot"
+          }
+        }
+      },
+      "titles": [
+        "Table 1",
+        "Subtitle",
+        "Population"
+      ]
+    },
+    {
+      "id": "titles_border_arg",
+      "why": "rtf_titles(border = ) with a coloured side (R 0.9.0): the colour is added to the colour table after the content's, before the footnote's.",
+      "data": {
+        "Grp": [
+          "a",
+          "a",
+          "b",
+          "b"
+        ],
+        "Val": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "as_rtftables": {},
+      "style": {
+        "title_format": "table"
+      },
+      "titles": [
+        "Table 2",
+        "Population"
+      ],
+      "titles_style": {
+        "border": {
+          "bottom": {
+            "style": "single",
+            "width": 15,
+            "color": "#1f4e79"
+          }
+        }
+      }
     }
   ]
 }

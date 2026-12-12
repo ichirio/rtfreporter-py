@@ -73,6 +73,10 @@ def render_case(case: dict) -> str:
 
     page_spec = case.get("page")
     style_spec = case.get("style")
+    if style_spec:
+        # a section's border is written as JSON, like a block-level one
+        style_spec = {k: _as_style(v) if k in ("titles", "footnotes", "header", "footer")
+                      and isinstance(v, dict) else v for k, v in style_spec.items()}
     doc = rr.rtf_document(
         page=rr.rtf_page(**{k: _pick(v) for k, v in page_spec.items()}) if page_spec else None,
         style=rr.rtf_style(**style_spec) if style_spec else None,

@@ -55,6 +55,17 @@ def _normalize_row(row) -> dict:
     raise TypeError("Each header/footer row must be a str, dict, or sequence.")
 
 
+def check_hf_color(x, arg: str) -> str | None:
+    """A band's text colour: ``None``, or one ``#RRGGBB`` (upper-cased)."""
+    if x is None:
+        return None
+    if not isinstance(x, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", x):
+        raise ValueError(
+            f'`{arg}` must be None or a 6-digit hex colour such as "#7F7F7F".'
+        )
+    return x.upper()
+
+
 @dataclass
 class HeaderFooter:
     """A running header or footer band (a stack of 1-3 column rows)."""
@@ -64,6 +75,10 @@ class HeaderFooter:
     row_height_twips: int | None = None
     cell_padding_left_twips: int | None = None
     cell_padding_right_twips: int | None = None
+    #: Cell padding above / below the text (R #125); written into each cell
+    #: definition.  ``None`` inherits the document's ``rtf_style()``.
+    cell_padding_top_twips: int | None = None
+    cell_padding_bottom_twips: int | None = None
     width_twips: int | None = None
     is_footer: bool = False
     #: Per-band style (R #291 / #292): ``width`` in the block-width vocabulary
@@ -81,9 +96,17 @@ class HeaderFooter:
     #: replace; ``False``: one was passed (``None`` for none); ``None``: the
     #: band was built by hand (R ``border_default``).
     border_default: bool | None = None
+    #: The band's text colour, a 6-digit hex string (R #42); ``None`` leaves
+    #: the text in the document's colour.
+    color: str | None = None
 
     def __post_init__(self) -> None:
-        from .element_style import check_block_width, check_font, check_font_size
+        from .element_style import (
+            check_block_width,
+            check_font,
+            check_font_size,
+            check_row_height,
+        )
 
         self.rows = [_normalize_row(r) for r in self.rows]
         verb = "rtf_footer" if self.is_footer else "rtf_header"
@@ -96,6 +119,10 @@ class HeaderFooter:
             self.markup = resolve_markup(self.markup)
         if not isinstance(self.drop_empty_rows, bool):
             raise ValueError("`drop_empty_rows` must be True or False.")
+        for name in ("cell_padding_top_twips", "cell_padding_bottom_twips"):
+            setattr(self, name, check_row_height(getattr(self, name),
+                                                 f"{verb}({name})"))
+        self.color = check_hf_color(self.color, f"{verb}(color)")
 
 
 _TOKEN_IN_ROW = re.compile(r"\{[A-Z][A-Z0-9_]*\}")
@@ -137,6 +164,9 @@ def rtf_header(
     font: str | None = None,
     markup=None,
     drop_empty_rows: bool = False,
+    cell_padding_top_twips: int | None = None,
+    cell_padding_bottom_twips: int | None = None,
+    color: str | None = None,
 ) -> HeaderFooter:
     """Build a page-header band.
 
@@ -161,6 +191,13 @@ def rtf_header(
             header can then serve every report of a study, a report with no
             value for a line going without it.  ``False`` (default): every
             row is written.
+        cell_padding_top_twips, cell_padding_bottom_twips: Cell padding above /
+            below the text of each cell, in twips, written into the cell
+            definitions.  ``None`` inherits the document's ``rtf_style()``,
+            else 0; 0 writes nothing.
+        color: The band's text colour, a 6-digit hex string such as
+            ``"#7F7F7F"``; ``None`` leaves the text in the document's colour.
+            The colour is added to the document's colour table.
     """
     border_default = border is _UNSET
     return HeaderFooter(
@@ -177,6 +214,9 @@ def rtf_header(
         font=font,
         markup=markup,
         drop_empty_rows=drop_empty_rows,
+        cell_padding_top_twips=cell_padding_top_twips,
+        cell_padding_bottom_twips=cell_padding_bottom_twips,
+        color=color,
     )
 
 
@@ -192,6 +232,9 @@ def rtf_footer(
     font: str | None = None,
     markup=None,
     drop_empty_rows: bool = False,
+    cell_padding_top_twips: int | None = None,
+    cell_padding_bottom_twips: int | None = None,
+    color: str | None = None,
 ) -> HeaderFooter:
     """Build a page-footer band (same shape as :func:`rtf_header`)."""
     border_default = border is _UNSET
@@ -209,6 +252,9 @@ def rtf_footer(
         font=font,
         markup=markup,
         drop_empty_rows=drop_empty_rows,
+        cell_padding_top_twips=cell_padding_top_twips,
+        cell_padding_bottom_twips=cell_padding_bottom_twips,
+        color=color,
     )
 
 

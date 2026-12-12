@@ -119,7 +119,12 @@ for (case in cases) {
   if (!is.null(case[["style"]])) {   # [[ ]]: `$` would partial-match style_zone
     # an rtf_style() given to the document (R 0.9.0 removed
     # rtf_default_format(), #975)
-    doc_args$style <- do.call(rtf_style, case[["style"]])
+    # a section's border is written as JSON, like a block-level one
+    st <- case[["style"]]
+    for (sec in c("titles", "footnotes", "header", "footer")) {
+      if (!is.null(st[[sec]][["border"]])) st[[sec]][["border"]] <- as_border(st[[sec]][["border"]])
+    }
+    doc_args$style <- do.call(rtf_style, st)
   }
   # The declared fonts, first = the default: a list of family names.
   if (!is.null(case$font_table)) {
