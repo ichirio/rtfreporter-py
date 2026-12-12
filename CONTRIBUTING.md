@@ -4,6 +4,19 @@ Thanks for your interest in improving `rtfreporter`.  This is a focused,
 opinionated toolkit for one clinical TFL house style — contributions that keep
 that scope small and the RTF output faithful are the most welcome.
 
+## Ground rule: the same as the R package first
+
+The project lead's rule (2026-12-12):
+
+> 基本R版と同じにするのが第１選択肢です。対象パケージがないなど、同じにできない場合に、Pythonのコミュニティで求められているものPythonらしさを考えます。同じにできるところは基本同じにして、コネペアでテストするのが大切です。これはグランドルールです。まずはR版と同じ機能です。できない所だけPythonらしく。
+
+In practice:
+
+- **First choice: identical to R rtfreporter.** Same function names, same argument names and positional order, same defaults, same behaviour and output. Check it against R with the cross-check (`tests/test_xcheck_vs_r.py` and the other `*_vs_r` tests, byte-identical RTF) and the formals test (`tests/test_r_formals_parity.py`).
+- **Only where R's form cannot exist in Python** (no counterpart package, a language difference such as `...`) do we choose what the Python community expects. Each such difference is listed with its reason in `docs/r-differences.md` and in the formals test's known list, and it is tested.
+- **The ARD builders** (`rtfreporter.ard`) are new: R rtfreporter has none, so they cannot be identical to it. They follow the decided design and keep cards / cardx's data shapes and the cards oracle.
+- **`normalize_ard()` and the plan layer** (`table_plan()`, `plan_*`) use R's names and behaviour.
+
 ## Development setup
 
 Create a virtual environment **outside** any slow network/bind mount, then
