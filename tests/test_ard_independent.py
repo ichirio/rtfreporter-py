@@ -82,3 +82,67 @@ def test_an_ard_reads_through_the_public_contract():
     got = read_input(a)
     assert got.column_names == list(a.columns)
     assert got.rows == [list(r) for r in a.rows]
+
+
+# ---- the reader: each input the ARD takes, and the level order it keeps
+
+import pytest  # noqa: E402
+
+_ROWS = {"arm": ["A", "B", "A", "B"], "sex": ["F", "M", "F", None], "age": [1, 2, 3, 4]}
+
+
+def _by_arm_and_sex(data):
+    return rr.ard(data, by="arm", operations=[rr.Count("sex"), rr.Summary("age", stats="N")])
+
+
+def _group_order(a):
+    return [r["group1_level"] for r in a.to_records()
+            if r["context"] == "summary" and r["stat_name"] == "N"]
+
+
+def test_reader_takes_a_dict_of_lists_and_a_list_of_records():
+    cols = _by_arm_and_sex(_ROWS)
+    recs = _by_arm_and_sex([dict(zip(_ROWS, v, strict=True)) for v in zip(*_ROWS.values())])
+    assert cols.to_records() == recs.to_records()
+    assert _group_order(cols) == ["A", "B"]
+    assert dict(cols.levels) == {"arm": ("A", "B"), "sex": ("F", "M")}
+
+
+def test_reader_rejects_an_unsupported_input():
+    with pytest.raises(TypeError, match="pandas or polars DataFrame"):
+        rr.ard([1, 2, 3], operations=[rr.Summary("age")])
+
+
+def test_reader_keeps_a_pandas_categorical_order():
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({
+        "arm": pd.Categorical(["A", "B", "A", "B"], categories=["B", "A", "C"]),
+        "sex": pd.Categorical(["F", "M", "F", None], categories=["M", "F", "U"]),
+        "age": [1, 2, 3, 4]})
+    a = _by_arm_and_sex(df)
+    assert _group_order(a) == ["B", "A", "C"]
+    assert dict(a.levels) == {"arm": ("B", "A", "C"), "sex": ("M", "F", "U")}
+    n_u = [r["stat"] for r in a.to_records()
+           if r["variable_level"] == "U" and r["stat_name"] == "n"]
+    assert n_u == [0, 0, 0]
+
+
+def test_reader_keeps_a_polars_enum_order_in_a_dataframe_and_a_lazyframe():
+    pl = pytest.importorskip("polars")
+    df = pl.DataFrame({
+        "arm": pl.Series(["A", "B", "A", "B"], dtype=pl.Enum(["B", "A", "C"])),
+        "sex": pl.Series(["F", "M", "F", None], dtype=pl.Enum(["M", "F", "U"])),
+        "age": [1, 2, 3, 4]})
+    for data in (df, df.lazy()):
+        a = _by_arm_and_sex(data)
+        assert _group_order(a) == ["B", "A", "C"]
+        assert dict(a.levels) == {"arm": ("B", "A", "C"), "sex": ("M", "F", "U")}
+
+
+def test_reader_keeps_a_polars_categorical_order():
+    pl = pytest.importorskip("polars")
+    df = pl.DataFrame({"arm": pl.Series(["B", "A", "B"], dtype=pl.Categorical),
+                       "age": [1, 2, 3]})
+    a = rr.ard(df, by="arm", operations=[rr.Summary("age", stats="N")])
+    assert sorted(_group_order(a)) == ["A", "B"]
+    assert set(a.levels["arm"]) == {"A", "B"}
