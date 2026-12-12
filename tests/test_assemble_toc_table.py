@@ -61,8 +61,8 @@ def test_a_dataframe_and_a_csv_path_are_tables(folder, tmp_path):
 
 def test_the_table_is_checked(folder, tmp_path):
     out = str(tmp_path / "o.rtf")
-    with pytest.raises(ValueError, match="`file` and `label`"):
-        rr.assemble_rtf(toc=[{"file": "x.rtf"}], output_file=out)
+    with pytest.raises(ValueError, match="column `file`"):
+        rr.assemble_rtf(toc=[{"label": "x"}], output_file=out)
     with pytest.raises(FileNotFoundError, match="names missing file"):
         rr.assemble_rtf(toc=[{"file": "nope.rtf", "label": "x"}] * 2, output_file=out)
     spec = rr.assemble_folder(str(folder))

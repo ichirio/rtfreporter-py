@@ -91,8 +91,8 @@ def test_assemble_rtf_auto_toc(two_files, tmp_path):
     txt = open(out).read()
     assert "Table of Contents" in txt
     assert txt.count("HYPERLINK") == 2
-    assert "{\\fldrslt Table 14.1.1}" in txt
-    assert "{\\fldrslt Table 14.2.1}" in txt
+    assert "{\\fldrslt Table 14.1.1  Demographics}" in txt
+    assert "{\\fldrslt Table 14.2.1  Adverse Events}" in txt
     assert "\\*\\bkmkstart tfl_t14_1_1" in txt
 
 
