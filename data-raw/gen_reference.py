@@ -58,9 +58,9 @@ GROUPS: list[tuple[str, str, list[str]]] = [
         "Analysis results data (ARD)",
         "Build the analysis results data that R rtfreporter's plan engine reads, "
         "from a data frame: `ard()` takes an ordered list of typed operations "
-        "(`Summary`, `Count`) and returns an `Ard`.  The columns and statistic "
+        "(`Summary`, `Count`) and returns an `Ard`; `ard_bind()` combines them.  The columns and statistic "
         "names are cards'; the values are checked against R.",
-        ["ard", "Ard", "Summary", "Count"],
+        ["ard", "ard_bind", "Ard", "Summary", "Count"],
     ),
     (
         "Listings",
