@@ -138,6 +138,19 @@ for (case in cases) {
   # as_rtftables()'s)
   rt <- lapply(case$rtf_tables %||% list(), pick)
   doc <- do.call(rtf_tables, c(list(doc, pages), rt))
+  # `then`: more rtf_tables() calls after the first (the flow placement, R
+  # 0.9.0): each with its own data, and `input` says what is handed over --
+  # as_rtftables() pages (the default), the data frame itself, or an
+  # rtftable() of it.
+  for (nx in case$then %||% list()) {
+    ndf <- as_df(nx$data)
+    nin <- nx$input %||% "pages"
+    tbl <- switch(nin,
+      pages    = do.call(as_rtftables, c(list(ndf), lapply(nx$as_rtftables %||% list(), pick))),
+      data     = ndf,
+      rtftable = rtftable(ndf))
+    doc <- do.call(rtf_tables, c(list(doc, tbl), lapply(nx$rtf_tables %||% list(), pick)))
+  }
   if (!is.null(case$titles)) {
     doc <- do.call(rtf_titles, c(list(doc, list(as_block(case$titles))),
                                  as_style(case$titles_style)))

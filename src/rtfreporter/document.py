@@ -19,6 +19,7 @@ from .element_style import element_style, resolve_block_width
 from .figure import Figure, rtfplot
 from .footnote_band import footnote_hf, footnote_rows
 from .header_footer import HeaderFooter, normalize_hf
+from .layout import _layout
 from .page import Page
 from .rtf_style import (
     DocDefaults,
@@ -59,9 +60,10 @@ def _collect_fonts(report) -> list[str]:
     declared = list(report.font_table) if report.font_table else [report.doc_defaults.font]
     wanted = [report.title_style.get("font"), report.footnote_style.get("font")]
     for page in report.pages:
-        ct = page.get("content")
-        if isinstance(ct, RtfTable):
-            wanted.append(ct.font)
+        for seg in page["segments"]:
+            ct = seg.get("content")
+            if isinstance(ct, RtfTable):
+                wanted.append(ct.font)
     for sec in report.sections:
         for band in (sec.get("header"), sec.get("footer")):
             wanted.append(getattr(band, "font", None))
@@ -227,8 +229,16 @@ class RtfDocument:
         if footnote is None and content.footnotes is not None:
             footnote = content.footnotes
         new = self._copy()
-        new._pages.append({"title": title, "content": content, "footnote": footnote})
+        new._pages.append(self._block(content, title, footnote))
         return new
+
+    def _block(self, content, title, footnote) -> dict:
+        """One content that begins a page, a table of its own (R ``.rtf_block()``)."""
+        first = max((b.get("group", 0) for b in self._pages), default=0)
+        return {"title": title, "content": content, "footnote": footnote,
+                "name": getattr(content, "name", None) or None, "group": first + 1,
+                "page_in_group": 1, "page_break": True, "space_before": 0,
+                "cont_title": None, "section": None}
 
     def add_figure(self, figure, title=None, footnote=None, **kwargs) -> RtfDocument:
         """Add one content page holding a figure.
@@ -240,7 +250,7 @@ class RtfDocument:
         """
         content = figure if isinstance(figure, Figure) else rtfplot(figure, **kwargs)
         new = self._copy()
-        new._pages.append({"title": title, "content": content, "footnote": footnote})
+        new._pages.append(self._block(content, title, footnote))
         return new
 
     def add_tables(
@@ -285,6 +295,9 @@ class RtfDocument:
         for i, t in enumerate(titles):
             if i < len(new._pages):
                 new._pages[i]["title"] = t
+                # the titles given are the whole titles: rtf_tables(cont_title=)'s
+                # line, which the layout adds, goes with the ones they replace
+                new._pages[i]["cont_title"] = None
         return new
 
     def footnotes(self, footnotes) -> RtfDocument:
@@ -337,13 +350,49 @@ class RtfDocument:
             fh.write(rtf)
         return path
 
+    def _sections_with_auto(self, layout_pages, explicit) -> list[dict]:
+        """The sections, and one on each page an ``auto_section`` heading opens.
+
+        The page's own explicit section wins over it: two sections starting on
+        one page leave the first with no pages (R #548).  An auto section's
+        band is the running header (the section added with no page) with the
+        heading as a row more.
+        """
+        sections = [dict(sec) for sec in self._sections]
+        base = _auto_section_base(self)
+        for p in layout_pages:
+            auto = p.get("auto_section")
+            if auto is None or p["number"] in explicit:
+                continue
+            header = _auto_section_header(base, auto["label"], auto["label_align"])
+            footer = None
+            for sec in [sec for sec in sections if sec["from_page"] == p["number"]]:
+                # the running header's own section, with no page of its own to
+                # show on, goes; an inherited footer stays
+                sections.remove(sec)
+                footer = footer or sec.get("footer")
+            sections.append({"header": header, "footer": footer,
+                             "from_page": p["number"], "explicit": False})
+        return sections
+
     def _report(self) -> _Report:
+        # The blocks as printed pages (R rtf_layout()): the sections come from
+        # them -- one on each page rtf_section(page = n) names, then one on each
+        # page an auto_section heading opens -- and the pages are drawn from
+        # them.
+        explicit = {sec["from_page"] for sec in self._sections if sec.get("explicit")}
+        sections = self._sections_with_auto(_layout(self._pages, explicit)["pages"],
+                                            explicit)
         # The document's style (R #804): the shared level as the document
         # defaults, each section into its modules where they left a key
         # unset (see rtf_style.py).
-        pages, sections, title_style, footnote_style = apply_style(
-            self.style, self._pages, self._sections, self.title_style,
+        blocks, sections, title_style, footnote_style = apply_style(
+            self.style, self._pages, sections, self.title_style,
             self.footnote_style)
+        # a page's own title / content / footnote are its first segment's (R
+        # .rtfreport_add_page())
+        pages = [{**p, **{k: p["segments"][0][k] for k in ("title", "content", "footnote")}}
+                 for p in _layout(blocks, explicit, warn=False)["pages"]]
         return _Report(
             page=self.page,
             doc_defaults=doc_defaults(self.style),
@@ -530,6 +579,99 @@ def _open_auto_section(doc: RtfDocument, header: HeaderFooter) -> RtfDocument:
     return new
 
 
+def _check_section_align(label_align) -> None:
+    if label_align not in _LABEL_SLOT:
+        raise ValueError(
+            '`section_label_align` must be "left", "center" or "right"; '
+            f"got {label_align!r}."
+        )
+
+
+def _cut_table(tbl: RtfTable, k: int) -> list[RtfTable]:
+    """Rows 1..k and k+1..n of a table: the same columns, headers, widths and
+    styles; the body rows, their cell styles and the blank rows divided (a
+    blank row at the cut is dropped).  R ``.rtftable_cut()``."""
+    n = len(tbl.rows)
+    if k < 1 or k >= n:
+        raise ValueError("the cut is within the rows: 1 to n - 1.")
+    parts = []
+    for first in (True, False):
+        sel = slice(0, k) if first else slice(k, n)
+        x = tbl.copy()
+        x.rows = [list(r) for r in tbl.rows[sel]]
+        if tbl.cell_styles is not None and len(tbl.cell_styles) == n:
+            x.cell_styles = list(tbl.cell_styles[sel])
+        x.blank_rows = ([b for b in tbl.blank_rows if b < k] if first
+                        else [b - k for b in tbl.blank_rows if b > k])
+        parts.append(x)
+    return parts
+
+
+def _content_split(tables, k: int) -> list:
+    """One table as pages, its first ``k`` rows the first page and the rest
+    paginated as the table says (R ``.content_split()``).  A data frame goes
+    through :func:`~rtfreporter.as_rtftables`; a built table is cut there, its
+    rest one page; a list of one is its one."""
+    from .adapters import as_rtftables
+
+    refused = ValueError(
+        "rtf_tables(): `first_rows` takes one table -- a data frame or an "
+        "rtftable;\n  pages already built take it where they are built: "
+        "as_rtftables(first_rows = )."
+    )
+    items = _as_table_list(tables)
+    if len(items) != 1:
+        raise refused
+    x = items[0]
+    if isinstance(x, RtfTable):
+        return [x] if k >= len(x.rows) else _cut_table(x, k)
+    return as_rtftables(x, first_rows=k)
+
+
+def _check_blocks_args(page_break, space_before, n_new: int, fn: str) -> list[bool]:
+    """``page_break`` for every page (R ``.rtf_add_blocks()``'s checks)."""
+    pb = list(page_break) if isinstance(page_break, (list, tuple)) else [page_break]
+    if (not pb or not all(isinstance(v, bool) for v in pb) or len(pb) not in (1, n_new)):
+        raise ValueError(f"{fn}(): `page_break` is True or False, one for every "
+                         f"page or one each ({n_new}).")
+    if (isinstance(space_before, bool) or not isinstance(space_before, (int, float))
+            or space_before != space_before or space_before < 0
+            or space_before != round(space_before)):
+        raise ValueError(f"{fn}(): `space_before` is a whole number of empty "
+                         "lines, 0 or more.")
+    return [pb[0]] * n_new if len(pb) == 1 else pb
+
+
+def _add_blocks(doc: RtfDocument, contents, titles, footnotes, group, page_in_group,
+                page_break=True, space_before=0, fn="rtf_tables", cont_title=None,
+                sections=None) -> RtfDocument:
+    """The one place ``rtf_tables()`` and ``rtf_figures()`` add to a document:
+    each content page becomes a block with its title, footnote and placement
+    (R ``.rtf_add_blocks()``).  The pages say which table each is a page of
+    (``group``, ``page_in_group``); a table's later pages always begin a page."""
+    n_new = len(contents)
+    pb = _check_blocks_args(page_break, space_before, n_new, fn)
+    # the groups go on from the document's: a call's first content begins one
+    first = max((b.get("group", 0) for b in doc._pages), default=0)
+    out = doc._copy()
+    for i, ct in enumerate(contents):
+        title, footnote = titles[i], footnotes[i]
+        if isinstance(ct, RtfTable):
+            if title is None and ct.titles is not None:
+                title = ct.titles
+            if footnote is None and ct.footnotes is not None:
+                footnote = ct.footnotes
+        out._pages.append({
+            "title": title, "content": ct, "footnote": footnote,
+            "name": getattr(ct, "name", None) or None,
+            "group": first + group[i], "page_in_group": page_in_group[i],
+            "page_break": pb[i] or page_in_group[i] > 1,
+            "space_before": int(space_before), "cont_title": cont_title,
+            "section": sections[i] if sections is not None else None,
+        })
+    return out
+
+
 def rtf_tables(
     doc: RtfDocument,
     tables,
@@ -539,6 +681,10 @@ def rtf_tables(
     section_label_align: str = "left",
     auto_title: bool = False,
     title_label_align: str = "left",
+    page_break=True,
+    first_rows: int | None = None,
+    space_before: int = 0,
+    cont_title: str | None = None,
 ) -> RtfDocument:
     """Add one or more table content pages to ``doc`` (mirrors R ``rtf_tables()``).
 
@@ -554,7 +700,8 @@ def rtf_tables(
             pages of a group that outgrew ``max_rows``) is one section, and an
             unnamed page falls through into the section already in effect.
             Page names come from :func:`~rtfreporter.combine_sections` or from
-            ``split="by_value"``.
+            ``split="by_value"``.  A printed page has one such heading: that of
+            the first table on it that has one (see :func:`~rtfreporter.rtf_layout`).
         section_label_align: Where the auto-appended label sits --
             ``"left"`` (default), ``"center"`` or ``"right"``.
         auto_title: When ``True``, a named page's name is appended as the
@@ -562,6 +709,41 @@ def rtf_tables(
             already there (from ``titles`` or carried by the table) are kept
             before it.  Composes with ``auto_section``.
         title_label_align: Alignment of that row (default ``"left"``).
+        page_break: ``True`` (the default): each table begins a new page.
+            ``False``: a table goes on under the content before it, on the
+            page that one ends on.  One value for every table, or a list with
+            one each.  Nothing is measured: what does not fit, the reader
+            (Word, LibreOffice) carries to the next page by itself -- with no
+            title, no column header and no footnote there; fitting the page is
+            the program's to arrange.  To go on with the title, column header
+            and footnote on pages of its own, give ``first_rows``.  A table's
+            own later pages (those of :func:`~rtfreporter.as_rtftables`) always
+            begin a page; so does the document's first content.  This is the
+            break *before* the table, not after the content that precedes it.
+            A page has one ``auto_section`` heading: that of the first table on
+            it that has one; a later table on the page with another heading
+            gets a warning (``auto_title`` names it on its title), and no page
+            break is added for it.  The page header and footer are the
+            section's; a static ``{PAGE}`` / ``{TOTAL_PAGES}`` counts the pages
+            as written, which are right when each page holds what fits it.
+            :func:`~rtfreporter.rtf_layout` shows the pages as written.
+        first_rows: With ``page_break=False``, the rows of the table that go on
+            the page before it.  ``None`` (the default): the whole table goes
+            on.  The rest is paginated as the table says
+            (:func:`~rtfreporter.as_rtftables`'s ``max_rows`` / ``split``), each
+            page with its title, column header and footnote.  ``tables`` is then
+            one table: a data frame (its rest one page; for ``max_rows`` give
+            ``as_rtftables(first_rows=)`` the pages) or an
+            :class:`~rtfreporter.RtfTable` (cut there, its rest one page).
+        space_before: With ``page_break=False``, empty lines between the
+            content before and this table (0: the title's own blank line alone).
+        cont_title: A line under the title of each later page of a table
+            (``"(continued)"``): the pages after the shared one of
+            ``first_rows``, and a table's own later pages
+            (:func:`~rtfreporter.as_rtftables`'s ``max_rows`` pages).  ``None``:
+            none.  :func:`~rtfreporter.rtf_titles` replaces the titles whole,
+            this line too.  Not ``as_rtftables``'s ``cont_label``, which marks a
+            group cut across pages.
 
     A table's format is set where the table is built --
     :func:`~rtfreporter.rtftable` or :func:`~rtfreporter.as_rtftables` --
@@ -573,43 +755,67 @@ def rtf_tables(
     """
     if not isinstance(doc, RtfDocument):
         raise TypeError("`doc` must be an RtfDocument.")
+    if first_rows is not None and all(
+            page_break if isinstance(page_break, (list, tuple)) else [page_break]):
+        raise ValueError("rtf_tables(): `first_rows` is the rows a table puts on the "
+                         "page before it: page_break = False.")
     if auto_title and title_label_align not in ("left", "center", "right"):
         raise ValueError('`title_label_align` must be "left", "center", or "right".')
-    items = _as_table_list(tables)
+    if first_rows is not None:
+        from .adapters import _check_first_rows
+
+        # The pages of one table: one group, its pages 1, 2, ...
+        items = _content_split(tables, _check_first_rows(first_rows))
+        group = [1] * len(items)
+        in_group = list(range(1, len(items) + 1))
+    else:
+        items = [t if isinstance(t, RtfTable) else rtftable(t) for t in _as_table_list(tables)]
+        # An item that is a later page of its table (as_rtftables() marked it)
+        # goes on the table before it; any other begins a table of its own.
+        group, in_group = [], []
+        for it in items:
+            pi = it.page_index if it.page_index is not None and it.page_index > 1 else 1
+            if group and pi > 1:
+                group.append(group[-1])
+                in_group.append(in_group[-1] + 1)
+            else:
+                group.append((group[-1] if group else 0) + 1)
+                in_group.append(pi)
     n = len(items)
-    tlist = _broadcast_blocks(titles, n)
-    flist = _broadcast_blocks(footnotes, n)
-    out = doc
-    base_header = _auto_section_base(doc) if auto_section else None
-    open_label = None
-    for i, tbl in enumerate(items):
-        # auto_section: a section opens where the page NAME CHANGES, carrying
-        # the running header plus a heading row.  A page name is a heading, so
-        # consecutive pages that carry the same one are one section of several
-        # pages (R #433); an unnamed page falls through into the section
-        # already in effect.
-        if auto_section:
+    tlist = _broadcast_blocks(titles, n) or [None] * n
+    flist = _broadcast_blocks(footnotes, n) or [None] * n
+    # auto_section: the heading a page opens a section with, where the page
+    # NAME CHANGES -- a page name is a heading, so consecutive pages that carry
+    # the same one are one section of several pages (R #433); an unnamed page
+    # falls through into the section already in effect.  rtf_layout() opens
+    # the sections.
+    sections = [None] * n
+    if auto_section:
+        open_label = None
+        for i, tbl in enumerate(items):
             label = getattr(tbl, "name", None)
             if label and str(label) != open_label:
+                _check_section_align(section_label_align)
                 open_label = str(label)
-                out = _open_auto_section(
-                    out, _auto_section_header(base_header, open_label, section_label_align)
-                )
-        title = tlist[i] if tlist is not None else None
+                sections[i] = {"label": open_label, "align": section_label_align}
+    for i, tbl in enumerate(items):
         # auto_title: the page name as the LAST row of its title block, after
         # the titles given or carried by the table.
         label = getattr(tbl, "name", None)
+        title = tlist[i]
         if auto_title and label:
             if title is None:
                 title = getattr(tbl, "titles", None)
             rows = [] if title is None else ([title] if isinstance(title, str) else list(title))
-            title = rows + [{"text": str(label), "align": title_label_align}]
-        out = out.add_table(
-            tbl,
-            title=title,
-            footnote=flist[i] if flist is not None else None,
-        )
-    return out if out is not doc else doc._copy()
+            tlist[i] = rows + [{"text": str(label), "align": title_label_align}]
+    # cont_title: a line under the title of a table's later pages, which
+    # rtf_layout() adds -- those of first_rows and of the table's own
+    # pagination alike
+    if cont_title is not None and not isinstance(cont_title, str):
+        raise ValueError("rtf_tables(): `cont_title` is one line of text, or None.")
+    return _add_blocks(doc, items, tlist, flist, group, in_group, page_break=page_break,
+                       space_before=space_before, fn="rtf_tables",
+                       cont_title=cont_title, sections=sections)
 
 
 def rtf_figures(
@@ -620,6 +826,8 @@ def rtf_figures(
     align: str = "center",
     titles=None,
     footnotes=None,
+    page_break=True,
+    space_before: int = 0,
 ) -> RtfDocument:
     """Add one or more figure content pages to ``doc`` (mirrors R ``rtf_figures()``).
 
@@ -637,6 +845,14 @@ def rtf_figures(
             A :class:`~rtfreporter.Figure` already built with
             :func:`~rtfreporter.rtfplot` keeps its own settings.
         titles, footnotes: One block per figure, or one common to all.
+        page_break: ``True`` (the default): each figure begins a new page.
+            ``False``: a figure goes on under the content before it; nothing is
+            measured -- one that does not fit what is left of the page, the
+            reader moves to the next, its title left behind.  One value for
+            every figure, or one each; the document's first content always
+            begins a page.  As :func:`rtf_tables`'s ``page_break``.
+        space_before: With ``page_break=False``, empty lines between the
+            content before and this figure.
     """
     fig_kwargs = {"width_twips": width_twips, "height_twips": height_twips, "align": align}
     if not isinstance(doc, RtfDocument):
@@ -644,9 +860,9 @@ def rtf_figures(
     if not isinstance(figures, (list, tuple)):
         figures = [figures]
     n = len(figures)
-    tlist = _broadcast_blocks(titles, n)
-    flist = _broadcast_blocks(footnotes, n)
-    out = doc
+    tlist = _broadcast_blocks(titles, n) or [None] * n
+    flist = _broadcast_blocks(footnotes, n) or [None] * n
+    objs = []
     for i, fig in enumerate(figures):
         if not isinstance(fig, Figure):
             # rtfplot() knows what can be drawn; say which item it was.
@@ -654,13 +870,11 @@ def rtf_figures(
                 fig = rtfplot(fig, **fig_kwargs)
             except (ValueError, TypeError, OSError) as e:
                 raise type(e)(f"figures[{i}]: {e}") from e
-        out = out.add_figure(
-            fig,
-            title=tlist[i] if tlist is not None else None,
-            footnote=flist[i] if flist is not None else None,
-            **fig_kwargs,
-        )
-    return out if out is not doc else doc._copy()
+        objs.append(fig)
+    # Each figure a block of its own
+    return _add_blocks(doc, objs, tlist, flist, list(range(1, n + 1)), [1] * n,
+                       page_break=page_break, space_before=space_before,
+                       fn="rtf_figures")
 
 
 def rtf_titles(
@@ -1032,68 +1246,75 @@ def _generate(report: _Report) -> str:
             if needs_per_page:
                 emit_preamble(p_idx, cur_header, cur_footer)
 
-            ct = page.get("content")
-            content_w = R.content_width_twips(ct, writable)
-            calign = R.content_align(ct)
-            tf_valign = r"\clvertalt"
-            # Per-element width (#291): "content" (the default -- follow the
-            # body), "page", a fraction of the writable width, or twips.
-            title_st = report.title_style
-            footnote_st = report.footnote_style
-            title_w = resolve_block_width(fmt.title_width, content_w, writable)
-            footnote_w = resolve_block_width(fmt.footnote_width, content_w, writable)
+            # A page is the segments on it, top to bottom (R .render_page_segments()):
+            # each a content with its title, footnote and the empty lines before
+            # it; a page of one is drawn as it always was.
+            for seg_idx, seg in enumerate(page["segments"]):
+                if seg_idx > 0:
+                    lines.append(C.FLOW_GAP)
+                    lines.extend([C.FLOW_BLANK_LINE] * int(seg.get("space_before") or 0))
+                ct = seg.get("content")
+                content_w = R.content_width_twips(ct, writable)
+                calign = R.content_align(ct)
+                tf_valign = r"\clvertalt"
+                # Per-element width (#291): "content" (the default -- follow the
+                # body), "page", a fraction of the writable width, or twips.
+                title_st = report.title_style
+                footnote_st = report.footnote_style
+                title_w = resolve_block_width(fmt.title_width, content_w, writable)
+                footnote_w = resolve_block_width(fmt.footnote_width, content_w, writable)
 
-            # Title.
-            if title_format == "text":
-                lines.extend(R.render_text_block_text(
-                    page.get("title"), is_footer=False, color_index_map=color_index_map,
-                    markup=doc_markup, pad_l=doc_pad_l, pad_r=doc_pad_r,
-                    style=title_st, font_half_points=fhp,
-                    current_page=p_idx, total_pages=total_pages,
-                    font_index_map=font_index_map))
-            else:
-                lines.extend(R.render_text_block_table(
-                    page.get("title"), title_w, False, fhp, doc_pad_l, doc_pad_r,
-                    tf_valign, calign, color_index_map, doc_row_height, doc_markup,
-                    style=title_st, current_page=p_idx, total_pages=total_pages,
-                    font_index_map=font_index_map))
+                # Title.
+                if title_format == "text":
+                    lines.extend(R.render_text_block_text(
+                        seg.get("title"), is_footer=False, color_index_map=color_index_map,
+                        markup=doc_markup, pad_l=doc_pad_l, pad_r=doc_pad_r,
+                        style=title_st, font_half_points=fhp,
+                        current_page=p_idx, total_pages=total_pages,
+                        font_index_map=font_index_map))
+                else:
+                    lines.extend(R.render_text_block_table(
+                        seg.get("title"), title_w, False, fhp, doc_pad_l, doc_pad_r,
+                        tf_valign, calign, color_index_map, doc_row_height, doc_markup,
+                        style=title_st, current_page=p_idx, total_pages=total_pages,
+                        font_index_map=font_index_map))
 
-            # Content.
-            if isinstance(ct, RtfTable):
-                lines.extend(R.render_rtftable(
-                    ct, writable, fhp, color_index_map,
-                    doc_row_height=doc_row_height, doc_pad_l=doc_pad_l,
-                    doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                    font_index_map=font_index_map))
-            elif isinstance(ct, Figure):
-                lines.append(R.render_rtfplot(ct, writable))
+                # Content.
+                if isinstance(ct, RtfTable):
+                    lines.extend(R.render_rtftable(
+                        ct, writable, fhp, color_index_map,
+                        doc_row_height=doc_row_height, doc_pad_l=doc_pad_l,
+                        doc_pad_r=doc_pad_r, doc_markup=doc_markup,
+                        font_index_map=font_index_map))
+                elif isinstance(ct, Figure):
+                    lines.append(R.render_rtfplot(ct, writable))
 
-            # Footnote: the page footer's mechanism, as a table of its own
-            # (#296).  footnote_format = "text" switches to plain paragraphs.
-            if footnote_format == "text":
-                lines.extend(R.render_text_block_text(
-                    footnote_rows(page.get("footnote"), footnote_st.get("align", "left"), "text"),
-                    is_footer=True, color_index_map=color_index_map,
-                    markup=doc_markup, pad_l=doc_pad_l, pad_r=doc_pad_r,
-                    style=footnote_st, font_half_points=fhp,
-                    current_page=p_idx, total_pages=total_pages,
-                    font_index_map=font_index_map))
-            else:
-                fn_rtf = R.render_header_footer(
-                    footnote_hf(page.get("footnote"), footnote_st, footnote_w),
-                    footnote_w, is_footer=True, current_page=p_idx,
-                    total_pages=total_pages, color_index_map=color_index_map,
-                    font_half_points=fhp, doc_row_height=doc_row_height,
-                    doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                    font_index_map=font_index_map)
-                # An INDEPENDENT table: RTF merges consecutive \trowd runs that
-                # no paragraph separates, so without this the footnote would
-                # still be the body table wearing different \cellx values --
-                # and could not carry a width of its own.  \fs2 keeps the
-                # separating paragraph from adding visible space.
-                if fn_rtf:
-                    lines.append(r"{\pard\fs2\par}")
-                    lines.extend(fn_rtf)
+                # Footnote: the page footer's mechanism, as a table of its own
+                # (#296).  footnote_format = "text" switches to plain paragraphs.
+                if footnote_format == "text":
+                    lines.extend(R.render_text_block_text(
+                        footnote_rows(seg.get("footnote"), footnote_st.get("align", "left"), "text"),
+                        is_footer=True, color_index_map=color_index_map,
+                        markup=doc_markup, pad_l=doc_pad_l, pad_r=doc_pad_r,
+                        style=footnote_st, font_half_points=fhp,
+                        current_page=p_idx, total_pages=total_pages,
+                        font_index_map=font_index_map))
+                else:
+                    fn_rtf = R.render_header_footer(
+                        footnote_hf(seg.get("footnote"), footnote_st, footnote_w),
+                        footnote_w, is_footer=True, current_page=p_idx,
+                        total_pages=total_pages, color_index_map=color_index_map,
+                        font_half_points=fhp, doc_row_height=doc_row_height,
+                        doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
+                        font_index_map=font_index_map)
+                    # An INDEPENDENT table: RTF merges consecutive \trowd runs that
+                    # no paragraph separates, so without this the footnote would
+                    # still be the body table wearing different \cellx values --
+                    # and could not carry a width of its own.  \fs2 keeps the
+                    # separating paragraph from adding visible space.
+                    if fn_rtf:
+                        lines.append(C.FLOW_GAP)
+                        lines.extend(fn_rtf)
 
             is_last_in_section = sp_idx == len(sec_pages) - 1
             is_last_section = rs_idx == len(resolved) - 1

@@ -40,7 +40,7 @@ GROUPS: list[tuple[str, str, list[str]]] = [
         "Add one content item per page with `rtf_tables()` / `rtf_figures()`, and "
         "attach per-page titles and footnotes.  For finer control build the content "
         "object yourself with `rtftable()` / `rtfplot()` and pass it in.",
-        ["rtf_tables", "rtf_figures", "rtf_titles", "rtf_footnotes",
+        ["rtf_tables", "rtf_figures", "rtf_layout", "rtf_titles", "rtf_footnotes",
          "rtftable", "RtfTable", "ColSpec", "rtfplot", "Figure"],
     ),
     (

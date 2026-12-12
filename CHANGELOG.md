@@ -43,6 +43,30 @@ writes the same bytes:
   a right indent before the page-number column and `\keep` (R #1056), and
   no level is indented (R #1068).
 
+### Added: flow placement (R 0.9.0)
+
+`rtf_tables()` puts a table on the page before it, and `rtf_layout()` shows
+the pages:
+
+- `rtf_tables(page_break=, first_rows=, space_before=, cont_title=)`.
+  `page_break=False` puts a table under the content before it, on the page
+  that one ends on; nothing is measured, and what does not fit the reader
+  carries to the next page.  `first_rows` puts that many rows of the table
+  on the shared page and paginates the rest (a data frame through
+  `as_rtftables(first_rows=)`, a built `RtfTable` cut there); `space_before`
+  is the empty lines between the two; `cont_title` is a line under the
+  title of each later page of a table.  A table's own later pages and the
+  document's first content always begin a page.
+- `rtf_figures(page_break=, space_before=)`, the same for a figure.
+- `as_rtftables(first_rows=)`: the first page holds those rows, a group the
+  cut falls in goes on with its `cont_label` row.
+- `rtf_layout(doc)` returns the document's blocks as printed pages
+  (`pages`, `n_blocks`, `paper`; each page its `segments`, with the page's
+  `number`, `section` and `section_label`); `print()` of it shows one line
+  per block.  The sections an `auto_section` heading opens, and the page
+  numbers `rtf_section(page=)` counts, are now read from it: a page has one
+  heading, that of the first table on it that has one.
+
 ### Added: reading Python's table and figure objects
 
 Results in Python gather in pandas / polars frames and matplotlib figures, so

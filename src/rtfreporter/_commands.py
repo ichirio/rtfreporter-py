@@ -42,6 +42,12 @@ TABLE_END = r"\pard"
 PAGE_BREAK = r"{\pard\fs2\par\page\pard\fs2\par}"
 
 SECTION_BREAK = r"\sect"
+
+#: Between the contents of one page (R ``flow_gap`` / ``flow_blank_line``): a
+#: tiny paragraph that keeps RTF from merging the two tables, and an empty
+#: line for ``space_before``.
+FLOW_GAP = r"{\pard\fs2\par}"
+FLOW_BLANK_LINE = r"{\pard\par}"
 HEADER_WRAPPER = r"{{\header {content}}}"
 FOOTER_WRAPPER = r"{{\footer {content}}}"
 DOCUMENT_CLOSE = "}"

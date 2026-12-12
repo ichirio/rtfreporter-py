@@ -296,7 +296,7 @@ def _collapse_page(page_rows, collapse_idx, collapse_record, column_names, group
 
 def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, cont_label,
               group_idx=None, group_mode=None, edge_first=False, edge_end=False,
-              blank_ignore=()):
+              blank_ignore=(), info=None):
     """Return a list of ``(page_rows, page_name)`` tuples.
 
     ``group_mode`` is the resolved ``group_by`` (``"value"`` / ``"indent"`` /
@@ -357,13 +357,99 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
     if split in ("group_safe", "group_force"):
         if not max_rows:
             raise ValueError(f'`max_rows` is required for split="{split}".')
-        info = _group_info(rows, group_idx, group_mode)
+        # `info`: the groups of the whole body, where the rows here are what
+        # first_rows left of it
+        info = info if info is not None else _group_info(rows, group_idx, group_mode)
         fn = _split_group_force if split == "group_force" else _split_group_safe
         pages = fn(rows, info, max_rows, cont_label, cont_col, min_group_rows,
                    edge_first=edge_first, edge_end=edge_end, blank_ignore=blank_ignore)
         return [(p, None) for p in pages]
 
     raise ValueError(f"Unknown split strategy {split!r}.")
+
+
+def _check_first_rows(first_rows, fn="rtf_tables"):
+    """``first_rows``: a whole number of rows, 1 or more (R ``.check_first_rows()``)."""
+    ok = (isinstance(first_rows, (int, float)) and not isinstance(first_rows, bool)
+          and first_rows == first_rows and first_rows not in (float("inf"), float("-inf"))
+          and first_rows == int(first_rows) and 1 <= first_rows <= 2147483647)
+    if not ok:
+        raise ValueError(f"{fn}(): `first_rows` is a whole number of rows, 1 or more.")
+    return int(first_rows)
+
+
+def _paginate_after_first_rows(rows, group_keys, split, split_rows, max_rows,
+                               min_group_rows, cont_label, group_idx, group_mode,
+                               first_rows, edge_first, edge_end, blank_ignore,
+                               collapse_record, column_names):
+    """The pages of a body whose first ``first_rows`` rows are the first page
+    and the rest is paginated as the split says (R ``.paginate_df(first_rows=)``).
+
+    A group the cut falls in goes on at the rest's top with its ``cont_label``
+    row, as a cut by ``max_rows`` does.
+    """
+    n = len(rows)
+    if split == "by_value":
+        raise ValueError('`first_rows` paginates by rows or groups: not split = "by_value".')
+    k = first_rows
+    # A listing record is not cut by the first page either: the cut moves back
+    # to where the record starts (unless it starts the page).
+    if collapse_record is not None and collapse_record in column_names:
+        ri = column_names.index(collapse_record)
+        rec = [r[ri] for r in rows]
+        if rec[k - 1] is not None and rec[k] is not None and rec[k - 1] == rec[k]:
+            st = k - 1
+            while st > 0 and rec[st - 1] is not None and rec[st - 1] == rec[k - 1]:
+                st -= 1
+            if st > 0:
+                k = st
+    rest = list(rows[k:])
+    keys = list(group_keys[k:])
+    grouped = split in ("group_safe", "group_force")
+    if split == "rows" and split_rows is not None:
+        pos = [split_rows] if isinstance(split_rows, int) else list(split_rows)
+        split_rows = [int(c) - k for c in pos if int(c) - k > 0]
+    info = None
+    if grouped:
+        if not max_rows:
+            raise ValueError(f'`max_rows` is required for split="{split}".')
+        gid, labels, headers = (list(v) for v in _group_info(rows, group_idx, group_mode))
+        info = ([*gid[k:]], [*labels[k:]], [*headers[k:]])
+        last = k - 1
+        cont_col = group_idx if group_idx is not None else 0
+        # The rest opens inside a group when a row of the cut group (not only
+        # its separators) follows the cut: it then opens with the group's
+        # continuation row, which counts toward its first page's max_rows.  A
+        # group whose only rows past the cut are separators is not continued,
+        # and those separators, which would open the rest, are dropped.
+        kk = k
+        inside = False
+        while kk < n and gid[last] is not None and gid[kk] is not None \
+                and gid[kk] == gid[last]:
+            if not _row_is_blank(rows[kk], blank_ignore):
+                inside = True
+                break
+            kk += 1
+        if not inside and kk > k:
+            drop = kk - k
+            rest = rest[drop:]
+            info = tuple(v[drop:] for v in info)
+            keys = keys[drop:]
+        no_cont = (collapse_record is not None and group_idx is not None
+                   and column_names[group_idx] == collapse_record)
+        if inside and max_rows >= 2 and not no_cont:
+            label = labels[last]
+            text = ("" if label is None else str(label)) + cont_label
+            rest.insert(0, _continuation_row(rest[0], cont_col, text))
+            info = ([gid[last], *info[0]], [label, *info[1]], [True, *info[2]])
+            keys.insert(0, group_keys[last])
+    pages = [(list(rows[:k]), None)]
+    if rest:
+        pages.extend(_paginate(
+            rest, keys, split, split_rows, max_rows, min_group_rows, cont_label,
+            group_idx, group_mode=group_mode, edge_first=edge_first,
+            edge_end=edge_end, blank_ignore=blank_ignore, info=info))
+    return pages
 
 
 def _row_cut_points(split_rows, max_rows, n):
@@ -836,7 +922,7 @@ def _order_and_name_pages(pages, grp, by):
         order.sort(key=lambda i: (g_first[grp[i]], b_first[by[i]], i))
     names = grp if has_grp else by
     return [(pages[i][0], names[i], pages[i][2], pages[i][3],
-             grp[i] if has_grp else None, by[i]) for i in order]
+             grp[i] if has_grp else None, by[i], pages[i][6]) for i in order]
 
 
 def _split_blank_positions(spec, column_names, rows):
@@ -931,6 +1017,7 @@ def as_rtftables(
     table_width_twips=None,
     border="tfl",
     style=None,
+    first_rows: int | None = None,
     **table_kwargs,
 ) -> list[RtfTable]:
     """Convert tabular input into a list of paginated :class:`RtfTable` pages.
@@ -972,6 +1059,12 @@ def as_rtftables(
             pages are named by the key's values (joined with ``", "``).
         sort_by, sort_desc: Column(s) to sort rows by, and per-column descending
             flags, applied before pagination.
+        first_rows: The rows of the first page (``None``: the split says): the
+            rest is paginated as the other arguments say, a group the cut
+            falls in going on with its ``cont_label`` row.  ``rtf_tables(
+            page_break=False, first_rows=)`` puts those rows on the page before
+            it.  Not with ``page_by`` or a custom ``split``, nor
+            ``split="by_value"``.
         count_blank_rows: What ``max_rows`` counts.  ``False`` (default): the
             data rows only.  ``True``: the rows the page prints -- the blank
             rows from ``blank_rows`` are placed before the split so they count,
@@ -1035,6 +1128,11 @@ def as_rtftables(
         a name (group value), it is stored on the table's ``name`` attribute.
     """
     check_index(index)
+    if first_rows is not None:
+        first_rows = _check_first_rows(first_rows, "as_rtftables")
+        if callable(split) or page_by is not None:
+            raise ValueError("`first_rows` paginates one table by rows or groups: "
+                             "not with `page_by` or a custom `split`.")
     spec = _resolve_stub_spec(stub)
     if table_width_twips is not None:
         table_kwargs = {**table_kwargs, "table_width_twips": table_width_twips}
@@ -1177,6 +1275,8 @@ def as_rtftables(
                     tbl.page_group = tbl.name
                     tbl.page_by = label
                 out_pages.extend(pages_k)
+        for k, tbl in enumerate(out_pages, start=1):
+            tbl.page_index = k
         return out_pages
 
     # Stub: reshape BEFORE any index-based resolution below, through
@@ -1316,17 +1416,27 @@ def as_rtftables(
             ignore = set(drop_idx or ())
             if carry_styles:
                 ignore.add(len(column_names))
-            part_pages = _paginate(
-                part_rows, group_keys, split, split_rows, max_rows, min_group_rows,
-                cont_label, g_idx, group_mode=split_mode,
-                edge_first=count_blank_rows and blank_row_first,
-                edge_end=count_blank_rows and blank_row_end,
-                blank_ignore=ignore,
-            )
+            if first_rows is None or first_rows >= len(part_rows):
+                part_pages = _paginate(
+                    part_rows, group_keys, split, split_rows, max_rows, min_group_rows,
+                    cont_label, g_idx, group_mode=split_mode,
+                    edge_first=count_blank_rows and blank_row_first,
+                    edge_end=count_blank_rows and blank_row_end,
+                    blank_ignore=ignore,
+                ) if first_rows is None else [(part_rows, None)]
+            else:
+                part_pages = _paginate_after_first_rows(
+                    part_rows, group_keys, split, split_rows, max_rows, min_group_rows,
+                    cont_label, g_idx, split_mode, first_rows,
+                    count_blank_rows and blank_row_first,
+                    count_blank_rows and blank_row_end, ignore,
+                    collapse_record, column_names)
         # Per-page blank spec: R inserts NO blank rows unless `blank_rows` asks
         # for them -- setting `group_col` alone must not add separators.
         pblank = _expand_between_groups(blank_rows, g_idx, group_by)
-        return [(r, nm, materialised, pblank, None, None) for r, nm in part_pages]
+        # (the last element: which page of its table it is, 1, 2, ...)
+        return [(r, nm, materialised, pblank, None, None, k)
+                for k, (r, nm) in enumerate(part_pages, start=1)]
 
     if page_by is None:
         pages = paginate_part(rows, group_idx)
@@ -1392,7 +1502,8 @@ def as_rtftables(
         table_kwargs = dict(table_kwargs, table_width_twips=int(table_width_twips))
 
     out: list[RtfTable] = []
-    for page_rows, page_name, materialised, page_blank, page_group, page_by_key in pages:
+    for (page_rows, page_name, materialised, page_blank, page_group, page_by_key,
+         page_index) in pages:
         if materialised:
             # The blanks were counted by the split: read them off the markers.
             page_rows, blank_positions = _collapse_blank_markers(
@@ -1488,6 +1599,7 @@ def as_rtftables(
             tbl.name = page_name
         tbl.page_group = page_group
         tbl.page_by = page_by_key
+        tbl.page_index = page_index
         out.append(tbl)
     return out
 

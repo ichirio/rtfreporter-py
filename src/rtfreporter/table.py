@@ -709,6 +709,9 @@ class RtfTable:
     #: split cut it for, and its ``page_by`` value.
     page_group: str | None = None
     page_by: str | None = None
+    #: Which page of its table this is, from 1 (R ``rtf_paginate_meta$page_index``):
+    #: ``rtf_tables()`` keeps the pages of one table together by it.
+    page_index: int | None = None
     #: set_decimal_split(): the columns whose data cells split at the
     #: decimal mark, and how (R ``tbl$decimal_split``).
     decimal_split: dict | None = None
