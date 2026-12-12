@@ -226,6 +226,8 @@ def main() -> None:
             module = getattr(rr, name).__module__ if hasattr(getattr(rr, name), "__module__") else None
             if module is None:  # constants such as BEFORE_FIRST
                 module = "rtfreporter.blank_rows"
+            if module.startswith("rtfreporter.ard."):  # the subpackage's public path
+                module = "rtfreporter.ard"
             out.append(f"::: {module}.{name}\n\n")
 
     open("docs/reference.md", "w", encoding="utf-8", newline="\n").write("".join(out))
