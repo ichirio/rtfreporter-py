@@ -73,7 +73,7 @@ is 0 for `n` and `N` and 1 for `p`.  The `context` is `tabulate`, or
 
 Rows with a missing `by` value are left out of the groups.  The level order is,
 in turn: `levels={"ARM": [...]}`, the order of a pandas Categorical or a polars
-Enum / Categorical column, then the observed values sorted by code point (R's
+Enum column (a polars Categorical has no fixed order, so its levels are the observed ones), then the observed values sorted by code point (R's
 default locale order can differ when upper and lower case mix).  A declared level
 with no rows is reported with `N = 0`.  With `levels=`, a value outside it is an
 error.  Only one `by` column is supported for now.
@@ -97,3 +97,20 @@ variable's own `n`, `N` and `p` per level (`context = "tabulate"`), then
 `population_id` are columns only when given, and come first.
 
 An `Ard` can be passed where a table is taken (`rtftable()`, `as_rtftables()`).
+
+## Module and contract
+
+The ARD code is the subpackage `rtfreporter/ard/` and imports only the standard
+library and itself (`tests/test_ard_independent.py` checks it), so it can move to
+a separate package unchanged.  It has its own small input reader (dict of lists,
+list of records, pandas, polars; Categorical / Enum order; missing values as
+`None`).  The public names stay `ard`, `Ard`, `Summary` and `Count`.
+
+The contract is typed and versioned.  In `rtfreporter.ard` (import it with
+`importlib.import_module("rtfreporter.ard")`, because `rtfreporter.ard` as an
+attribute is the function): `ARD_SCHEMA_VERSION` (`"1"`), `COLUMNS` (a tuple of
+`ColumnSpec`: name, Python types, `nullable`, `optional`, `role`), `ID_COLUMNS`
+and `ArdLike`, the protocol a reader needs (`to_records()`, `columns`, `levels`).
+`Ard.to_records()` is the exchange format; `Ard.schema` is a frozen `ArdSchema`
+(`version`, `columns`, `levels`) for that ARD.  The table entry points read an
+`Ard` through `ArdLike` only.

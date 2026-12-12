@@ -78,9 +78,6 @@ def test_pandas_categorical_order_is_kept():
     pd = pytest.importorskip("pandas")
     df = pd.DataFrame({"arm": pd.Categorical(["A", "B", "A"], categories=["B", "A", "C"]),
                        "age": [1, 2, 3]})
-    from rtfreporter._inputs import read_input
-
-    assert read_input(df).levels == {"arm": ["B", "A", "C"]}
     a = rr.ard(df, by="arm", operations=[rr.Summary("age", stats="N")])
     assert [r["group1_level"] for r in a.to_records() if r["context"] == "summary"] == ["B", "A", "C"]
     assert a.to_pandas().shape[0] == len(a)
@@ -94,9 +91,8 @@ def test_polars_enum_order_is_kept():
 
 
 def test_plain_inputs_have_no_levels():
-    from rtfreporter._inputs import read_input
-
-    assert read_input(DATA).levels == {}
+    assert dict(rr.ard(DATA, by="arm", operations=[rr.Summary("age")]).levels) == {
+        "arm": ("A", "B")}
 
 
 # ------------------------------------------------------------------ Count
@@ -193,7 +189,7 @@ def test_levels_are_read_only():
 
 
 def test_merge_levels_names_the_variable():
-    from rtfreporter.ard import _merge_levels
+    from rtfreporter.ard._core import _merge_levels
 
     assert _merge_levels({"a": ("x", "y")}, {"a": ("x", "y"), "b": (1,)}) == {
         "a": ("x", "y"), "b": (1,)}
