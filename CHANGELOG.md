@@ -24,6 +24,11 @@ The version is **0.5.0.dev0**.
   `bottom` below the last, `inside_h` between rows -- and is drawn in the table
   form (`title_format="table"`); the text form ignores it and warns.  Five
   cross-check cases, rendered by R 0.9.0, pin the output byte for byte.
+- `fmt_count_pct()` takes R 0.9.0's input checks (R #765): a `count` that is not
+  whole (`5.7`) is a `ValueError`; `nbsp` must be a string and `pct_sign` a
+  bool (`TypeError`); with `pct_unit="fraction"` a `pct` above 1 warns once per
+  session that it will print 100 times too large.  `tests/test_count_pct_vs_r.py`
+  compares the rounding and width branches with R's output.
 - `ard()`, the `Summary` operation and the `Ard` container: build the analysis results
   data (ARD) that R rtfreporter's plan engine reads, from a pandas / polars
   frame, a dict or a list of records.  This release has the summary operation
