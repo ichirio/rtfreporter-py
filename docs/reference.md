@@ -20,7 +20,7 @@ each a program that ends in a rendered RTF.
 | [Document and rendering](#document-and-rendering) | `RtfDocument`, `rtf_document`, `rtf_config`, `rtf_page`, `rtf_style`, `RtfStyle`, `Page`, `rtf_watermark`, `Watermark`, `generate_rtfreport`, `rtf_text_tokens`, `to_rtf`, `save` |
 | [Package defaults](#package-defaults) | `rtfreporter_options`, `rtfreporter_reset_defaults` |
 | [Sections: headers and footers](#sections-headers-and-footers) | `rtf_section`, `rtf_header`, `rtf_footer`, `HeaderFooter` |
-| [Page content: tables and figures](#page-content-tables-and-figures) | `rtf_tables`, `rtf_figures`, `rtf_titles`, `rtf_footnotes`, `rtftable`, `RtfTable`, `ColSpec`, `rtfplot`, `Figure` |
+| [Page content: tables and figures](#page-content-tables-and-figures) | `rtf_tables`, `rtf_figures`, `rtf_layout`, `rtf_titles`, `rtf_footnotes`, `rtftable`, `RtfTable`, `ColSpec`, `rtfplot`, `Figure` |
 | [Importing tables](#importing-tables) | `as_rtftables`, `as_rtftable`, `combine_sections`, `stub_cols`, `stub_spec`, `StubSpec` |
 | [Listings](#listings) | `listing_col`, `ListingCol`, `listing_spec`, `ListingSpec`, `build_listing`, `fit_listing_widths`, `listing_code`, `listing_wrap`, `listing_wrap_code`, `listing_disp_width`, `listing_take`, `listing_split_after`, `catx` |
 | [Column headers](#column-headers) | `rtf_col_header`, `col_cell`, `col_key`, `header_map`, `SpanCell`, `HeaderRow`, `set_col_header`, `rtf_columns`, `rtf_header_source` |
@@ -98,6 +98,8 @@ Add one content item per page with `rtf_tables()` / `rtf_figures()`, and attach 
 ::: rtfreporter.document.rtf_tables
 
 ::: rtfreporter.document.rtf_figures
+
+::: rtfreporter.layout.rtf_layout
 
 ::: rtfreporter.document.rtf_titles
 

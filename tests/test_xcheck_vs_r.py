@@ -83,6 +83,19 @@ def render_case(case: dict) -> str:
     )
 
     doc = rr.rtf_tables(doc, pages, **{k: _pick(v) for k, v in case.get("rtf_tables", {}).items()})
+    # `then`: more rtf_tables() calls after the first (the flow placement, R
+    # 0.9.0), each with its own data; `input` says what is handed over --
+    # as_rtftables() pages (the default), the data itself, or an rtftable().
+    for nx in case.get("then", []):
+        kind = nx.get("input", "pages")
+        if kind == "pages":
+            tbl = rr.as_rtftables(nx["data"], **{k: _pick(v) for k, v in
+                                                 nx.get("as_rtftables", {}).items()})
+        elif kind == "rtftable":
+            tbl = rr.rtftable(nx["data"])
+        else:
+            tbl = nx["data"]
+        doc = rr.rtf_tables(doc, tbl, **{k: _pick(v) for k, v in nx.get("rtf_tables", {}).items()})
     if case.get("titles") is not None:
         doc = rr.rtf_titles(doc, [case["titles"]], **_as_style(case.get("titles_style")))
     if case.get("footnotes") is not None:

@@ -73,6 +73,7 @@ from .header_footer import (
     rtf_footer,
     rtf_header,
 )
+from .layout import rtf_layout
 from .listing import (
     ListingCol,
     ListingSpec,
@@ -138,6 +139,7 @@ __all__ = [
     "rtf_document",
     "rtf_tables",
     "rtf_figures",
+    "rtf_layout",
     "rtf_titles",
     "rtf_footnotes",
     "rtf_section",

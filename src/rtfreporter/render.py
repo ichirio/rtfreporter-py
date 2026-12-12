@@ -1004,10 +1004,11 @@ def collect_report_colors(report) -> list[str]:
             if hf and hf.border:
                 cols.extend(collect_border_colors(hf.border))
     for page in report.pages:
-        ct = page.get("content")
-        if isinstance(ct, RtfTable):
-            cols.extend(_table_colors(ct))
-        cols.extend(text_block_colors(page.get("title"), is_footer=False))
+        for seg in page["segments"]:
+            ct = seg.get("content")
+            if isinstance(ct, RtfTable):
+                cols.extend(_table_colors(ct))
+            cols.extend(text_block_colors(seg.get("title"), is_footer=False))
     fn_border = (getattr(report, "footnote_style", None) or {}).get("border")
     if fn_border is not None:
         cols.extend(collect_border_colors(fn_border))

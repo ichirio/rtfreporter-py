@@ -45,7 +45,7 @@ def test_named_pages_each_open_a_section(named_pages, running):
     doc = rr.rtf_tables(
         rr.rtf_section(rr.rtf_document(), header=running), named_pages, auto_section=True
     )
-    assert [s["from_page"] for s in doc._sections] == [1, 2]
+    assert [s["from_page"] for s in doc._report().sections] == [1, 2]
 
 
 def test_each_section_gets_the_base_plus_only_its_own_label(named_pages, running):
@@ -53,7 +53,7 @@ def test_each_section_gets_the_base_plus_only_its_own_label(named_pages, running
     doc = rr.rtf_tables(
         rr.rtf_section(rr.rtf_document(), header=running), named_pages, auto_section=True
     )
-    rows = [[list(r.values()) for r in s["header"].rows] for s in doc._sections]
+    rows = [[list(r.values()) for r in s["header"].rows] for s in doc._report().sections]
     assert rows[0] == [["Protocol ABC", "Page {AUTO_PAGE}"], ["Demographics"]]
     assert rows[1] == [["Protocol ABC", "Page {AUTO_PAGE}"], ["Adverse_Events"]]
 
@@ -90,8 +90,9 @@ def test_unnamed_pages_fall_through(running):
     doc = rr.rtf_tables(
         rr.rtf_section(rr.rtf_document(), header=running), pages, auto_section=True
     )
-    assert len(doc._sections) == 1
-    assert doc._sections[0]["from_page"] == 1
+    sections = doc._report().sections
+    assert len(sections) == 1
+    assert sections[0]["from_page"] == 1
 
 
 @pytest.mark.parametrize(
@@ -104,7 +105,7 @@ def test_section_label_align(named_pages, running, align, slot):
         auto_section=True,
         section_label_align=align,
     )
-    assert doc._sections[0]["header"].rows[-1] == {slot: "Demographics"}
+    assert doc._report().sections[0]["header"].rows[-1] == {slot: "Demographics"}
 
 
 def test_bad_section_label_align_is_rejected(named_pages, running):
@@ -120,7 +121,7 @@ def test_bad_section_label_align_is_rejected(named_pages, running):
 def test_works_without_a_base_header(named_pages):
     """With no running header the label becomes the whole band."""
     doc = rr.rtf_tables(rr.rtf_document(), named_pages, auto_section=True)
-    assert [list(s["header"].rows[-1].values()) for s in doc._sections] == [
+    assert [list(s["header"].rows[-1].values()) for s in doc._report().sections] == [
         ["Demographics"],
         ["Adverse_Events"],
     ]
@@ -136,7 +137,7 @@ def test_by_value_pages_are_named_and_section(running):
     doc = rr.rtf_tables(
         rr.rtf_section(rr.rtf_document(), header=running), pages, auto_section=True
     )
-    assert [list(s["header"].rows[-1].values())[0] for s in doc._sections] == ["ALT", "AST"]
+    assert [list(s["header"].rows[-1].values())[0] for s in doc._report().sections] == ["ALT", "AST"]
 
 
 def test_fluent_add_tables_supports_auto_section(named_pages, running):

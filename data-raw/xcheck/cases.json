@@ -2232,6 +2232,289 @@
       "table_style": {
         "align": "right"
       }
+    },
+    {
+      "id": "flow_two_tables",
+      "why": "page_break = FALSE: a second table goes under the first, on its page, each with its own title and footnote (a gap paragraph between them).",
+      "data": {
+        "Item": [
+          "Age",
+          "Weight",
+          "Height"
+        ],
+        "N": [
+          10,
+          11,
+          12
+        ]
+      },
+      "as_rtftables": {},
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table 1"
+          ]
+        ],
+        "footnotes": [
+          [
+            "Source: ADSL"
+          ]
+        ]
+      },
+      "then": [
+        {
+          "data": {
+            "Item": [
+              "Sex F",
+              "Sex M",
+              "Other",
+              "Unknown"
+            ],
+            "N": [
+              5,
+              6,
+              7,
+              8
+            ]
+          },
+          "as_rtftables": {},
+          "rtf_tables": {
+            "page_break": false,
+            "titles": [
+              [
+                "Table 2"
+              ]
+            ],
+            "footnotes": [
+              [
+                "Note: demo"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "flow_space_before",
+      "why": "space_before: empty lines between the content before and the table that goes under it.",
+      "data": {
+        "Item": [
+          "Age",
+          "Weight"
+        ],
+        "N": [
+          10,
+          11
+        ]
+      },
+      "as_rtftables": {},
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table 1"
+          ]
+        ]
+      },
+      "then": [
+        {
+          "data": {
+            "Item": [
+              "Sex F",
+              "Sex M"
+            ],
+            "N": [
+              5,
+              6
+            ]
+          },
+          "as_rtftables": {},
+          "rtf_tables": {
+            "page_break": false,
+            "space_before": 2,
+            "titles": [
+              [
+                "Table 2"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "flow_first_rows",
+      "why": "first_rows on a data frame: its first rows go on the page before, the rest is a page of its own with its title (as_rtftables(first_rows = )).",
+      "data": {
+        "Item": [
+          "Age",
+          "Weight"
+        ],
+        "N": [
+          10,
+          11
+        ]
+      },
+      "as_rtftables": {},
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table 1"
+          ]
+        ]
+      },
+      "then": [
+        {
+          "data": {
+            "Item": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5"
+            ],
+            "N": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "input": "data",
+          "rtf_tables": {
+            "page_break": false,
+            "first_rows": 2,
+            "titles": [
+              [
+                "Listing 1"
+              ]
+            ],
+            "footnotes": [
+              [
+                "Note: demo"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "flow_first_rows_rtftable",
+      "why": "first_rows on a built rtftable: cut there, its rest one page; cont_title adds its line under the title of the later page.",
+      "data": {
+        "Item": [
+          "Age",
+          "Weight"
+        ],
+        "N": [
+          10,
+          11
+        ]
+      },
+      "as_rtftables": {},
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table 1"
+          ]
+        ]
+      },
+      "then": [
+        {
+          "data": {
+            "Item": [
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5"
+            ],
+            "N": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "input": "rtftable",
+          "rtf_tables": {
+            "page_break": false,
+            "first_rows": 3,
+            "cont_title": "(continued)",
+            "titles": [
+              [
+                "Listing 1"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "cont_title_table_pages",
+      "why": "cont_title on a table's own later pages (as_rtftables max_rows), not only those of first_rows.",
+      "data": {
+        "G": [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_force",
+        "group_col": "G",
+        "max_rows": 3
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table 1",
+            "Demographics"
+          ]
+        ],
+        "cont_title": "(continued)"
+      }
+    },
+    {
+      "id": "as_rtftables_first_rows_group",
+      "why": "as_rtftables(first_rows = ): the first page holds those rows; a group the cut falls in goes on with its (Cont.) row, and the rest is paginated by max_rows.",
+      "data": {
+        "G": [
+          "A",
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "B",
+          "C"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_force",
+        "group_col": "G",
+        "max_rows": 4,
+        "first_rows": 2
+      }
     }
   ]
 }
