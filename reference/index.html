@@ -566,6 +566,8 @@
       
         
       
+        
+      
     
     
     
@@ -738,6 +740,34 @@
     
   
     Importing tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ard/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ARD builders
   
 
     
@@ -2035,6 +2065,56 @@
     <span class="md-ellipsis">
       
         StubSpec
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#analysis-results-data-ard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Analysis results data (ARD)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Analysis results data (ARD)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rtfreporter.ard.ard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtfreporter.ard.Ard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtfreporter.ard.Summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
       
     </span>
   </a>
@@ -3700,6 +3780,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#analysis-results-data-ard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Analysis results data (ARD)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Analysis results data (ARD)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rtfreporter.ard.ard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtfreporter.ard.Ard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ard
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rtfreporter.ard.Summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#listings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4752,6 +4882,10 @@ each a program that ends in a rendered RTF.</p>
 <tr>
 <td><a href="#importing-tables">Importing tables</a></td>
 <td><code>as_rtftables</code>, <code>as_rtftable</code>, <code>combine_sections</code>, <code>stub_cols</code>, <code>stub_spec</code>, <code>StubSpec</code></td>
+</tr>
+<tr>
+<td><a href="#analysis-results-data-(ard)">Analysis results data (ARD)</a></td>
+<td><code>ard</code>, <code>Ard</code>, <code>Summary</code></td>
 </tr>
 <tr>
 <td><a href="#listings">Listings</a></td>
@@ -15585,6 +15719,618 @@ label row is never spanned: it carries statistics.</p>
 <a id="rtfreporter.stub.StubSpec--source--__codelineno-0-199" name="rtfreporter.stub.StubSpec--source--__codelineno-0-199"></a>    <span class="n">group_summary</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"empty"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">)</span>
 <a id="rtfreporter.stub.StubSpec--source--__codelineno-0-200" name="rtfreporter.stub.StubSpec--source--__codelineno-0-200"></a>    <span class="n">layout</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"merged"</span>
 <a id="rtfreporter.stub.StubSpec--source--__codelineno-0-201" name="rtfreporter.stub.StubSpec--source--__codelineno-0-201"></a>    <span class="n">label_span</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+</code></pre></div></td></tr></table></div>
+              </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="analysis-results-data-ard">Analysis results data (ARD)<a class="headerlink" href="#analysis-results-data-ard" title="Permanent link">&para;</a></h2>
+<p>Build the analysis results data that R rtfreporter's plan engine reads, from a data frame: <code>ard()</code> takes an ordered list of typed operations (<code>Summary</code> for now) and returns an <code>Ard</code>.  The columns and statistic names are cards'; the values are checked against R.</p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="rtfreporter.ard.ard" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">rtfreporter.ard.ard</span>
+
+
+<a href="#rtfreporter.ard.ard" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ard</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">operations</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">analysis_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">population_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Ard</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Build an :class:<code>Ard</code> from <code>data</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>data</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a pandas or polars DataFrame, a dict of columns, or a list of row
+dicts (what the table entry points read).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>by</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the grouping column (one, as a name or a one-item list).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>operations</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>an ordered list of operations, e.g.
+<code>[summary("AGE"), summary(["BMI"], stats=["N", "mean"])]</code>.  Rows come out
+in this order, then the header-N rows.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>levels</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{column: [level, ...]}</code>, the level order of a column and the
+levels with no rows (reported with <code>N = 0</code>).  Without it the order
+of a pandas Categorical / polars Enum is kept, else the sorted
+observed values.  A value outside a given <code>levels</code> is an error.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>output_id, analysis_id, population_id</code>
+            </td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>optional ID columns, placed first
+and only when given.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+        <p>Header N rows are always added, in the shape R reads: the <code>by</code>
+variable's own <code>n</code> / <code>N</code> / <code>p</code> per level (<code>context = "tabulate"</code>)
+and <code>..ard_total_n..</code> (<code>context = "total_n"</code>, the rows kept).  Rows with a missing
+<code>by</code> value are left out of the groups, as cards does.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/rtfreporter/ard.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-185">185</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-186">186</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-187">187</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-188">188</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-189">189</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-190">190</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-191">191</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-192">192</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-193">193</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-194">194</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-195">195</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-196">196</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-197">197</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-198">198</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-199">199</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-200">200</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-201">201</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-202">202</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-203">203</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-204">204</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-205">205</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-206">206</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-207">207</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-208">208</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-209">209</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-210">210</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-211">211</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-212">212</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-213">213</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-214">214</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-215">215</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-216">216</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-217">217</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-218">218</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-219">219</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-220">220</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-221">221</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-222">222</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-223">223</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-224">224</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-225">225</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-226">226</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-227">227</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-228">228</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-229">229</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-230">230</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-231">231</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-232">232</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-233">233</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-234">234</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-235">235</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-236">236</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-237">237</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-238">238</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-239">239</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-240">240</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-241">241</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-242">242</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-243">243</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-244">244</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-245">245</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-246">246</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-247">247</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-248">248</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-249">249</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-250">250</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-251">251</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-252">252</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-253">253</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-254">254</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-255">255</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-256">256</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-257">257</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-258">258</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-259">259</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-260">260</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-261">261</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-262">262</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-263">263</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-264">264</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-265">265</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-266">266</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-267">267</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-268">268</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-269">269</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-270">270</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-271">271</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-272">272</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-273">273</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-274">274</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-275">275</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-276">276</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-277">277</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-278">278</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-279">279</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-280">280</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-281">281</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-282">282</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-283">283</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-284">284</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-285">285</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-286">286</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-287">287</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-288">288</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-289">289</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-290">290</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-291">291</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-292">292</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-293">293</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-294">294</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-295">295</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-296">296</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-297">297</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-298">298</a></span>
+<span class="normal"><a href="#rtfreporter.ard.ard--source--__codelineno-0-299">299</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="rtfreporter.ard.ard--source--__codelineno-0-185" name="rtfreporter.ard.ard--source--__codelineno-0-185"></a><span class="k">def</span><span class="w"> </span><span class="nf">ard</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">operations</span><span class="p">,</span> <span class="n">levels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">analysis_id</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-186" name="rtfreporter.ard.ard--source--__codelineno-0-186"></a>        <span class="n">population_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Ard</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-187" name="rtfreporter.ard.ard--source--__codelineno-0-187"></a><span class="w">    </span><span class="sd">"""Build an :class:`Ard` from ``data``.</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-188" name="rtfreporter.ard.ard--source--__codelineno-0-188"></a>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-189" name="rtfreporter.ard.ard--source--__codelineno-0-189"></a><span class="sd">    Args:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-190" name="rtfreporter.ard.ard--source--__codelineno-0-190"></a><span class="sd">        data: a pandas or polars DataFrame, a dict of columns, or a list of row</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-191" name="rtfreporter.ard.ard--source--__codelineno-0-191"></a><span class="sd">            dicts (what the table entry points read).</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-192" name="rtfreporter.ard.ard--source--__codelineno-0-192"></a><span class="sd">        by: the grouping column (one, as a name or a one-item list).</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-193" name="rtfreporter.ard.ard--source--__codelineno-0-193"></a><span class="sd">        operations: an ordered list of operations, e.g.</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-194" name="rtfreporter.ard.ard--source--__codelineno-0-194"></a><span class="sd">            ``[summary("AGE"), summary(["BMI"], stats=["N", "mean"])]``.  Rows come out</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-195" name="rtfreporter.ard.ard--source--__codelineno-0-195"></a><span class="sd">            in this order, then the header-N rows.</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-196" name="rtfreporter.ard.ard--source--__codelineno-0-196"></a><span class="sd">        levels: ``{column: [level, ...]}``, the level order of a column and the</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-197" name="rtfreporter.ard.ard--source--__codelineno-0-197"></a><span class="sd">            levels with no rows (reported with ``N = 0``).  Without it the order</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-198" name="rtfreporter.ard.ard--source--__codelineno-0-198"></a><span class="sd">            of a pandas Categorical / polars Enum is kept, else the sorted</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-199" name="rtfreporter.ard.ard--source--__codelineno-0-199"></a><span class="sd">            observed values.  A value outside a given ``levels`` is an error.</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-200" name="rtfreporter.ard.ard--source--__codelineno-0-200"></a><span class="sd">        output_id, analysis_id, population_id: optional ID columns, placed first</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-201" name="rtfreporter.ard.ard--source--__codelineno-0-201"></a><span class="sd">            and only when given.</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-202" name="rtfreporter.ard.ard--source--__codelineno-0-202"></a>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-203" name="rtfreporter.ard.ard--source--__codelineno-0-203"></a><span class="sd">    Header N rows are always added, in the shape R reads: the ``by``</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-204" name="rtfreporter.ard.ard--source--__codelineno-0-204"></a><span class="sd">    variable's own ``n`` / ``N`` / ``p`` per level (``context = "tabulate"``)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-205" name="rtfreporter.ard.ard--source--__codelineno-0-205"></a><span class="sd">    and ``..ard_total_n..`` (``context = "total_n"``, the rows kept).  Rows with a missing</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-206" name="rtfreporter.ard.ard--source--__codelineno-0-206"></a><span class="sd">    ``by`` value are left out of the groups, as cards does.</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-207" name="rtfreporter.ard.ard--source--__codelineno-0-207"></a><span class="sd">    """</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-208" name="rtfreporter.ard.ard--source--__codelineno-0-208"></a>    <span class="n">ops</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">operations</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">operations</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="k">else</span> <span class="p">[</span><span class="n">operations</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-209" name="rtfreporter.ard.ard--source--__codelineno-0-209"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">ops</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">o</span><span class="p">,</span> <span class="n">Summary</span><span class="p">)</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">ops</span><span class="p">):</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-210" name="rtfreporter.ard.ard--source--__codelineno-0-210"></a>        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"`operations` must be a non-empty list of operations, such as Summary('AGE')."</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-211" name="rtfreporter.ard.ard--source--__codelineno-0-211"></a>    <span class="n">by_cols</span> <span class="o">=</span> <span class="p">()</span> <span class="k">if</span> <span class="n">by</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_names</span><span class="p">(</span><span class="n">by</span><span class="p">,</span> <span class="s2">"`by`"</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-212" name="rtfreporter.ard.ard--source--__codelineno-0-212"></a>    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">by_cols</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-213" name="rtfreporter.ard.ard--source--__codelineno-0-213"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Only one `by` column is supported for now (the header N of "</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-214" name="rtfreporter.ard.ard--source--__codelineno-0-214"></a>                         <span class="s2">"several columns is not defined yet)."</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-215" name="rtfreporter.ard.ard--source--__codelineno-0-215"></a>    <span class="n">rd</span> <span class="o">=</span> <span class="n">read_input</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-216" name="rtfreporter.ard.ard--source--__codelineno-0-216"></a>    <span class="n">pos</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">rd</span><span class="o">.</span><span class="n">column_names</span><span class="p">)}</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-217" name="rtfreporter.ard.ard--source--__codelineno-0-217"></a>    <span class="n">need</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">by_cols</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="n">v</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">ops</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">o</span><span class="o">.</span><span class="n">variables</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-218" name="rtfreporter.ard.ard--source--__codelineno-0-218"></a>    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">need</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-219" name="rtfreporter.ard.ard--source--__codelineno-0-219"></a>        <span class="k">if</span> <span class="n">c</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">pos</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-220" name="rtfreporter.ard.ard--source--__codelineno-0-220"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Column `</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">` is not in `data` (columns: </span><span class="si">{</span><span class="n">rd</span><span class="o">.</span><span class="n">column_names</span><span class="si">}</span><span class="s2">)."</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-221" name="rtfreporter.ard.ard--source--__codelineno-0-221"></a>    <span class="n">levels</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">levels</span> <span class="ow">or</span> <span class="p">{})</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-222" name="rtfreporter.ard.ard--source--__codelineno-0-222"></a>    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">levels</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-223" name="rtfreporter.ard.ard--source--__codelineno-0-223"></a>        <span class="k">if</span> <span class="n">c</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">pos</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-224" name="rtfreporter.ard.ard--source--__codelineno-0-224"></a>            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"`levels` names column `</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">`, which is not in `data`."</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-225" name="rtfreporter.ard.ard--source--__codelineno-0-225"></a>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-226" name="rtfreporter.ard.ard--source--__codelineno-0-226"></a>    <span class="c1"># the groups: the rows with a non-missing `by`, and the level order</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-227" name="rtfreporter.ard.ard--source--__codelineno-0-227"></a>    <span class="n">rows</span> <span class="o">=</span> <span class="n">rd</span><span class="o">.</span><span class="n">rows</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-228" name="rtfreporter.ard.ard--source--__codelineno-0-228"></a>    <span class="k">if</span> <span class="n">by_cols</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-229" name="rtfreporter.ard.ard--source--__codelineno-0-229"></a>        <span class="n">b</span> <span class="o">=</span> <span class="n">pos</span><span class="p">[</span><span class="n">by_cols</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-230" name="rtfreporter.ard.ard--source--__codelineno-0-230"></a>        <span class="n">kept</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_is_missing</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="n">b</span><span class="p">])]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-231" name="rtfreporter.ard.ard--source--__codelineno-0-231"></a>        <span class="n">observed</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-232" name="rtfreporter.ard.ard--source--__codelineno-0-232"></a>        <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-233" name="rtfreporter.ard.ard--source--__codelineno-0-233"></a>        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">kept</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-234" name="rtfreporter.ard.ard--source--__codelineno-0-234"></a>            <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-235" name="rtfreporter.ard.ard--source--__codelineno-0-235"></a>                <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="n">b</span><span class="p">])</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-236" name="rtfreporter.ard.ard--source--__codelineno-0-236"></a>                <span class="n">observed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="n">b</span><span class="p">])</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-237" name="rtfreporter.ard.ard--source--__codelineno-0-237"></a>        <span class="n">declared</span> <span class="o">=</span> <span class="n">levels</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">by_cols</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">rd</span><span class="o">.</span><span class="n">levels</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">by_cols</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-238" name="rtfreporter.ard.ard--source--__codelineno-0-238"></a>        <span class="k">if</span> <span class="n">declared</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-239" name="rtfreporter.ard.ard--source--__codelineno-0-239"></a>            <span class="n">declared</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-240" name="rtfreporter.ard.ard--source--__codelineno-0-240"></a>            <span class="k">if</span> <span class="n">by_cols</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="n">levels</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-241" name="rtfreporter.ard.ard--source--__codelineno-0-241"></a>                <span class="n">extra</span> <span class="o">=</span> <span class="p">[</span><span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">observed</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-242" name="rtfreporter.ard.ard--source--__codelineno-0-242"></a>                <span class="k">if</span> <span class="n">extra</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-243" name="rtfreporter.ard.ard--source--__codelineno-0-243"></a>                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"`data` has values of `</span><span class="si">{</span><span class="n">by_cols</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">` outside `levels`: "</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-244" name="rtfreporter.ard.ard--source--__codelineno-0-244"></a>                                     <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">extra</span><span class="si">}</span><span class="s2">.  Add them to `levels` or remove those rows."</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-245" name="rtfreporter.ard.ard--source--__codelineno-0-245"></a>            <span class="n">glevels</span> <span class="o">=</span> <span class="n">declared</span> <span class="o">+</span> <span class="p">[</span><span class="n">v</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">observed</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">declared</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-246" name="rtfreporter.ard.ard--source--__codelineno-0-246"></a>        <span class="k">else</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-247" name="rtfreporter.ard.ard--source--__codelineno-0-247"></a>            <span class="n">glevels</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">observed</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">_sort_key</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-248" name="rtfreporter.ard.ard--source--__codelineno-0-248"></a>        <span class="n">groups</span> <span class="o">=</span> <span class="p">[(</span><span class="n">lv</span><span class="p">,</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">kept</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">==</span> <span class="n">lv</span><span class="p">])</span> <span class="k">for</span> <span class="n">lv</span> <span class="ow">in</span> <span class="n">glevels</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-249" name="rtfreporter.ard.ard--source--__codelineno-0-249"></a>    <span class="k">else</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-250" name="rtfreporter.ard.ard--source--__codelineno-0-250"></a>        <span class="n">groups</span> <span class="o">=</span> <span class="p">[(</span><span class="kc">None</span><span class="p">,</span> <span class="n">rows</span><span class="p">)]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-251" name="rtfreporter.ard.ard--source--__codelineno-0-251"></a>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-252" name="rtfreporter.ard.ard--source--__codelineno-0-252"></a>    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-253" name="rtfreporter.ard.ard--source--__codelineno-0-253"></a>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-254" name="rtfreporter.ard.ard--source--__codelineno-0-254"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="n">g_lv</span><span class="p">,</span> <span class="n">variable</span><span class="p">,</span> <span class="n">vlevel</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">digits</span><span class="p">):</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-255" name="rtfreporter.ard.ard--source--__codelineno-0-255"></a>        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">g</span><span class="p">,</span> <span class="n">g_lv</span><span class="p">,</span> <span class="n">variable</span><span class="p">,</span> <span class="n">vlevel</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">digits</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-256" name="rtfreporter.ard.ard--source--__codelineno-0-256"></a>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-257" name="rtfreporter.ard.ard--source--__codelineno-0-257"></a>    <span class="n">gname</span> <span class="o">=</span> <span class="n">by_cols</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">by_cols</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-258" name="rtfreporter.ard.ard--source--__codelineno-0-258"></a>    <span class="k">for</span> <span class="n">op</span> <span class="ow">in</span> <span class="n">ops</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-259" name="rtfreporter.ard.ard--source--__codelineno-0-259"></a>        <span class="c1"># cards' order within one operation: group outer, variable inner</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-260" name="rtfreporter.ard.ard--source--__codelineno-0-260"></a>        <span class="k">for</span> <span class="n">lv</span><span class="p">,</span> <span class="n">grows</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-261" name="rtfreporter.ard.ard--source--__codelineno-0-261"></a>            <span class="k">for</span> <span class="n">var</span> <span class="ow">in</span> <span class="n">op</span><span class="o">.</span><span class="n">variables</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-262" name="rtfreporter.ard.ard--source--__codelineno-0-262"></a>                <span class="n">j</span> <span class="o">=</span> <span class="n">pos</span><span class="p">[</span><span class="n">var</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-263" name="rtfreporter.ard.ard--source--__codelineno-0-263"></a>                <span class="n">vals</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-264" name="rtfreporter.ard.ard--source--__codelineno-0-264"></a>                <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">grows</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-265" name="rtfreporter.ard.ard--source--__codelineno-0-265"></a>                    <span class="n">v</span> <span class="o">=</span> <span class="n">r</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-266" name="rtfreporter.ard.ard--source--__codelineno-0-266"></a>                    <span class="k">if</span> <span class="n">_is_missing</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-267" name="rtfreporter.ard.ard--source--__codelineno-0-267"></a>                        <span class="k">continue</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-268" name="rtfreporter.ard.ard--source--__codelineno-0-268"></a>                    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-269" name="rtfreporter.ard.ard--source--__codelineno-0-269"></a>                        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"`Summary` needs numbers; `</span><span class="si">{</span><span class="n">var</span><span class="si">}</span><span class="s2">` has </span><span class="si">{</span><span class="n">v</span><span class="si">!r}</span><span class="s2">."</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-270" name="rtfreporter.ard.ard--source--__codelineno-0-270"></a>                    <span class="n">vals</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-271" name="rtfreporter.ard.ard--source--__codelineno-0-271"></a>                <span class="n">res</span> <span class="o">=</span> <span class="n">_stats</span><span class="p">(</span><span class="n">vals</span><span class="p">,</span> <span class="n">op</span><span class="o">.</span><span class="n">stats</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-272" name="rtfreporter.ard.ard--source--__codelineno-0-272"></a>                <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">op</span><span class="o">.</span><span class="n">stats</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-273" name="rtfreporter.ard.ard--source--__codelineno-0-273"></a>                    <span class="n">add</span><span class="p">(</span><span class="n">gname</span><span class="p">,</span> <span class="n">lv</span><span class="p">,</span> <span class="n">var</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"summary"</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">_LABELS</span><span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="n">res</span><span class="p">[</span><span class="n">s</span><span class="p">],</span> <span class="n">_DIGITS</span><span class="p">[</span><span class="n">s</span><span class="p">])</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-274" name="rtfreporter.ard.ard--source--__codelineno-0-274"></a>    <span class="c1"># header N: the by variable's own counts, then the study total</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-275" name="rtfreporter.ard.ard--source--__codelineno-0-275"></a>    <span class="k">if</span> <span class="n">by_cols</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-276" name="rtfreporter.ard.ard--source--__codelineno-0-276"></a>        <span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">g</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-277" name="rtfreporter.ard.ard--source--__codelineno-0-277"></a>        <span class="k">for</span> <span class="n">lv</span><span class="p">,</span> <span class="n">grows</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-278" name="rtfreporter.ard.ard--source--__codelineno-0-278"></a>            <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">grows</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-279" name="rtfreporter.ard.ard--source--__codelineno-0-279"></a>            <span class="n">add</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">gname</span><span class="p">,</span> <span class="n">lv</span><span class="p">,</span> <span class="s2">"tabulate"</span><span class="p">,</span> <span class="s2">"n"</span><span class="p">,</span> <span class="s2">"n"</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-280" name="rtfreporter.ard.ard--source--__codelineno-0-280"></a>            <span class="n">add</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">gname</span><span class="p">,</span> <span class="n">lv</span><span class="p">,</span> <span class="s2">"tabulate"</span><span class="p">,</span> <span class="s2">"N"</span><span class="p">,</span> <span class="s2">"N"</span><span class="p">,</span> <span class="n">total</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-281" name="rtfreporter.ard.ard--source--__codelineno-0-281"></a>            <span class="n">add</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">gname</span><span class="p">,</span> <span class="n">lv</span><span class="p">,</span> <span class="s2">"tabulate"</span><span class="p">,</span> <span class="s2">"p"</span><span class="p">,</span> <span class="s2">"%"</span><span class="p">,</span> <span class="n">n</span> <span class="o">/</span> <span class="n">total</span> <span class="k">if</span> <span class="n">total</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-282" name="rtfreporter.ard.ard--source--__codelineno-0-282"></a>    <span class="c1"># cards counts the rows kept after the missing `by` values are removed</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-283" name="rtfreporter.ard.ard--source--__codelineno-0-283"></a>    <span class="n">add</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="n">TOTAL_N</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"total_n"</span><span class="p">,</span> <span class="s2">"N"</span><span class="p">,</span> <span class="s2">"N"</span><span class="p">,</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-284" name="rtfreporter.ard.ard--source--__codelineno-0-284"></a>        <span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">g</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">)</span> <span class="k">if</span> <span class="n">by_cols</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-285" name="rtfreporter.ard.ard--source--__codelineno-0-285"></a>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-286" name="rtfreporter.ard.ard--source--__codelineno-0-286"></a>    <span class="n">ids</span> <span class="o">=</span> <span class="p">[(</span><span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ID_COLUMNS</span><span class="p">,</span> <span class="p">(</span><span class="n">output_id</span><span class="p">,</span> <span class="n">analysis_id</span><span class="p">,</span> <span class="n">population_id</span><span class="p">),</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-287" name="rtfreporter.ard.ard--source--__codelineno-0-287"></a>                                  <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">if</span> <span class="n">v</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-288" name="rtfreporter.ard.ard--source--__codelineno-0-288"></a>    <span class="n">cols</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-289" name="rtfreporter.ard.ard--source--__codelineno-0-289"></a>    <span class="k">if</span> <span class="n">by_cols</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-290" name="rtfreporter.ard.ard--source--__codelineno-0-290"></a>        <span class="n">cols</span> <span class="o">+=</span> <span class="p">[</span><span class="s2">"group1"</span><span class="p">,</span> <span class="s2">"group1_level"</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-291" name="rtfreporter.ard.ard--source--__codelineno-0-291"></a>    <span class="n">cols</span> <span class="o">+=</span> <span class="nb">list</span><span class="p">(</span><span class="n">_VALUE_COLUMNS</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-292" name="rtfreporter.ard.ard--source--__codelineno-0-292"></a>    <span class="n">final</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-293" name="rtfreporter.ard.ard--source--__codelineno-0-293"></a>    <span class="k">for</span> <span class="n">g</span><span class="p">,</span> <span class="n">g_lv</span><span class="p">,</span> <span class="n">var</span><span class="p">,</span> <span class="n">vlevel</span><span class="p">,</span> <span class="n">ctx</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">digits</span><span class="p">,</span> <span class="n">warn</span><span class="p">,</span> <span class="n">err</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-294" name="rtfreporter.ard.ard--source--__codelineno-0-294"></a>        <span class="n">row</span> <span class="o">=</span> <span class="p">[</span><span class="n">v</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-295" name="rtfreporter.ard.ard--source--__codelineno-0-295"></a>        <span class="k">if</span> <span class="n">by_cols</span><span class="p">:</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-296" name="rtfreporter.ard.ard--source--__codelineno-0-296"></a>            <span class="n">row</span> <span class="o">+=</span> <span class="p">[</span><span class="n">g</span><span class="p">,</span> <span class="n">g_lv</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-297" name="rtfreporter.ard.ard--source--__codelineno-0-297"></a>        <span class="n">row</span> <span class="o">+=</span> <span class="p">[</span><span class="n">var</span><span class="p">,</span> <span class="n">vlevel</span><span class="p">,</span> <span class="n">ctx</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">digits</span><span class="p">,</span> <span class="n">warn</span><span class="p">,</span> <span class="n">err</span><span class="p">]</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-298" name="rtfreporter.ard.ard--source--__codelineno-0-298"></a>        <span class="n">final</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+<a id="rtfreporter.ard.ard--source--__codelineno-0-299" name="rtfreporter.ard.ard--source--__codelineno-0-299"></a>    <span class="k">return</span> <span class="n">Ard</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">final</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rtfreporter.ard.Ard" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">rtfreporter.ard.Ard</span>
+
+
+<a href="#rtfreporter.ard.Ard" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>An ARD: <code>columns</code> and <code>rows</code> (tuples, one per result).</p>
+<p>Backend-neutral.  <code>to_records()</code> gives a list of dicts, <code>to_dict()</code> a
+dict of columns, <code>to_pandas()</code> a DataFrame (pandas needed only then).  An
+<code>Ard</code> is also accepted wherever a table input is (<code>rtftable()</code>,
+<code>as_rtftables()</code>).</p>
+
+
+
+
+
+
+
+
+              <details class="mkdocstrings-source">
+                <summary>Source code in <code>src/rtfreporter/ard.py</code></summary>
+                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-39">39</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-40">40</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-41">41</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-42">42</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-43">43</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-75">75</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-76">76</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-77">77</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Ard--source--__codelineno-0-78">78</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="rtfreporter.ard.Ard--source--__codelineno-0-39" name="rtfreporter.ard.Ard--source--__codelineno-0-39"></a><span class="k">class</span><span class="w"> </span><span class="nc">Ard</span><span class="p">:</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-40" name="rtfreporter.ard.Ard--source--__codelineno-0-40"></a><span class="w">    </span><span class="sd">"""An ARD: ``columns`` and ``rows`` (tuples, one per result).</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-41" name="rtfreporter.ard.Ard--source--__codelineno-0-41"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-42" name="rtfreporter.ard.Ard--source--__codelineno-0-42"></a><span class="sd">    Backend-neutral.  ``to_records()`` gives a list of dicts, ``to_dict()`` a</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-43" name="rtfreporter.ard.Ard--source--__codelineno-0-43"></a><span class="sd">    dict of columns, ``to_pandas()`` a DataFrame (pandas needed only then).  An</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-44" name="rtfreporter.ard.Ard--source--__codelineno-0-44"></a><span class="sd">    ``Ard`` is also accepted wherever a table input is (``rtftable()``,</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-45" name="rtfreporter.ard.Ard--source--__codelineno-0-45"></a><span class="sd">    ``as_rtftables()``).</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-46" name="rtfreporter.ard.Ard--source--__codelineno-0-46"></a><span class="sd">    """</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-47" name="rtfreporter.ard.Ard--source--__codelineno-0-47"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-48" name="rtfreporter.ard.Ard--source--__codelineno-0-48"></a>    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"columns"</span><span class="p">,</span> <span class="s2">"rows"</span><span class="p">)</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-49" name="rtfreporter.ard.Ard--source--__codelineno-0-49"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-50" name="rtfreporter.ard.Ard--source--__codelineno-0-50"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-51" name="rtfreporter.ard.Ard--source--__codelineno-0-51"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">columns</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">columns</span><span class="p">)</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-52" name="rtfreporter.ard.Ard--source--__codelineno-0-52"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="nb">tuple</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-53" name="rtfreporter.ard.Ard--source--__codelineno-0-53"></a>        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">:</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-54" name="rtfreporter.ard.Ard--source--__codelineno-0-54"></a>            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">):</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-55" name="rtfreporter.ard.Ard--source--__codelineno-0-55"></a>                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Every ARD row needs one value per column."</span><span class="p">)</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-56" name="rtfreporter.ard.Ard--source--__codelineno-0-56"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-57" name="rtfreporter.ard.Ard--source--__codelineno-0-57"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-58" name="rtfreporter.ard.Ard--source--__codelineno-0-58"></a>        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">)</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-59" name="rtfreporter.ard.Ard--source--__codelineno-0-59"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-60" name="rtfreporter.ard.Ard--source--__codelineno-0-60"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-61" name="rtfreporter.ard.Ard--source--__codelineno-0-61"></a>        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">to_records</span><span class="p">())</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-62" name="rtfreporter.ard.Ard--source--__codelineno-0-62"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-63" name="rtfreporter.ard.Ard--source--__codelineno-0-63"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-64" name="rtfreporter.ard.Ard--source--__codelineno-0-64"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s2">"Ard(</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">)</span><span class="si">}</span><span class="s2"> rows x </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s2"> columns: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-65" name="rtfreporter.ard.Ard--source--__codelineno-0-65"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-66" name="rtfreporter.ard.Ard--source--__codelineno-0-66"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">to_records</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-67" name="rtfreporter.ard.Ard--source--__codelineno-0-67"></a>        <span class="k">return</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">]</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-68" name="rtfreporter.ard.Ard--source--__codelineno-0-68"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-69" name="rtfreporter.ard.Ard--source--__codelineno-0-69"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">]:</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-70" name="rtfreporter.ard.Ard--source--__codelineno-0-70"></a>        <span class="k">return</span> <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">)}</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-71" name="rtfreporter.ard.Ard--source--__codelineno-0-71"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-72" name="rtfreporter.ard.Ard--source--__codelineno-0-72"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">to_pandas</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-73" name="rtfreporter.ard.Ard--source--__codelineno-0-73"></a>        <span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>  <span class="c1"># optional dependency</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-74" name="rtfreporter.ard.Ard--source--__codelineno-0-74"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-75" name="rtfreporter.ard.Ard--source--__codelineno-0-75"></a>        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span> <span class="n">columns</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">))</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-76" name="rtfreporter.ard.Ard--source--__codelineno-0-76"></a>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-77" name="rtfreporter.ard.Ard--source--__codelineno-0-77"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">_as_read</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Read</span><span class="p">:</span>
+<a id="rtfreporter.ard.Ard--source--__codelineno-0-78" name="rtfreporter.ard.Ard--source--__codelineno-0-78"></a>        <span class="k">return</span> <span class="n">Read</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">columns</span><span class="p">),</span> <span class="p">[</span><span class="nb">list</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">rows</span><span class="p">])</span>
+</code></pre></div></td></tr></table></div>
+              </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="rtfreporter.ard.Summary" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">rtfreporter.ard.Summary</span>
+
+
+<a href="#rtfreporter.ard.Summary" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The summary operation: continuous statistics of one or more variables.</p>
+<p><code>Summary("AGE")</code> or <code>Summary(["AGE", "HEIGHT"], stats=["N", "mean"])</code>.
+<code>variables</code> is a column name or a list of names; <code>stats</code> selects (and
+orders) the statistics from <code>N, mean, sd, median, p25, p75, min, max</code>,
+default all eight.</p>
+
+
+
+
+
+
+
+
+              <details class="mkdocstrings-source">
+                <summary>Source code in <code>src/rtfreporter/ard.py</code></summary>
+                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-83"> 83</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-84"> 84</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-85"> 85</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-86"> 86</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-87"> 87</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-88"> 88</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-89"> 89</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-90"> 90</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-91"> 91</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-92"> 92</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-93"> 93</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-94"> 94</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-95"> 95</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-96"> 96</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-97"> 97</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-98"> 98</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-99"> 99</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-100">100</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-101">101</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-102">102</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-103">103</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-106">106</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-107">107</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-108">108</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-109">109</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-110">110</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-111">111</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-112">112</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-113">113</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-114">114</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-115">115</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-116">116</a></span>
+<span class="normal"><a href="#rtfreporter.ard.Summary--source--__codelineno-0-117">117</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="rtfreporter.ard.Summary--source--__codelineno-0-83" name="rtfreporter.ard.Summary--source--__codelineno-0-83"></a><span class="k">class</span><span class="w"> </span><span class="nc">Summary</span><span class="p">:</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-84" name="rtfreporter.ard.Summary--source--__codelineno-0-84"></a><span class="w">    </span><span class="sd">"""The summary operation: continuous statistics of one or more variables.</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-85" name="rtfreporter.ard.Summary--source--__codelineno-0-85"></a>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-86" name="rtfreporter.ard.Summary--source--__codelineno-0-86"></a><span class="sd">    ``Summary("AGE")`` or ``Summary(["AGE", "HEIGHT"], stats=["N", "mean"])``.</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-87" name="rtfreporter.ard.Summary--source--__codelineno-0-87"></a><span class="sd">    ``variables`` is a column name or a list of names; ``stats`` selects (and</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-88" name="rtfreporter.ard.Summary--source--__codelineno-0-88"></a><span class="sd">    orders) the statistics from ``N, mean, sd, median, p25, p75, min, max``,</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-89" name="rtfreporter.ard.Summary--source--__codelineno-0-89"></a><span class="sd">    default all eight.</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-90" name="rtfreporter.ard.Summary--source--__codelineno-0-90"></a><span class="sd">    """</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-91" name="rtfreporter.ard.Summary--source--__codelineno-0-91"></a>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-92" name="rtfreporter.ard.Summary--source--__codelineno-0-92"></a>    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"variables"</span><span class="p">,</span> <span class="s2">"stats"</span><span class="p">)</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-93" name="rtfreporter.ard.Summary--source--__codelineno-0-93"></a>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-94" name="rtfreporter.ard.Summary--source--__codelineno-0-94"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">variables</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-95" name="rtfreporter.ard.Summary--source--__codelineno-0-95"></a>        <span class="n">vs</span> <span class="o">=</span> <span class="n">_names</span><span class="p">(</span><span class="n">variables</span><span class="p">,</span> <span class="s2">"`variables`"</span><span class="p">)</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-96" name="rtfreporter.ard.Summary--source--__codelineno-0-96"></a>        <span class="k">if</span> <span class="n">stats</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-97" name="rtfreporter.ard.Summary--source--__codelineno-0-97"></a>            <span class="n">st</span> <span class="o">=</span> <span class="n">SUMMARY_STATS</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-98" name="rtfreporter.ard.Summary--source--__codelineno-0-98"></a>        <span class="k">else</span><span class="p">:</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-99" name="rtfreporter.ard.Summary--source--__codelineno-0-99"></a>            <span class="n">st</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">([</span><span class="n">stats</span><span class="p">]</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">stats</span><span class="p">)</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-100" name="rtfreporter.ard.Summary--source--__codelineno-0-100"></a>            <span class="n">bad</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">st</span> <span class="k">if</span> <span class="n">s</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SUMMARY_STATS</span><span class="p">]</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-101" name="rtfreporter.ard.Summary--source--__codelineno-0-101"></a>            <span class="k">if</span> <span class="n">bad</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">st</span><span class="p">:</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-102" name="rtfreporter.ard.Summary--source--__codelineno-0-102"></a>                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"`stats` must be from </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">SUMMARY_STATS</span><span class="p">)</span><span class="si">}</span><span class="s2">; got </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">st</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-103" name="rtfreporter.ard.Summary--source--__codelineno-0-103"></a>        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"variables"</span><span class="p">,</span> <span class="n">vs</span><span class="p">)</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-104" name="rtfreporter.ard.Summary--source--__codelineno-0-104"></a>        <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"stats"</span><span class="p">,</span> <span class="n">st</span><span class="p">)</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-105" name="rtfreporter.ard.Summary--source--__codelineno-0-105"></a>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-106" name="rtfreporter.ard.Summary--source--__codelineno-0-106"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-107" name="rtfreporter.ard.Summary--source--__codelineno-0-107"></a>        <span class="k">raise</span> <span class="ne">AttributeError</span><span class="p">(</span><span class="s2">"A Summary operation cannot be changed; make a new one."</span><span class="p">)</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-108" name="rtfreporter.ard.Summary--source--__codelineno-0-108"></a>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-109" name="rtfreporter.ard.Summary--source--__codelineno-0-109"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__eq__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-110" name="rtfreporter.ard.Summary--source--__codelineno-0-110"></a>        <span class="k">return</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">Summary</span><span class="p">)</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-111" name="rtfreporter.ard.Summary--source--__codelineno-0-111"></a>                <span class="ow">and</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">variables</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">stats</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">variables</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">stats</span><span class="p">))</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-112" name="rtfreporter.ard.Summary--source--__codelineno-0-112"></a>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-113" name="rtfreporter.ard.Summary--source--__codelineno-0-113"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__hash__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-114" name="rtfreporter.ard.Summary--source--__codelineno-0-114"></a>        <span class="k">return</span> <span class="nb">hash</span><span class="p">((</span><span class="n">Summary</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">variables</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">stats</span><span class="p">))</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-115" name="rtfreporter.ard.Summary--source--__codelineno-0-115"></a>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-116" name="rtfreporter.ard.Summary--source--__codelineno-0-116"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<a id="rtfreporter.ard.Summary--source--__codelineno-0-117" name="rtfreporter.ard.Summary--source--__codelineno-0-117"></a>        <span class="k">return</span> <span class="sa">f</span><span class="s2">"Summary(variables=</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">variables</span><span class="p">)</span><span class="si">!r}</span><span class="s2">, stats=</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">stats</span><span class="p">)</span><span class="si">!r}</span><span class="s2">)"</span>
 </code></pre></div></td></tr></table></div>
               </details>
 
