@@ -32,7 +32,7 @@ each a program that ends in a rendered RTF.
 | [Pagination strategies and helpers](#pagination-strategies-and-helpers) | `paginate_cols`, `Frame`, `PaginationError`, `add_cont_label` |
 | [Borders](#borders) | `rtf_border_line`, `rtf_border`, `Border`, `BorderSide`, `TableBorder` |
 | [Shared table styles](#shared-table-styles) | `rtf_table_style`, `rtf_table_style_with`, `rtf_table_style_tfl`, `TableStyle` |
-| [Column-width utilities](#column-width-utilities) | `text_width_in`, `auto_col_widths` |
+| [Column-width utilities](#column-width-utilities) | `text_width_in`, `auto_col_widths`, `default_col_widths` |
 | [Assembling multiple RTF files](#assembling-multiple-rtf-files) | `assemble_rtf`, `assemble_folder` |
 | [Post-processing](#post-processing) | `rtf_replace_text` |
 | [Markup](#markup) | `resolve_markup` |
@@ -302,6 +302,8 @@ Measure rendered text and propose column widths.
 ::: rtfreporter.text_width.text_width_in
 
 ::: rtfreporter.text_width.auto_col_widths
+
+::: rtfreporter.default_widths.default_col_widths
 
 
 ## Assembling multiple RTF files

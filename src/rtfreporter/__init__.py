@@ -47,6 +47,7 @@ from .borders import (
 )
 from .catx import catx
 from .config import rtfreporter_options, rtfreporter_reset_defaults
+from .default_widths import default_col_widths
 from .document import (
     RtfDocument,
     generate_rtfreport,
@@ -188,6 +189,7 @@ __all__ = [
     "stub_cols",
     "set_blank_rows",
     "auto_col_widths",
+    "default_col_widths",
     "text_width_in",
     "rtf_replace_text",
     # assemble family

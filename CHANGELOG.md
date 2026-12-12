@@ -83,6 +83,9 @@ wrapped stay (as private helpers where other code still needs them).
   arguments and output.
 - **`fmt_count_paren(bare=)`**: `bare=True` also pads a bare integer count
   into the count field (what `fmt_count_paren_bare()` did).
+- **`default_col_widths()`** (R 4c05c50): the proportions a table that
+  gives no widths gets, as relative widths to start from
+  (`col_rel_width=list(default_col_widths(df).values())`).
 - **`rtf_style()`** (R #804): one style object for every module of a
   document, given to `rtf_document(style=)` / `rtf_config(style=)`.  A shared
   level (`font`, `font_size_half_points`, `row_height_twips`, the four
