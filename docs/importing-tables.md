@@ -47,8 +47,8 @@ single = as_rtftable(df)   # convenience: exactly one page, else an error
 
 `as_rtftables()` accepts any of:
 
-- a **pandas** `DataFrame`,
-- a **polars** `DataFrame`,
+- a **pandas** `DataFrame` or `Series`,
+- a **polars** `DataFrame`, `LazyFrame` (collected) or `Series`,
 - a **great_tables** `GT` object (fully featured — see
   [Importing a great_tables `GT`](#importing-a-great_tables-gt) below),
 - a plain **dict** of columns,
@@ -57,6 +57,27 @@ single = as_rtftable(df)   # convenience: exactly one page, else an error
 
 `as_rtftable()` is a thin wrapper that runs with `split="none"` and returns the
 single resulting page (raising if the input would produce more than one).
+
+Other objects are converted to a DataFrame first: a pandas `Styler` by its
+`.data`, a numpy array with column names, a pyarrow table by `.to_pandas()`.
+
+### A pandas index
+
+A pandas index is read as the leading column(s) when it carries row labels:
+when it is named, has several levels, or is not an integer index.  That covers
+the results of `describe()`, `crosstab()`, `groupby().agg()` and
+`pivot_table()`.  An unnamed integer index (a default or filtered frame) is
+left out.  `index=True` or `index=False` forces it:
+
+```python
+summary = adsl.groupby("TRT01A").agg(n=("USUBJID", "size"))
+as_rtftable(summary)                # columns "TRT01A", "n"
+as_rtftable(adsl[adsl.SAFFL == "Y"])  # no index column
+```
+
+Columns with several levels (a pandas MultiIndex, as from
+`agg({"AGE": ["mean", "std"]})`) make a spanning header, whatever
+`header_sep` is.
 
 ## Spanning headers from delimited names
 
@@ -116,8 +137,8 @@ as_rtftable(df, group_col="grp")                 # blank row inserted at A→B c
 
 ## Missing values
 
-`NaN` / `None` cells are normalised to blank cells during conversion, so a
-pandas `float` column with gaps renders cleanly.
+`None`, `NaN`, and pandas `NaT` / `NA` cells are normalised to blank cells
+during conversion, so a column with gaps renders cleanly.
 
 ## Importing a great_tables `GT`
 

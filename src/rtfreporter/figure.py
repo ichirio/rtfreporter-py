@@ -165,10 +165,11 @@ class Figure:
 # lands at exactly the size asked for, whatever the backend wrote.
 #
 # Dispatch is by capability rather than by package, as in R: an object with
-# `savefig()` (a matplotlib Figure, a seaborn grid) is saved at the size, an
-# object with `save(filename, width, height, dpi)` (a plotnine ggplot) saves
-# itself, and a function of no arguments draws onto a fresh matplotlib figure
-# of the size.
+# `savefig()` (a matplotlib Figure, a seaborn grid) is saved at the size, as is
+# a matplotlib Axes's Figure; an object with `save(filename, width, height,
+# dpi)` (a plotnine ggplot) saves itself, and a function of no arguments draws
+# onto a fresh matplotlib figure of the size.  altair and plotly charts are
+# not read: they are saved as a PNG by the caller.
 
 
 def _rtfplot_is_object(x) -> bool:
@@ -184,6 +185,18 @@ def _rtfplot_render(x, width, height, dpi) -> str:
     for nm, v in (("render_width", width), ("render_height", height), ("render_dpi", dpi)):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
             raise ValueError(f"`{nm}` must be a single positive number.")
+    mod = type(x).__module__.split(".")[0]
+    if mod in ("altair", "plotly"):
+        raise ValueError(
+            f"Cannot draw a {mod} {type(x).__name__}: {mod} charts are not read.  "
+            "Save it as a PNG yourself (altair: chart.save('f.png'); plotly: "
+            "fig.write_image('f.png')) and pass the file path."
+        )
+    if not hasattr(x, "savefig") and hasattr(x, "get_figure") and hasattr(x, "plot"):
+        # a matplotlib Axes (seaborn's axes-level functions, lifelines' KM plot
+        # and pandas' .plot() return one): draw the Figure it is on
+        fig = x.get_figure()
+        x = getattr(fig, "figure", fig)  # a SubFigure's root Figure
     fd, path = tempfile.mkstemp(suffix=".png")
     os.close(fd)
     ok = False
@@ -239,7 +252,9 @@ def rtfplot(
     Args:
         x: A figure.  Either the path to a **PNG or JPEG** file, or a plot
             object to draw: a **matplotlib** ``Figure`` (or anything with a
-            ``savefig()`` method, such as a seaborn grid), a **plotnine** plot
+            ``savefig()`` method, such as a seaborn grid), a matplotlib
+            ``Axes`` (drawn as its Figure: seaborn's axes-level plots,
+            lifelines' KM plot, pandas' ``.plot()``), a **plotnine** plot
             (anything with ``save(filename, width, height, dpi)``), or a
             **function of no arguments** that draws with matplotlib -- it is
             called on a fresh figure of the render size.
