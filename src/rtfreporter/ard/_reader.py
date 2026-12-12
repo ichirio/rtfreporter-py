@@ -78,10 +78,10 @@ def _from_polars(x: Any) -> Frame:
     for nm in x.columns:
         dt = x[nm].dtype
         kind = dt.__name__ if isinstance(dt, type) else type(dt).__name__
+        # Only an Enum has a fixed level order; a polars Categorical has none
+        # (polars 2 removed get_categories), so its levels are the observed ones.
         if kind == "Enum":
             got.levels[nm] = [clean(v) for v in dt.categories.to_list()]
-        elif kind == "Categorical":
-            got.levels[nm] = [clean(v) for v in x[nm].cat.get_categories().to_list()]
     return got
 
 

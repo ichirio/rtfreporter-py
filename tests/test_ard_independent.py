@@ -146,3 +146,16 @@ def test_reader_keeps_a_polars_categorical_order():
     a = rr.ard(df, by="arm", operations=[rr.Summary("age", stats="N")])
     assert sorted(_group_order(a)) == ["A", "B"]
     assert set(a.levels["arm"]) == {"A", "B"}
+
+
+def test_operations_are_immutable_values():
+    s1, s2 = rr.Summary("age", stats=["N", "mean"]), rr.Summary(["age"], stats=("N", "mean"))
+    c1, c2 = rr.Count("sex", values={"sex": "F"}), rr.Count(["sex"], values={"sex": ["F"]})
+    assert s1 == s2 and hash(s1) == hash(s2) and s1 != c1
+    assert c1 == c2 and hash(c1) == hash(c2) and c1 != s1
+    assert repr(s1) == "Summary(variables=['age'], stats=['N', 'mean'])"
+    assert repr(c1) == "Count(variables=['sex'], values={'sex': ['F']}, denominator='column')"
+    with pytest.raises(AttributeError):
+        s1.stats = ("N",)
+    with pytest.raises(AttributeError):
+        c1.values = ()

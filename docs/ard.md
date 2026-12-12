@@ -73,7 +73,7 @@ is 0 for `n` and `N` and 1 for `p`.  The `context` is `tabulate`, or
 
 Rows with a missing `by` value are left out of the groups.  The level order is,
 in turn: `levels={"ARM": [...]}`, the order of a pandas Categorical or a polars
-Enum / Categorical column, then the observed values sorted by code point (R's
+Enum column (a polars Categorical has no fixed order, so its levels are the observed ones), then the observed values sorted by code point (R's
 default locale order can differ when upper and lower case mix).  A declared level
 with no rows is reported with `N = 0`.  With `levels=`, a value outside it is an
 error.  Only one `by` column is supported for now.
