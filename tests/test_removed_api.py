@@ -7,7 +7,7 @@ import rtfreporter as rr
 
 REMOVED = (
     "add_col_header_row", "assemble_files", "assemble_from_spec", "assemble_spec",
-    "assemble_toc", "col_header_from_names", "fmt_count_paren_bare", "format_count_pct",
+    "assemble_toc", "col_header_from_names", "DefaultFormat", "rtf_default_format", "fmt_count_paren_bare", "format_count_pct",
     "paginate", "realign_count_pct", "rtf_border_bottom", "rtf_border_box",
     "rtf_border_none", "rtf_border_side", "rtf_border_tfl", "rtf_border_top",
     "rtf_border_with", "rtf_table_border", "set_header_cell", "toc_entry", "toc_heading",
@@ -34,6 +34,14 @@ def test_removed_arguments_are_gone():
         rr.add_cont_label(chunk=data, label="a")
     with pytest.raises(TypeError):
         rr.text_width_in("abc", size_half_points=18)
+
+
+def test_document_takes_no_default_format():
+    # R #975: rtf_style() replaced rtf_default_format() / default_format=
+    with pytest.raises(TypeError):
+        rr.rtf_document(default_format={"font_size_half_points": 20})
+    with pytest.raises(TypeError):
+        rr.rtf_config(rr.rtf_document(), default_format={"font_size_half_points": 20})
 
 
 def test_assemble_takes_no_toc_page_numbering(tmp_path):

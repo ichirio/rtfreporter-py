@@ -49,17 +49,6 @@ def test_option_resolution_order_in_rtf_page():
     assert rr.rtf_page(margin_left_in=1.0).margin_left_in == 1.0  # explicit beats option
 
 
-def test_rtf_default_format_uses_option():
-    rr.rtfreporter_options(markup="all")
-    assert rr.rtf_default_format().markup == "all"
-    assert rr.rtf_default_format(markup="script").markup == "script"
-
-
-def test_rtf_default_format_validation():
-    with pytest.raises(ValueError):
-        rr.rtf_default_format(row_height_twips=-5)
-
-
 # -- text_width / auto_col_widths --------------------------------------------
 
 

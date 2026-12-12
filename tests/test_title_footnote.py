@@ -3,7 +3,7 @@
 import pytest
 
 from helpers import assert_valid_rtf
-from rtfreporter import DefaultFormat, RtfDocument, rtftable
+from rtfreporter import RtfDocument, rtf_style, rtftable
 
 
 def test_title_text_centered_paragraph():
@@ -29,7 +29,7 @@ def test_footnote_table_has_top_rule():
     assert "\\clbrdrt\\brdrs" in rtf
 
 
-def test_footnote_default_format_is_table():
+def test_footnote_default_form_is_table():
     # footnote renders as a bordered content-width table cell/row
     rtf = RtfDocument().add_table({"A": [1]}, footnote=["note text"]).to_rtf()
     assert "note text\\cell" in rtf
@@ -42,7 +42,7 @@ def test_title_as_string():
 
 def test_footnote_text_format_option():
     doc = RtfDocument(
-        default_format=DefaultFormat(footnote_format="text")
+        style=rtf_style(footnote_format="text")
     ).add_table({"A": [1]}, footnote=["note"])
     rtf = doc.to_rtf()
     assert "note" in rtf
@@ -50,7 +50,7 @@ def test_footnote_text_format_option():
 
 def test_title_table_format_option():
     doc = RtfDocument(
-        default_format=DefaultFormat(title_format="table")
+        style=rtf_style(title_format="table")
     ).add_table({"A": [1]}, title=["Titled"])
     rtf = doc.to_rtf()
     assert "Titled" in rtf
@@ -88,7 +88,7 @@ def test_footnote_row_left_and_right_cells():
 
 def test_footnote_named_row_needs_table_form():
     doc = RtfDocument(
-        default_format=DefaultFormat(footnote_format="text")
+        style=rtf_style(footnote_format="text")
     ).add_table({"A": [1]}, footnote=[{"l": "a", "r": "b"}])
     with pytest.raises(ValueError, match="table form"):
         doc.to_rtf()

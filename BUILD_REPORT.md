@@ -69,7 +69,7 @@ Six are partial (an advanced argument path or a simplified output); none are mis
 | `rtf_document` | `rtf_document` | ✅ | |
 | `rtf_config` | `rtf_config` | 🟡 | `font_table=` raises `NotImplementedError` (single built-in font table) |
 | `rtf_page` | `rtf_page` | ✅ | |
-| `rtf_default_format` | `rtf_default_format` | ✅ | |
+| `rtf_style` | `rtf_style` | 🟡 | cell padding top / bottom, the band `color` and a titles `border` are accepted, not rendered (no such argument yet) |
 | `rtf_tables` | `rtf_tables` | ✅ | |
 | `rtf_figures` | `rtf_figures` | ✅ | |
 | `rtf_section` | `rtf_section` | ✅ | |
@@ -231,7 +231,7 @@ These are intentional, documented design choices — not gaps:
 3. **Python class names with no R counterpart.** The model is exposed as real
    classes: `RtfDocument`, `RtfTable`, `ColSpec`, `SpanCell`, `HeaderRow`,
    `Border`, `BorderSide`, `TableBorder`, `TableStyle`, `HeaderFooter`, `Page`,
-   `DefaultFormat`, `Figure`, `Frame`, `BlankRowsByChange`, `BlankRowsByRule`,
+   `RtfStyle`, `Figure`, `Frame`, `BlankRowsByChange`, `BlankRowsByRule`,
    `PaginationError`. R has no equivalent exported symbols (it uses S3 tags).
 4. **Fluent `RtfDocument` methods alongside the R-named functions.** The
    module-level functions mirror the R API (`rtf_document(...)`,

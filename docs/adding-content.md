@@ -137,7 +137,7 @@ Every call returns a **new** document and leaves the one passed in unchanged, so
 a configured base document can seed several reports safely:
 
 ```python
-base = rtf_document(page=house_page, default_format=house_format)
+base = rtf_document(page=house_page, style=house_style)
 
 report_a = rtf_tables(base, pages_a)   # base stays empty
 report_b = rtf_tables(base, pages_b)   # independent of report_a

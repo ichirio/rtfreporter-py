@@ -88,28 +88,34 @@ This is the copy-on-modify behaviour the R package has; see
 
 ## Fonts, row height and padding
 
-`rtf_default_format()` carries the document-wide typographic defaults:
+`rtf_style()` carries the look of the whole document -- the document-wide
+typographic defaults, and a section per module (`table`, `titles`, `footnotes`,
+`header`, `footer`) under that module's own argument names:
 
 ```python
-from rtfreporter import rtf_default_format, rtf_document
+from rtfreporter import rtf_document, rtf_style
 
-fmt = rtf_default_format(
+style = rtf_style(
     font_size_half_points=18,        # 9 pt (half-points, as RTF counts them)
     row_height_twips=240,
     cell_padding_left_twips=72,
     cell_padding_right_twips=72,
     title_format="text",             # or "table"
     footnote_format="table",
+    table={"cell_valign": "center"}, # for the content tables only
 )
-doc = rtf_document(default_format=fmt)
+doc = rtf_document(style=style)
 ```
 
 Sizes are in **half-points** for fonts and **twips** (1/1440 inch) for
 everything else — RTF's own units, kept rather than converted so values map
 one-to-one onto the emitted control words.
 
-A per-table setting always beats the document default, which in turn beats the
-`rtfreporter.*` option, which beats the factory value.
+A module's own argument (`rtftable()`, `rtf_titles()`, `rtf_header()`, ...)
+always beats the style's section for that module, which beats the style's shared
+level, which beats the `rtfreporter.*` option, which beats the factory value.
+Styles given through `rtf_config(doc, style=)` merge key by key, the later one
+winning.
 
 ## Site-wide defaults
 

@@ -72,10 +72,10 @@ def render_case(case: dict) -> str:
         pages = [rr.style_zone(p, **zones) for p in pages]
 
     page_spec = case.get("page")
-    fmt_spec = case.get("default_format")
+    style_spec = case.get("style")
     doc = rr.rtf_document(
         page=rr.rtf_page(**{k: _pick(v) for k, v in page_spec.items()}) if page_spec else None,
-        default_format=rr.rtf_default_format(**fmt_spec) if fmt_spec else None,
+        style=rr.rtf_style(**style_spec) if style_spec else None,
         font_table=case.get("font_table"),
         watermark=(rr.rtf_watermark(**case["watermark"])
                    if isinstance(case.get("watermark"), dict) else case.get("watermark")),

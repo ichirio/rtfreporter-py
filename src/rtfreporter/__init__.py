@@ -87,7 +87,7 @@ from .listing import (
     listing_wrap_code,
 )
 from .num_format import fmt_numeric, fmt_round, fmt_signif, round_num
-from .page import DefaultFormat, Page, rtf_default_format, rtf_page
+from .page import Page, rtf_page
 from .paginate_cols import paginate_cols
 from .pagination import (
     Frame,
@@ -105,6 +105,7 @@ from .post_hoc import (
     set_col_header,
 )
 from .rtf_replace_text import rtf_replace_text
+from .rtf_style import RtfStyle, rtf_style
 from .rtf_table_style import (
     TableStyle,
     rtf_table_style,
@@ -161,8 +162,8 @@ __all__ = [
     # page / format / config
     "Page",
     "rtf_page",
-    "DefaultFormat",
-    "rtf_default_format",
+    "RtfStyle",
+    "rtf_style",
     "rtf_config",
     "rtfreporter_options",
     "rtfreporter_reset_defaults",

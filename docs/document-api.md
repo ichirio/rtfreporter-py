@@ -58,7 +58,7 @@ fresh Python.
 
 | Functional | Fluent method | Adds |
 |---|---|---|
-| `rtf_document(page=, default_format=, color_table=)` | `RtfDocument(...)` | the document itself |
+| `rtf_document(page=, style=, color_table=)` | `RtfDocument(...)` | the document itself |
 | `rtf_tables(doc, tables, titles=, footnotes=)` | `.add_tables(...)` / `.add_table(...)` | one table page per list element |
 | `rtf_figures(doc, figures, titles=, footnotes=)` | `.add_figure(...)` | one figure per page |
 | `rtf_titles(doc, titles)` | `.titles(...)` | titles for the pages added so far |

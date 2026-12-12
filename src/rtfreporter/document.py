@@ -19,7 +19,15 @@ from .element_style import element_style, resolve_block_width
 from .figure import Figure, rtfplot
 from .footnote_band import footnote_hf, footnote_rows
 from .header_footer import HeaderFooter, normalize_hf
-from .page import DefaultFormat, Page
+from .page import Page
+from .rtf_style import (
+    DocDefaults,
+    RtfStyle,
+    apply_style,
+    check_style_arg,
+    doc_defaults,
+    merge_style,
+)
 from .table import RtfTable, rtftable
 
 #: "Argument not given", where ``None`` is itself a value (a section that
@@ -48,7 +56,7 @@ def _collect_fonts(report) -> list[str]:
     """Every family the document needs: the declared table first (its first
     entry is the default), then any family an element asked for (R
     ``.collect_fonts()`` / ``.collect_report_fonts()``)."""
-    declared = list(report.font_table) if report.font_table else [report.default_format.font]
+    declared = list(report.font_table) if report.font_table else [report.doc_defaults.font]
     wanted = [report.title_style.get("font"), report.footnote_style.get("font")]
     for page in report.pages:
         ct = page.get("content")
@@ -65,7 +73,7 @@ class _Report:
     """Flat model consumed by the render driver."""
 
     page: Page
-    default_format: DefaultFormat
+    doc_defaults: DocDefaults
     color_table: list[str] | None
     sections: list[dict]
     pages: list[dict]
@@ -99,7 +107,7 @@ class RtfDocument:
     def __init__(
         self,
         page: Page | None = None,
-        default_format: DefaultFormat | None = None,
+        style: RtfStyle | None = None,
         color_table: list[str] | None = None,
         program: str | None = None,
         watermark=None,
@@ -121,9 +129,10 @@ class RtfDocument:
         #: The watermark on every page (R ``rtf_document(watermark=)``).
         self.watermark = normalize_watermark(watermark)
         #: The declared fonts, first = the document default (R ``font_table``);
-        #: ``None`` declares ``default_format.font`` alone.
+        #: ``None`` declares the ``font`` option's family alone.
         self.font_table = _font_names(font_table)
-        self.default_format = default_format or DefaultFormat()
+        #: The document's :func:`~rtfreporter.rtf_style`, or ``None``.
+        self.style = check_style_arg(style, "rtf_document")
         self.color_table = list(color_table) if color_table else None
         self._sections: list[dict] = []
         self._pages: list[dict] = []
@@ -145,7 +154,7 @@ class RtfDocument:
         """
         new = RtfDocument.__new__(RtfDocument)
         new.page = self.page
-        new.default_format = self.default_format
+        new.style = self.style
         new.color_table = list(self.color_table) if self.color_table else None
         new.program = self.program
         new.program_fallback = self.program_fallback
@@ -329,14 +338,20 @@ class RtfDocument:
         return path
 
     def _report(self) -> _Report:
+        # The document's style (R #804): the shared level as the document
+        # defaults, each section into its modules where they left a key
+        # unset (see rtf_style.py).
+        pages, sections, title_style, footnote_style = apply_style(
+            self.style, self._pages, self._sections, self.title_style,
+            self.footnote_style)
         return _Report(
             page=self.page,
-            default_format=self.default_format,
+            doc_defaults=doc_defaults(self.style),
             color_table=self.color_table,
-            sections=list(self._sections),
-            pages=list(self._pages),
-            title_style=dict(self.title_style),
-            footnote_style=dict(self.footnote_style),
+            sections=sections,
+            pages=pages,
+            title_style=title_style,
+            footnote_style=footnote_style,
             watermark=self.watermark,
             font_table=self.font_table,
         )
@@ -347,7 +362,7 @@ class RtfDocument:
 
 def rtf_document(
     page: Page | None = None,
-    default_format: DefaultFormat | None = None,
+    style: RtfStyle | None = None,
     color_table: list[str] | None = None,
     program: str | None = None,
     watermark=None,
@@ -362,6 +377,11 @@ def rtf_document(
     fluent :class:`RtfDocument` methods are an equivalent convenience.
 
     Args:
+        style: The document's look, one :func:`~rtfreporter.rtf_style`
+            object: a shared level (font, size, row height, padding, markup,
+            the title and footnote form) and one section per module
+            (``table``, ``titles``, ``footnotes``, ``header``, ``footer``).  A
+            module's own argument wins over it.  ``None`` (default): none.
         program: The path of the program that writes this document, for the
             ``{PROGRAM}`` / ``{PROGRAM_FULL}`` / ``{PROGRAM_NAME}`` /
             ``{PROGRAM_DIR}`` run tokens: the place to say it, once per
@@ -387,10 +407,10 @@ def rtf_document(
             (:func:`rtf_section`), ``None`` there switching it off.
         font_table: The fonts to declare, first = the document default: a list
             of family names (or ``{"name": ...}`` dicts).  ``None`` declares
-            ``default_format.font``.  A font an element asks for (a table's,
+            the ``font`` option's family.  A font an element asks for (a table's,
             a title's, a header's ``font=``) is added after these.
     """
-    return RtfDocument(page=page, default_format=default_format,
+    return RtfDocument(page=page, style=style,
                        color_table=color_table, program=program,
                        watermark=watermark, font_table=font_table,
                        tokens=tokens, program_fallback=program_fallback)
@@ -399,25 +419,26 @@ def rtf_document(
 def rtf_config(
     doc: RtfDocument,
     page=None,
-    default_format=None,
+    style=None,
     color_table=None,
     font_table=None,
     watermark=_NOT_GIVEN,
 ) -> RtfDocument:
-    """Return a copy of ``doc`` with page / default-format / colour overrides.
+    """Return a copy of ``doc`` with page / style / colour overrides.
 
     Mirrors R's ``rtf_config()``: whole-object replacements for ``color_table``,
-    per-field merges for ``page`` and ``default_format``.  ``page`` /
-    ``default_format`` may each be a full :class:`~rtfreporter.Page` /
-    :class:`~rtfreporter.DefaultFormat` object (replaces the whole object) or a
-    dict of field overrides (merged onto the current object).
+    per-field merges for ``page`` and ``style``.  ``page`` may be a full
+    :class:`~rtfreporter.Page` object (replaces the whole object) or a dict of
+    field overrides (merged onto the current object); an
+    :func:`~rtfreporter.rtf_style` sets only the keys it gives, over the
+    document's (the later wins).
 
     Args:
         doc: The :class:`RtfDocument` to reconfigure.
         page: A :class:`~rtfreporter.Page` or a dict of :class:`Page` field
             overrides.
-        default_format: A :class:`~rtfreporter.DefaultFormat` or a dict of field
-            overrides.
+        style: An :func:`~rtfreporter.rtf_style`, **merged key by key** over
+            the document's style: a key it sets wins, the others stay.
         color_table: A replacement colour table (list of hex strings).
         watermark: A new watermark (an :func:`~rtfreporter.rtf_watermark` or a
             string); ``None`` / ``""`` removes it.  Not given: unchanged.
@@ -431,16 +452,11 @@ def rtf_config(
     new_page = doc.page
     if page is not None:
         new_page = replace(doc.page, **page) if isinstance(page, dict) else page
-    new_fmt = doc.default_format
-    if default_format is not None:
-        new_fmt = (
-            replace(doc.default_format, **default_format)
-            if isinstance(default_format, dict)
-            else default_format
-        )
+    check_style_arg(style, "rtf_config")
+    new_style = merge_style(doc.style, style)
     new_colors = doc.color_table if color_table is None else color_table
 
-    out = RtfDocument(page=new_page, default_format=new_fmt, color_table=new_colors,
+    out = RtfDocument(page=new_page, style=new_style, color_table=new_colors,
                       program=doc.program,
                       watermark=doc.watermark if watermark is _NOT_GIVEN else watermark,
                       font_table=doc.font_table if font_table is None else font_table,
@@ -899,7 +915,7 @@ def _resolve_sections(report: _Report) -> list[dict]:
 
 def _generate(report: _Report) -> str:
     geo = report.page.geometry()
-    fmt = report.default_format
+    fmt = report.doc_defaults
     writable = geo["width_twips"] - geo["margin_left_twips"] - geo["margin_right_twips"]
     header_dist = geo["header_dist_twips"]
     footer_dist = geo["footer_dist_twips"]

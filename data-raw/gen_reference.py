@@ -16,8 +16,8 @@ GROUPS: list[tuple[str, str, list[str]]] = [
         "`rtf_document()` through the section and content calls below, then render "
         "it with `generate_rtfreport()`.  Every builder returns a **new** document; "
         "the one passed in is left unchanged, as in R.",
-        ["RtfDocument", "rtf_document", "rtf_config", "rtf_page", "DefaultFormat",
-         "rtf_default_format", "Page", "rtf_watermark", "Watermark",
+        ["RtfDocument", "rtf_document", "rtf_config", "rtf_page", "rtf_style",
+         "RtfStyle", "Page", "rtf_watermark", "Watermark",
          "generate_rtfreport", "rtf_text_tokens", "to_rtf", "save"],
     ),
     (

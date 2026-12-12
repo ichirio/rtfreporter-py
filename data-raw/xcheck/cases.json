@@ -912,7 +912,7 @@
         ],
         "table_width_pct": 60
       },
-      "default_format": {
+      "style": {
         "footnote_format": "text",
         "title_format": "table",
         "title_width": "page"

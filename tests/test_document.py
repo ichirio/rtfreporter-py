@@ -2,12 +2,12 @@
 
 from helpers import assert_valid_rtf
 from rtfreporter import (
-    DefaultFormat,
     Page,
     RtfDocument,
     rtf_document,
     rtf_footer,
     rtf_header,
+    rtf_style,
     rtftable,
     save,
     to_rtf,
@@ -44,12 +44,12 @@ def test_portrait_no_landscape_in_preamble():
 
 
 def test_custom_font_family():
-    doc = RtfDocument(default_format=DefaultFormat(font="Arial")).add_table({"A": [1]})
+    doc = RtfDocument(style=rtf_style(font="Arial")).add_table({"A": [1]})
     assert "Arial;" in doc.to_rtf()
 
 
 def test_font_size_command():
-    doc = RtfDocument(default_format=DefaultFormat(font_size_half_points=20)).add_table({"A": [1]})
+    doc = RtfDocument(style=rtf_style(font_size_half_points=20)).add_table({"A": [1]})
     assert "\\fs20" in doc.to_rtf()
 
 

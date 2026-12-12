@@ -320,8 +320,8 @@ Landscape, because a listing is wide; a title block, a footnote block, and the
 file:
 
 ```python
-from rtfreporter import (generate_rtfreport, rtf_default_format, rtf_document,
-                         rtf_footer, rtf_header, rtf_section, rtf_tables)
+from rtfreporter import (generate_rtfreport, rtf_document, rtf_footer,
+                         rtf_header, rtf_section, rtf_style, rtf_tables)
 
 pages = as_rtftables(adsl, listing=spec, max_rows=8)
 
@@ -329,7 +329,7 @@ doc = rtf_document(
     page=rtf_page(orientation="landscape", paper_size="A4",
                   margin_top_in=0.5, margin_bottom_in=0.5,
                   margin_left_in=0.5, margin_right_in=0.5),
-    default_format=rtf_default_format(font_size_half_points=16),
+    style=rtf_style(font_size_half_points=16),
 )
 doc = rtf_section(
     doc,
