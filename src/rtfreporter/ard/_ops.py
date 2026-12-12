@@ -57,10 +57,13 @@ class Count:
             ``cards::ard_tabulate_value``).  Variables not in it give every
             level.  ``N`` and ``p`` still use all the rows of the group.  A value
             that is not a level of the variable is an error.
-        denominator: what ``N`` counts.  ``"column"`` (default): the rows of the
+        denominator: what ``N`` counts.  Default ``None``: use the ``denominator``
+            given to :func:`ard` (the group's header N), or ``"column"`` if there is
+            none.  ``"column"``: the rows of the
             group with a non-missing value.  ``"row"``: the rows of the level
             over all groups.  ``"cell"``: all rows with a non-missing value.  Or
             a data frame (the analysis population): the rows of the group in it.
+            A setting here wins over the one of :func:`ard`.
 
     A missing value is not a level and is not in ``N``.  A declared level with no
     rows (see ``levels=`` of :func:`ard`, or a pandas Categorical) has ``n = 0``.
@@ -70,7 +73,7 @@ class Count:
 
     __slots__ = ("variables", "values", "denominator")
 
-    def __init__(self, variables, *, values=None, denominator="column"):
+    def __init__(self, variables, *, values=None, denominator=None):
         vs = _names(variables, "`variables`")
         sel = ()
         if values is not None:
@@ -88,8 +91,9 @@ class Count:
                     raise ValueError(f"`values` for `{k}` repeats a value: {list(lst)}.")
                 items.append((k, lst))
             sel = tuple(items)
-        if not (isinstance(denominator, str) and denominator in DENOMINATORS):
-            if isinstance(denominator, str) or denominator is None:
+        if denominator is not None and not (isinstance(denominator, str)
+                                            and denominator in DENOMINATORS):
+            if isinstance(denominator, str):
                 raise ValueError(f"`denominator` must be one of {list(DENOMINATORS)} or a data "
                                  f"frame; got {denominator!r}.")
         object.__setattr__(self, "variables", vs)
@@ -103,14 +107,17 @@ class Count:
         return (isinstance(other, Count) and self.variables == other.variables
                 and self.values == other.values
                 and (self.denominator == other.denominator
-                     if isinstance(self.denominator, str) else self.denominator is other.denominator))
+                     if isinstance(self.denominator, str) or self.denominator is None
+                     else self.denominator is other.denominator))
 
     def __hash__(self):
-        den = self.denominator if isinstance(self.denominator, str) else id(self.denominator)
+        den = (self.denominator if isinstance(self.denominator, str) or self.denominator is None
+               else id(self.denominator))
         return hash((Count, self.variables, self.values, den))
 
     def __repr__(self):
-        den = self.denominator if isinstance(self.denominator, str) else "<data frame>"
+        den = self.denominator if (isinstance(self.denominator, str)
+                                   or self.denominator is None) else "<data frame>"
         sel = {k: list(v) for k, v in self.values}
         return f"Count(variables={list(self.variables)!r}, values={sel or None!r}, denominator={den!r})"
 

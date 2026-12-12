@@ -10,6 +10,14 @@ The version is **0.5.0.dev0**.
 
 ### Added
 
+- `ard()` takes `denominator=` (the population frame, e.g. ADSL), `subject=` and
+  `header_n=` (default `True`).  The header N (BIGN) is counted from the population,
+  with distinct subjects when `subject` is given; an arm with no rows in `data` still
+  gets its header N rows.  Repeated subjects in `data` with no `denominator` is a
+  `ValueError` naming both fixes.  A `Count` with no `denominator` of its own uses the
+  one of `ard()` (`Count`'s default is now `None`, meaning that, else `"column"`).
+  Checked against cards (`header_n_population`).
+
 - `ard_bind(*ards, output_id=, analysis_id=, population_id=)` combines ARDs: rows in
   input order, the union of columns and `levels` (a level-order conflict is an error
   naming the variable), IDs filled in where missing.  Rows that differ in an ID are

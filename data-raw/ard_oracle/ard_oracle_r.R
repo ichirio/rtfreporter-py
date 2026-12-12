@@ -11,6 +11,10 @@
 # removes the rows with a missing `by` value before it counts, so a level that
 # occurs only in such rows is not a level.
 #
+# A case with `ard_denominator` takes its header-N rows (the `by` variable's n / N / p
+# and ..ard_total_n..) from the population frame, ard_stack(adsl, .by =, .total_n = TRUE),
+# and its counts use that frame as the denominator, as ard(..., denominator=ADSL).
+#
 # Usage (repo root):
 #   R_LIBS=<libs with cards 0.9.0> Rscript data-raw/ard_oracle/ard_oracle_r.R
 
@@ -43,6 +47,8 @@ for (nm in names(cases)) {
                   value = lapply(op$values, function(e) e[[1L]])))
     }
     den <- if (is.null(op$denominator)) "column" else op$denominator
+    # `ard_denominator`: Count inherits the population given to ard()
+    if (isTRUE(cs$ard_denominator) && is.null(op$denominator)) den <- "frame"
     if (den == "frame") den <- as.data.frame(lapply(cs$denominator_frame, col))
     call("ard_tabulate", variables = v, denominator = den)
   })
@@ -56,7 +62,17 @@ for (nm in names(cases)) {
   })
   is_header <- function(x) x$variable %in% c(cs$by, "..ard_total_n..")
   body <- do.call(rbind, lapply(parts, function(x) x[!is_header(x), , drop = FALSE]))
-  res <- rbind(body, parts[[1L]][is_header(parts[[1L]]), , drop = FALSE])
+  hdr <- parts[[1L]][is_header(parts[[1L]]), , drop = FALSE]
+  if (isTRUE(cs$ard_denominator)) {
+    # the header N (BIGN) comes from the population (ADSL), one row per subject
+    pop <- as.data.frame(lapply(cs$denominator_frame, col), stringsAsFactors = FALSE)
+    pop[[cs$by]] <- factor(pop[[cs$by]], levels = unlist(cs$levels[[cs$by]]))
+    ph <- as.data.frame(suppressMessages(ard_stack(
+      pop, ard_tabulate(variables = all_of(cs$subject)),
+      .by = all_of(cs$by), .total_n = TRUE, .overall = FALSE)))
+    hdr <- ph[is_header(ph), , drop = FALSE]
+  }
+  res <- rbind(body, hdr)
   res <- as.data.frame(res)
   rows <- lapply(seq_len(nrow(res)), function(i) {
     list(group1 = one(res$group1[[i]]), group1_level = one(res$group1_level[[i]]),
