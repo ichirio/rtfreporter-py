@@ -278,5 +278,455 @@
     "z"
    ]
   }
+ },
+ "count_several_groups": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "B",
+    "B",
+    "B",
+    "C",
+    "C",
+    "C",
+    "C",
+    "C"
+   ],
+   "x": [
+    "u",
+    "v",
+    "u",
+    "w",
+    "w",
+    "u",
+    "v",
+    "u",
+    "u",
+    "u",
+    "v",
+    "w"
+   ],
+   "y": [
+    "lo",
+    "hi",
+    "lo",
+    "hi",
+    "hi",
+    "hi",
+    "lo",
+    "lo",
+    "hi",
+    "lo",
+    "lo",
+    "hi"
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "x",
+     "y"
+    ]
+   }
+  ]
+ },
+ "count_unobserved_level": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "B",
+    "B",
+    "B"
+   ],
+   "x": [
+    "u",
+    "u",
+    "v",
+    "u",
+    "u"
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "x"
+    ]
+   }
+  ],
+  "levels": {
+   "x": [
+    "u",
+    "v",
+    "z"
+   ],
+   "g": [
+    "B",
+    "A"
+   ]
+  }
+ },
+ "count_missing_values": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "B",
+    "C",
+    "C",
+    "C"
+   ],
+   "x": [
+    "u",
+    null,
+    "v",
+    "u",
+    "v",
+    null,
+    null,
+    null
+   ],
+   "y": [
+    "a",
+    "a",
+    "a",
+    "a",
+    null,
+    "a",
+    "a",
+    "b"
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "x",
+     "y"
+    ]
+   }
+  ]
+ },
+ "count_missing_by": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    null,
+    "B",
+    "B",
+    null,
+    "A"
+   ],
+   "x": [
+    "u",
+    "v",
+    "w",
+    "u",
+    null,
+    "w",
+    "u"
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "x"
+    ]
+   }
+  ]
+ },
+ "count_zero_rows_group": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "B"
+   ],
+   "x": [
+    "u",
+    "v",
+    "v",
+    "u",
+    "u"
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "x"
+    ]
+   }
+  ],
+  "levels": {
+   "g": [
+    "A",
+    "B",
+    "C"
+   ]
+  }
+ },
+ "count_logical_and_01": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "B",
+    "C"
+   ],
+   "l": [
+    true,
+    false,
+    null,
+    true,
+    true,
+    null
+   ],
+   "z": [
+    1,
+    0,
+    1,
+    1,
+    1,
+    0
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "l",
+     "z"
+    ]
+   }
+  ]
+ },
+ "count_values": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "B",
+    "C"
+   ],
+   "x": [
+    "u",
+    "v",
+    "u",
+    "u",
+    "v",
+    null
+   ],
+   "l": [
+    true,
+    false,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "x"
+    ],
+    "values": {
+     "x": "u"
+    }
+   },
+   {
+    "type": "count",
+    "variables": [
+     "l"
+    ],
+    "values": {
+     "l": true
+    }
+   }
+  ]
+ },
+ "count_denominator_row": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "B",
+    "C"
+   ],
+   "x": [
+    "u",
+    "v",
+    "u",
+    "u",
+    "v",
+    "v"
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "x"
+    ],
+    "denominator": "row"
+   }
+  ]
+ },
+ "count_denominator_cell": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "B",
+    "C"
+   ],
+   "x": [
+    "u",
+    "v",
+    "u",
+    "u",
+    "v",
+    null
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "x"
+    ],
+    "denominator": "cell"
+   }
+  ]
+ },
+ "count_denominator_frame": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "B",
+    "B"
+   ],
+   "x": [
+    "u",
+    "v",
+    "u",
+    "u"
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "count",
+    "variables": [
+     "x"
+    ],
+    "denominator": "frame"
+   }
+  ],
+  "denominator_frame": {
+   "g": [
+    "A",
+    "A",
+    "A",
+    "A",
+    "B",
+    "B",
+    "B",
+    null,
+    "C"
+   ]
+  }
+ },
+ "mixed_summary_count": {
+  "data": {
+   "g": [
+    "A",
+    "A",
+    "A",
+    "B",
+    "B",
+    "B",
+    "B"
+   ],
+   "x": [
+    1.5,
+    2.5,
+    null,
+    4,
+    5,
+    6,
+    9
+   ],
+   "c": [
+    "u",
+    "v",
+    "v",
+    "u",
+    "u",
+    "v",
+    "w"
+   ],
+   "w": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  "by": "g",
+  "operations": [
+   {
+    "type": "summary",
+    "variables": [
+     "x"
+    ]
+   },
+   {
+    "type": "count",
+    "variables": [
+     "c"
+    ]
+   },
+   {
+    "type": "summary",
+    "variables": [
+     "w"
+    ]
+   }
+  ]
  }
 }

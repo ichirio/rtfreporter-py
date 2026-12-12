@@ -5,7 +5,11 @@
 # the cards and R versions.  For the summary operation the reference is
 #   cards::ard_stack(data, cards::ard_summary(variables = ...),
 #                    .by = <by>, .total_n = TRUE, .overall = FALSE)
-# which also gives the header-N rows.
+# which also gives the header-N rows.  The count operation uses
+# cards::ard_tabulate() (cards::ard_tabulate_value() when `values` is given)
+# in an ard_stack() call of its own, in the order of `operations`.  ard_stack()
+# removes the rows with a missing `by` value before it counts, so a level that
+# occurs only in such rows is not a level.
 #
 # Usage (repo root):
 #   R_LIBS=<libs with cards 0.9.0> Rscript data-raw/ard_oracle/ard_oracle_r.R
@@ -27,9 +31,32 @@ for (nm in names(cases)) {
   if (!is.null(cs$levels)) {
     for (k in names(cs$levels)) d[[k]] <- factor(d[[k]], levels = unlist(cs$levels[[k]]))
   }
-  res <- suppressMessages(ard_stack(
-    d, ard_summary(variables = all_of(unlist(cs$variables))),
-    .by = all_of(cs$by), .total_n = TRUE, .overall = FALSE))
+  # `operations` (new cases) is an ordered list of summary / count calls; the
+  # older cases give `variables` and mean one summary call.
+  ops <- cs$operations
+  if (is.null(ops)) ops <- list(list(type = "summary", variables = cs$variables))
+  calls <- lapply(ops, function(op) {
+    v <- call("all_of", unlist(op$variables))
+    if (op$type == "summary") return(call("ard_summary", variables = v))
+    if (length(op$values) > 0L) {
+      return(call("ard_tabulate_value", variables = v,
+                  value = lapply(op$values, function(e) e[[1L]])))
+    }
+    den <- if (is.null(op$denominator)) "column" else op$denominator
+    if (den == "frame") den <- as.data.frame(lapply(cs$denominator_frame, col))
+    call("ard_tabulate", variables = v, denominator = den)
+  })
+  # one ard_stack() call per operation, so the rows keep the order of
+  # `operations` (a single ard_stack() call interleaves the operations within
+  # each group); the header-N rows (the `by` variable and the total) come once, after the body.
+  parts <- lapply(calls, function(cl) {
+    as.data.frame(suppressMessages(eval(as.call(c(
+      list(quote(ard_stack), quote(d)), list(cl),
+      list(.by = call("all_of", cs$by), .total_n = TRUE, .overall = FALSE))))))
+  })
+  is_header <- function(x) x$variable %in% c(cs$by, "..ard_total_n..")
+  body <- do.call(rbind, lapply(parts, function(x) x[!is_header(x), , drop = FALSE]))
+  res <- rbind(body, parts[[1L]][is_header(parts[[1L]]), , drop = FALSE])
   res <- as.data.frame(res)
   rows <- lapply(seq_len(nrow(res)), function(i) {
     list(group1 = one(res$group1[[i]]), group1_level = one(res$group1_level[[i]]),

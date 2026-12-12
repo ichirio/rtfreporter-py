@@ -3,14 +3,16 @@
 ``ard()`` takes a data frame and an ordered list of typed operations and
 returns an :class:`Ard`: rows in the shape R rtfreporter's plan engine reads
 (the columns and ``stat_name`` values of the R ``cards`` package), computed in
-pure Python.  This release has one operation, :func:`summary`; counts,
-confidence intervals and hierarchies are added as further operation types.
+pure Python.  The operations are :class:`Summary` (continuous statistics) and
+:class:`Count` (counts and percents of categories); confidence intervals and
+hierarchies are added as further operation types.
 
 The functions and arguments are this package's own; the data vocabulary
 (column names, ``context``, ``stat_name``, the ``..ard_total_n..`` marker) is
 cards', because the R engine reads those names.  Values follow R: quartiles by
 ``quantile(type = 2)``, ``sd`` with ``n - 1`` (missing below two values),
-missing values left out and ``N`` the count of the rest.
+missing values left out and ``N`` the count of the rest; counts as
+``cards::ard_tabulate`` (``N`` is the denominator, ``p`` a fraction).
 """
 
 from __future__ import annotations
@@ -32,6 +34,10 @@ _LABELS = {"N": "N", "mean": "Mean", "sd": "SD", "median": "Median", "p25": "Q1"
            "p75": "Q3", "min": "Min", "max": "Max"}
 #: cards' `fmt_fun` for each statistic: the number of decimals.
 _DIGITS = {"N": 0, "mean": 1, "sd": 1, "median": 1, "p25": 1, "p75": 1, "min": 1, "max": 1}
+#: The statistics of :class:`Count`, with cards' labels and `fmt_fun` digits
+#: (cards formats ``p`` as a percent with one decimal; here ``p`` stays a fraction).
+_COUNT_STATS = (("n", "n", 0), ("N", "N", 0), ("p", "%", 1))
+_DENOMINATORS = ("column", "row", "cell")
 
 
 # ---------------------------------------------------------------- container
@@ -117,6 +123,79 @@ class Summary:
         return f"Summary(variables={list(self.variables)!r}, stats={list(self.stats)!r})"
 
 
+class Count:
+    """The count operation: counts and percents of categorical variables.
+
+    ``Count("SEX")``, ``Count(["SEX", "RACE"])`` or
+    ``Count("AESER", values={"AESER": "Y"})``.  Each level of a variable gives
+    three rows, ``n`` (the count), ``N`` (the denominator) and ``p`` (``n / N``,
+    a fraction in 0 to 1), as ``cards::ard_tabulate`` does.
+
+    Args:
+        variables: a column name or a list of names.
+        values: ``None`` (every level) or ``{variable: value}`` /
+            ``{variable: [value, ...]}``, the levels to output (like
+            ``cards::ard_tabulate_value``).  Variables not in it give every
+            level.  ``N`` and ``p`` still use all the rows of the group.  A value
+            that is not a level of the variable is an error.
+        denominator: what ``N`` counts.  ``"column"`` (default): the rows of the
+            group with a non-missing value.  ``"row"``: the rows of the level
+            over all groups.  ``"cell"``: all rows with a non-missing value.  Or
+            a data frame (the analysis population): the rows of the group in it.
+
+    A missing value is not a level and is not in ``N``.  A declared level with no
+    rows (see ``levels=`` of :func:`ard`, or a pandas Categorical) has ``n = 0``.
+    A ``bool`` column always has the levels ``False`` and ``True``.  When ``N``
+    is 0, ``p`` is missing.
+    """
+
+    __slots__ = ("variables", "values", "denominator")
+
+    def __init__(self, variables, *, values=None, denominator="column"):
+        vs = _names(variables, "`variables`")
+        sel = ()
+        if values is not None:
+            if not isinstance(values, dict) or not values:
+                raise TypeError("`values` must be a dict of variable -> value or list of values.")
+            extra = [k for k in values if k not in vs]
+            if extra:
+                raise ValueError(f"`values` names {extra}, which are not in `variables` {list(vs)}.")
+            items = []
+            for k, v in values.items():
+                lst = tuple(v) if isinstance(v, (list, tuple)) else (v,)
+                if not lst or any(_is_missing(x) for x in lst):
+                    raise ValueError(f"`values` for `{k}` must be one or more non-missing values.")
+                if len(set(lst)) != len(lst):
+                    raise ValueError(f"`values` for `{k}` repeats a value: {list(lst)}.")
+                items.append((k, lst))
+            sel = tuple(items)
+        if not (isinstance(denominator, str) and denominator in _DENOMINATORS):
+            if isinstance(denominator, str) or denominator is None:
+                raise ValueError(f"`denominator` must be one of {list(_DENOMINATORS)} or a data "
+                                 f"frame; got {denominator!r}.")
+        object.__setattr__(self, "variables", vs)
+        object.__setattr__(self, "values", sel)
+        object.__setattr__(self, "denominator", denominator)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("A Count operation cannot be changed; make a new one.")
+
+    def __eq__(self, other):
+        return (isinstance(other, Count) and self.variables == other.variables
+                and self.values == other.values
+                and (self.denominator == other.denominator
+                     if isinstance(self.denominator, str) else self.denominator is other.denominator))
+
+    def __hash__(self):
+        den = self.denominator if isinstance(self.denominator, str) else id(self.denominator)
+        return hash((Count, self.variables, self.values, den))
+
+    def __repr__(self):
+        den = self.denominator if isinstance(self.denominator, str) else "<data frame>"
+        sel = {k: list(v) for k, v in self.values}
+        return f"Count(variables={list(self.variables)!r}, values={sel or None!r}, denominator={den!r})"
+
+
 def _names(x, what) -> tuple:
     if isinstance(x, str):
         return (x,)
@@ -180,6 +259,68 @@ def _sort_key(v):
     return (0, v) if isinstance(v, (int, float)) and not isinstance(v, bool) else (1, str(v))
 
 
+def _domain(rd, rows, var, j, declared):
+    """The levels of a counted variable: ``levels=``, the Categorical / Enum
+    order, ``False`` and ``True`` for a bool column, else the observed values
+    sorted.  A missing value is never a level.  ``rows`` are the rows after those
+    with a missing ``by`` are left out (cards' ``ard_stack()`` does that first)."""
+    seen = []
+    have = set()
+    for r in rows:
+        v = r[j]
+        if not _is_missing(v) and v not in have:
+            have.add(v)
+            seen.append(v)
+    if var in declared:
+        dom = list(declared[var])
+        extra = [v for v in seen if v not in dom]
+        if extra:
+            raise ValueError(f"`data` has values of `{var}` outside `levels`: {extra}.  "
+                             f"Add them to `levels` or remove those rows.")
+        return dom
+    if var in rd.levels:
+        dom = list(rd.levels[var])
+        return dom + [v for v in seen if v not in dom]
+    if seen and all(isinstance(v, bool) for v in seen):
+        return [False, True]
+    return sorted(seen, key=_sort_key)
+
+
+def _selected(op, var, dom):
+    """The levels of ``var`` that ``op`` outputs, in output order."""
+    chosen = dict(op.values).get(var)
+    if chosen is None:
+        return dom
+    sel = []
+    for want in chosen:
+        hit = [d for d in dom if d == want]
+        if not hit:
+            raise ValueError(f"`Count` value {want!r} is not a level of `{var}` (levels: {dom}).")
+        sel.append(hit[0])
+    return sel
+
+
+def _count_rows(op, col, sel, grows, groups, frame_n):
+    """The (level, stat name, label, value, digits) rows of one variable in one group."""
+    mine = [r[col] for r in grows if not _is_missing(r[col])]
+    out = []
+    for level in sel:
+        n = sum(1 for v in mine if v == level)
+        if frame_n is not None:
+            big = frame_n
+        elif op.denominator == "row":
+            big = sum(1 for _, g in groups for r in g
+                      if not _is_missing(r[col]) and r[col] == level)
+        elif op.denominator == "cell":
+            big = sum(1 for _, g in groups for r in g if not _is_missing(r[col]))
+        else:
+            big = len(mine)
+        values = {"n": n, "N": big, "p": n / big if big else None}
+        for name, label, digits in _COUNT_STATS:
+            out.append((level, name, label, values[name], digits))
+    return out
+
+
 # --------------------------------------------------------------------- ard()
 
 def ard(data, *, by=None, operations, levels=None, output_id=None, analysis_id=None,
@@ -191,10 +332,11 @@ def ard(data, *, by=None, operations, levels=None, output_id=None, analysis_id=N
             dicts (what the table entry points read).
         by: the grouping column (one, as a name or a one-item list).
         operations: an ordered list of operations, e.g.
-            ``[summary("AGE"), summary(["BMI"], stats=["N", "mean"])]``.  Rows come out
-            in this order, then the header-N rows.
+            ``[Summary("AGE"), Count("SEX"), Summary(["BMI"], stats=["N", "mean"])]``.
+            Rows come out in this order, then the header-N rows.
         levels: ``{column: [level, ...]}``, the level order of a column and the
-            levels with no rows (reported with ``N = 0``).  Without it the order
+            levels with no rows (``N = 0`` for a ``by`` level, ``n = 0`` for a
+            counted variable).  Without it the order
             of a pandas Categorical / polars Enum is kept, else the sorted
             observed values.  A value outside a given ``levels`` is an error.
         output_id, analysis_id, population_id: optional ID columns, placed first
@@ -206,8 +348,9 @@ def ard(data, *, by=None, operations, levels=None, output_id=None, analysis_id=N
     ``by`` value are left out of the groups, as cards does.
     """
     ops = list(operations) if isinstance(operations, (list, tuple)) else [operations]
-    if not ops or not all(isinstance(o, Summary) for o in ops):
-        raise TypeError("`operations` must be a non-empty list of operations, such as Summary('AGE').")
+    if not ops or not all(isinstance(o, (Summary, Count)) for o in ops):
+        raise TypeError("`operations` must be a non-empty list of operations, such as "
+                        "Summary('AGE') or Count('SEX').")
     by_cols = () if by is None else _names(by, "`by`")
     if len(by_cols) > 1:
         raise ValueError("Only one `by` column is supported for now (the header N of "
@@ -249,16 +392,45 @@ def ard(data, *, by=None, operations, levels=None, output_id=None, analysis_id=N
     else:
         groups = [(None, rows)]
 
+    used = [r for r in rows if not _is_missing(r[pos[by_cols[0]]])] if by_cols else rows
+    # counts: the levels to output per variable, and the denominator frame's group sizes
+    cplan = {}
+    for k, op in enumerate(ops):
+        if not isinstance(op, Count):
+            continue
+        for var in op.variables:
+            cplan[(k, var)] = (pos[var], _selected(op, var, _domain(rd, used, var, pos[var], levels)))
+        if not isinstance(op.denominator, str):
+            den = read_input(op.denominator)
+            if by_cols:
+                if by_cols[0] not in den.column_names:
+                    raise ValueError(f"The `denominator` frame has no column `{by_cols[0]}` "
+                                     f"(columns: {den.column_names}).")
+                dj = den.column_names.index(by_cols[0])
+                cplan[(k, None)] = {lv: sum(1 for r in den.rows
+                                            if not _is_missing(r[dj]) and r[dj] == lv)
+                                    for lv, _ in groups}
+            else:
+                cplan[(k, None)] = {None: len(den.rows)}
+
     out = []
 
     def add(g, g_lv, variable, vlevel, context, name, label, value, digits):
         out.append((g, g_lv, variable, vlevel, context, name, label, value, digits, None, None))
 
     gname = by_cols[0] if by_cols else None
-    for op in ops:
+    for k, op in enumerate(ops):
         # cards' order within one operation: group outer, variable inner
         for lv, grows in groups:
             for var in op.variables:
+                if isinstance(op, Count):
+                    col, sel = cplan[(k, var)]
+                    ctx = "tabulate_value" if var in dict(op.values) else "tabulate"
+                    fn = cplan[(k, None)][lv] if (k, None) in cplan else None
+                    for level, name, label, value, digits in _count_rows(
+                            op, col, sel, grows, groups, fn):
+                        add(gname, lv, var, level, ctx, name, label, value, digits)
+                    continue
                 j = pos[var]
                 vals = []
                 for r in grows:
@@ -278,7 +450,7 @@ def ard(data, *, by=None, operations, levels=None, output_id=None, analysis_id=N
             n = len(grows)
             add(None, None, gname, lv, "tabulate", "n", "n", n, 0)
             add(None, None, gname, lv, "tabulate", "N", "N", total, 0)
-            add(None, None, gname, lv, "tabulate", "p", "%", n / total if total else None, None)
+            add(None, None, gname, lv, "tabulate", "p", "%", n / total if total else None, 1)
     # cards counts the rows kept after the missing `by` values are removed
     add(None, None, TOTAL_N, None, "total_n", "N", "N",
         sum(len(g) for _, g in groups) if by_cols else len(rows), 0)

@@ -17,10 +17,15 @@ a.to_pandas()     # a DataFrame (pandas needed only for this call)
 ```
 
 `operations` is an ordered list of typed operations; rows come out in that
-order.  This release has `Summary(variables, stats=None)`, with the statistics
-`N`, `mean`, `sd`, `median`, `p25`, `p75`, `min`, `max` (all eight by default).
-Counts, confidence intervals and hierarchies are further operation types, to
-come.
+order (each operation: group, then variable, then level), then the header-N rows
+once.  `Summary` and `Count` can be mixed in one list.
+
+- `Summary(variables, stats=None)`: the statistics `N`, `mean`, `sd`, `median`,
+  `p25`, `p75`, `min`, `max` (all eight by default).
+- `Count(variables, *, values=None, denominator="column")`: counts and percents
+  of categories (below).
+
+Confidence intervals and hierarchies are further operation types, to come.
 
 ## Values
 
@@ -31,6 +36,38 @@ They follow R, and `tests/test_ard_vs_r.py` compares them with cards:
   neighbours, otherwise the rank is rounded up);
 - `sd` uses `n - 1` and is missing for fewer than two values;
 - a group with no value has `N = 0` and the rest missing.
+
+## Count
+
+```python
+rr.ard(adsl, by="ARM", operations=[rr.Count(["SEX", "RACE"])])
+rr.ard(adae, by="ARM", operations=[rr.Count("AESER", values={"AESER": "Y"})])
+```
+
+Each level of a variable gives `n` (label `n`), `N` (label `N`) and `p`
+(label `%`, a fraction from 0 to 1), as `cards::ard_tabulate()` does; `fmt_fun`
+is 0 for `n` and `N` and 1 for `p`.  The `context` is `tabulate`, or
+`tabulate_value` for a variable given in `values`.
+
+- **Levels** of a variable: `levels={"SEX": [...]}`, then the order of a pandas
+  Categorical or polars Enum, then (for a `bool` column) `False` and `True`, then
+  the observed values sorted.  A declared level with no rows has `n = 0`.  A
+  value outside `levels=` is an error.  Like cards' `ard_stack()`, the rows with a
+  missing `by` value are left out first, so a level seen only in them is not a
+  level.
+- **Missing** values of the variable are not a level and are not in `N`.  A group
+  with no non-missing value has `n = 0`, `N = 0` and a missing `p`.
+- **values**: `{variable: value}` or `{variable: [value, ...]}` outputs only
+  those levels (cards' `ard_tabulate_value()`, which takes one).  `N` and `p`
+  still use the whole group.  A value that is not a level is an error.  A
+  variable not in `values` gives every level.  `Count` does not guess a default
+  value for a `bool` or 0/1 column; name it.
+- **denominator**: `"column"` (default; the non-missing rows of the group),
+  `"row"` (the rows of the level over all groups), `"cell"` (all non-missing
+  rows), or a data frame (the analysis population; its rows of the group, rows
+  with a missing `by` value dropped).  The header-N rows still count the rows
+  of `data`; a denominator frame for them, and `subject=` (people instead of
+  rows), are not available yet.
 
 ## Groups and levels
 

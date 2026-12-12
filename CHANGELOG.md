@@ -21,6 +21,14 @@ The version is **0.5.0.dev0**.
   the table entry points.  See [ARD builders](docs/ard.md).
 - `data-raw/ard_oracle/ard_oracle_r.R` and `tests/test_ard_vs_r.py`: the R
   (cards 0.9.0) oracle for these values.
+- The `Count` operation of `ard()`: `n`, `N` and `p` per level of categorical
+  variables (`cards::ard_tabulate()`), `values=` to output chosen levels
+  (`ard_tabulate_value()`), and `denominator=` `"column"` (default), `"row"`,
+  `"cell"` or a data frame.  Levels follow `levels=`, a pandas Categorical /
+  polars Enum order, `False` / `True` for a `bool` column, then the observed
+  values; a declared level with no rows has `n = 0`; a missing value is not a
+  level and not in `N`.  `Count` and `Summary` can share one `operations` list.
+  Compared with R in the oracle (11 new cases).
 
 ### Changed
 
