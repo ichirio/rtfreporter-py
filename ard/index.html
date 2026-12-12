@@ -843,6 +843,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#count" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Count
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#groups-and-levels" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1544,6 +1555,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#count" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Count
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#groups-and-levels" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1600,10 +1622,15 @@ unchanged.  It is pure Python (no numpy or scipy).</p>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">a</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>     <span class="c1"># a DataFrame (pandas needed only for this call)</span>
 </code></pre></div>
 <p><code>operations</code> is an ordered list of typed operations; rows come out in that
-order.  This release has <code>Summary(variables, stats=None)</code>, with the statistics
-<code>N</code>, <code>mean</code>, <code>sd</code>, <code>median</code>, <code>p25</code>, <code>p75</code>, <code>min</code>, <code>max</code> (all eight by default).
-Counts, confidence intervals and hierarchies are further operation types, to
-come.</p>
+order (each operation: group, then variable, then level), then the header-N rows
+once.  <code>Summary</code> and <code>Count</code> can be mixed in one list.</p>
+<ul>
+<li><code>Summary(variables, stats=None)</code>: the statistics <code>N</code>, <code>mean</code>, <code>sd</code>, <code>median</code>,
+  <code>p25</code>, <code>p75</code>, <code>min</code>, <code>max</code> (all eight by default).</li>
+<li><code>Count(variables, *, values=None, denominator="column")</code>: counts and percents
+  of categories (below).</li>
+</ul>
+<p>Confidence intervals and hierarchies are further operation types, to come.</p>
 <h2 id="values">Values<a class="headerlink" href="#values" title="Permanent link">&para;</a></h2>
 <p>They follow R, and <code>tests/test_ard_vs_r.py</code> compares them with cards:</p>
 <ul>
@@ -1612,6 +1639,35 @@ come.</p>
   neighbours, otherwise the rank is rounded up);</li>
 <li><code>sd</code> uses <code>n - 1</code> and is missing for fewer than two values;</li>
 <li>a group with no value has <code>N = 0</code> and the rest missing.</li>
+</ul>
+<h2 id="count">Count<a class="headerlink" href="#count" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">rr</span><span class="o">.</span><span class="n">ard</span><span class="p">(</span><span class="n">adsl</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"ARM"</span><span class="p">,</span> <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">rr</span><span class="o">.</span><span class="n">Count</span><span class="p">([</span><span class="s2">"SEX"</span><span class="p">,</span> <span class="s2">"RACE"</span><span class="p">])])</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">rr</span><span class="o">.</span><span class="n">ard</span><span class="p">(</span><span class="n">adae</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"ARM"</span><span class="p">,</span> <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">rr</span><span class="o">.</span><span class="n">Count</span><span class="p">(</span><span class="s2">"AESER"</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="p">{</span><span class="s2">"AESER"</span><span class="p">:</span> <span class="s2">"Y"</span><span class="p">})])</span>
+</code></pre></div>
+<p>Each level of a variable gives <code>n</code> (label <code>n</code>), <code>N</code> (label <code>N</code>) and <code>p</code>
+(label <code>%</code>, a fraction from 0 to 1), as <code>cards::ard_tabulate()</code> does; <code>fmt_fun</code>
+is 0 for <code>n</code> and <code>N</code> and 1 for <code>p</code>.  The <code>context</code> is <code>tabulate</code>, or
+<code>tabulate_value</code> for a variable given in <code>values</code>.</p>
+<ul>
+<li><strong>Levels</strong> of a variable: <code>levels={"SEX": [...]}</code>, then the order of a pandas
+  Categorical or polars Enum, then (for a <code>bool</code> column) <code>False</code> and <code>True</code>, then
+  the observed values sorted.  A declared level with no rows has <code>n = 0</code>.  A
+  value outside <code>levels=</code> is an error.  Like cards' <code>ard_stack()</code>, the rows with a
+  missing <code>by</code> value are left out first, so a level seen only in them is not a
+  level.</li>
+<li><strong>Missing</strong> values of the variable are not a level and are not in <code>N</code>.  A group
+  with no non-missing value has <code>n = 0</code>, <code>N = 0</code> and a missing <code>p</code>.</li>
+<li><strong>values</strong>: <code>{variable: value}</code> or <code>{variable: [value, ...]}</code> outputs only
+  those levels (cards' <code>ard_tabulate_value()</code>, which takes one).  <code>N</code> and <code>p</code>
+  still use the whole group.  A value that is not a level is an error.  A
+  variable not in <code>values</code> gives every level.  <code>Count</code> does not guess a default
+  value for a <code>bool</code> or 0/1 column; name it.</li>
+<li><strong>denominator</strong>: <code>"column"</code> (default; the non-missing rows of the group),
+  <code>"row"</code> (the rows of the level over all groups), <code>"cell"</code> (all non-missing
+  rows), or a data frame (the analysis population; its rows of the group, rows
+  with a missing <code>by</code> value dropped).  The header-N rows still count the rows
+  of <code>data</code>; a denominator frame for them, and <code>subject=</code> (people instead of
+  rows), are not available yet.</li>
 </ul>
 <h2 id="groups-and-levels">Groups and levels<a class="headerlink" href="#groups-and-levels" title="Permanent link">&para;</a></h2>
 <p>Rows with a missing <code>by</code> value are left out of the groups.  The level order is,
