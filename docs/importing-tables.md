@@ -79,6 +79,81 @@ Columns with several levels (a pandas MultiIndex, as from
 `agg({"AGE": ["mean", "std"]})`) make a spanning header, whatever
 `header_sep` is.
 
+### From other Python tools
+
+Analysis packages give their results as a pandas DataFrame or a matplotlib
+plot, so they need no adapter of their own: pass the result's frame or
+`Axes`.  None of these packages is a dependency of rtfreporter; install the
+ones you use.
+
+**Data sets (SAS7BDAT, XPT).** Read them with pandas or pyreadstat:
+
+```python
+import pandas as pd
+
+adsl = pd.read_sas("adsl.sas7bdat", encoding="latin-1")
+adae = pd.read_sas("adae.xpt", format="xport", encoding="latin-1")
+
+import pyreadstat  # keeps the variable labels
+
+adsl, meta = pyreadstat.read_sas7bdat("adsl.sas7bdat")
+labels = meta.column_names_to_labels  # {"AGE": "Age", ...}
+```
+
+**DuckDB.** Turn a query's result into a frame:
+
+```python
+import duckdb
+
+counts = duckdb.sql(
+    "select TRT01A, count(*) as n from adsl group by TRT01A order by TRT01A"
+).df()  # or .pl() for polars
+as_rtftable(counts)
+```
+
+**tableone.** `TableOne.tableone` is a DataFrame with the variable and level
+as a two-level index and the arms under a spanner:
+
+```python
+from tableone import TableOne
+
+t1 = TableOne(adsl, columns=["AGE", "SEX", "RACE"],
+              categorical=["SEX", "RACE"], groupby="TRT01A")
+as_rtftable(t1.tableone)  # two row-label columns; "Grouped by TRT01A" spans the rest
+```
+
+**statsmodels.** `summary2().tables[1]` is the coefficient table, indexed by
+term:
+
+```python
+import statsmodels.formula.api as smf
+
+fit = smf.logit("RESP ~ AGE + C(TRT01A)", data=adrs).fit()  # RESP: 0 / 1
+coef = fit.summary2().tables[1].round(3)
+as_rtftable(coef)  # the terms are the first column
+```
+
+**lifelines.** A fitted model's `summary` and a Kaplan-Meier fitter's
+`event_table` are frames; `plot_survival_function()` returns the `Axes`
+[`rtfplot()`](figures.md) draws:
+
+```python
+from lifelines import CoxPHFitter, KaplanMeierFitter
+from rtfreporter import rtfplot
+
+cph = CoxPHFitter().fit(adtte[["AVAL", "EVENT", "AGE"]],
+                        duration_col="AVAL", event_col="EVENT")
+as_rtftable(cph.summary[["exp(coef)", "exp(coef) lower 95%",
+                         "exp(coef) upper 95%", "p"]].round(3))
+
+kmf = KaplanMeierFitter().fit(adtte["AVAL"], adtte["EVENT"], label="All")
+as_rtftable(kmf.event_table)        # "event_at" is the first column
+fig = rtfplot(kmf.plot_survival_function())
+```
+
+Format the numbers (`round()`, or `cell_format=`) before the table is made;
+the column names are the headings, so rename them as the report needs.
+
 ## Spanning headers from delimited names
 
 Column names that encode a hierarchy with a delimiter are automatically
