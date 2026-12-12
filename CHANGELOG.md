@@ -70,6 +70,9 @@ The version is **0.5.0.dev0**.
 
 ### Changed
 
+- Tests: `tests/test_r_formals_parity.py` compares each ported function's argument
+  names and order with R v0.9.0's formals (`data-raw/r_api/r_formals.json`); the
+  known gaps are listed in the test and it fails when one closes.
 - Table inputs keep the level order of a pandas Categorical and a polars
   Enum / Categorical column (`Read.levels` in `rtfreporter._inputs`); the
   rendered tables are unchanged.
