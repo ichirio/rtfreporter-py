@@ -249,7 +249,9 @@ def substitute_page_tokens(
         out = out.replace(r"\{PAGE\}", str(current_page))
     if total_pages is not None:
         out = out.replace(r"\{TOTAL_PAGES\}", str(total_pages))
-    return out
+    from ._run_tokens import _drop_value_marks
+
+    return _drop_value_marks(out)
 
 
 def uses_static_page_token(header_footer) -> bool:
@@ -272,3 +274,16 @@ def uses_static_page_token(header_footer) -> bool:
             if pattern.search(str(cell)):
                 return True
     return False
+
+
+def hf_column_tokens(header_footer, cols) -> list[str]:
+    """The columns of ``cols`` a header / footer band names as ``{<column>}``
+    (R ``.hf_column_tokens()``)."""
+    from ._run_tokens import RENDER_TOKENS
+
+    cols = [c for c in cols if c not in RENDER_TOKENS]
+    rows = getattr(header_footer, "rows", None)
+    if not rows or not cols:
+        return []
+    txt = [str(cell) for row in rows for cell in row.values() if cell is not None]
+    return [c for c in cols if any("{" + c + "}" in t for t in txt)]

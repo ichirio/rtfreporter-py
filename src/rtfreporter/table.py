@@ -714,6 +714,16 @@ class RtfTable:
     #: Which page of its table this is, from 1 (R ``rtf_paginate_meta$page_index``):
     #: ``rtf_tables()`` keeps the pages of one table together by it.
     page_index: int | None = None
+    #: The columns the page was cut on and its value of each (R
+    #: ``rtf_paginate_meta$page_values``), what a ``{<column>}`` token in a
+    #: title, footnote, header or footer is filled from; ``None``: none.
+    page_values: dict | None = None
+    #: The page's own title / footnote block border (R's ``rtf_titles_border`` /
+    #: ``rtf_footnotes_border`` attributes): ``rtf_tables()`` keeps it with the
+    #: page's content, and it wins over the document's (``rtf_titles(border=)``,
+    #: ``rtf_style()``); ``None``: the document's.
+    titles_border: object | None = None
+    footnotes_border: object | None = None
     #: set_decimal_split(): the columns whose data cells split at the
     #: decimal mark, and how (R ``tbl$decimal_split``).
     decimal_split: dict | None = None

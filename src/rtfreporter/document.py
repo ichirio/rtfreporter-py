@@ -14,12 +14,13 @@ from dataclasses import dataclass, replace
 
 from . import _commands as C
 from . import render as R
-from ._escape import resolve_markup
+from ._escape import hf_column_tokens, resolve_markup
+from ._run_tokens import page_values_context
 from .element_style import element_style, resolve_block_width
 from .figure import Figure, rtfplot
 from .footnote_band import footnote_hf, footnote_rows
 from .header_footer import HeaderFooter, normalize_hf
-from .layout import _layout
+from .layout import _layout, _page_values_of, _segment_block_style, _segment_values
 from .page import Page
 from .rtf_style import (
     DocDefaults,
@@ -143,6 +144,19 @@ class RtfDocument:
         #: ``align`` and (footnote only) ``border``.
         self.title_style: dict = {}
         self.footnote_style: dict = {}
+
+    def __repr__(self) -> str:
+        """The document's layout as ``rtf_layout()`` makes it: the number of
+        contents (blocks) and printed pages, the page and font size, and one
+        line per content (R ``print.rtf_document()``)."""
+        from .layout import RtfPages, _paper_desc
+
+        explicit = {sec["from_page"] for sec in self._sections if sec.get("explicit")}
+        lay = _layout(self._pages, explicit, warn=False)
+        return repr(RtfPages(lay["pages"], lay["n_blocks"], _paper_desc(self),
+                             label="rtf_document"))
+
+    __str__ = __repr__
 
     # -- copy-on-modify ------------------------------------------------------
 
@@ -668,6 +682,11 @@ def _add_blocks(doc: RtfDocument, contents, titles, footnotes, group, page_in_gr
             "page_break": pb[i] or page_in_group[i] > 1,
             "space_before": int(space_before), "cont_title": cont_title,
             "section": sections[i] if sections is not None else None,
+            # the content's own title / footnote block border, over the document's
+            **({"title_border": ct.titles_border}
+               if getattr(ct, "titles_border", None) is not None else {}),
+            **({"footnote_border": ct.footnotes_border}
+               if getattr(ct, "footnotes_border", None) is not None else {}),
         })
     return out
 
@@ -1211,8 +1230,17 @@ def _generate(report: _Report) -> str:
             rs["watermark"] if "watermark" in rs else report.watermark,
             geo["width_twips"], geo["height_twips"], default_font=fmt.font)
 
+        # A page's values for the {<column>} tokens its bands name: a band that
+        # names one is written for each page, as a static {PAGE} is (R
+        # `band_cols`, R/page_values.R).
+        sec_cols = list(dict.fromkeys(
+            nm for pg in report.pages[pg_from - 1:pg_to]
+            for sg in pg["segments"] for nm in (_segment_values(sg) or {})))
+        band_cols = list(dict.fromkeys(
+            hf_column_tokens(cur_header, sec_cols) + hf_column_tokens(cur_footer, sec_cols)))
+
         def emit_preamble(pg_for_hf, cur_header=None, cur_footer=None,
-                          watermark_rtf=watermark_rtf):
+                          watermark_rtf=watermark_rtf, band_cols=band_cols):
             lines.append(C.SECTION_DEFAULTS)
             lnd = r"\lndscpsxn" if geo["orientation"] == "landscape" else ""
             lines.append(
@@ -1226,20 +1254,23 @@ def _generate(report: _Report) -> str:
                 + r"\headery" + str(header_dist)
                 + r"\footery" + str(footer_dist)
             )
-            header_rtf = R.render_header_footer(
-                cur_header, writable, is_footer=False, current_page=pg_for_hf,
-                total_pages=total_pages, color_index_map=color_index_map,
-                font_half_points=fhp, doc_row_height=doc_row_height,
-                doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                font_index_map=font_index_map,
-                doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
-            footer_rtf = R.render_header_footer(
-                cur_footer, writable, is_footer=True, current_page=pg_for_hf,
-                total_pages=total_pages, color_index_map=color_index_map,
-                font_half_points=fhp, doc_row_height=doc_row_height,
-                doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                font_index_map=font_index_map,
-                doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
+            vals = (_page_values_of(report.pages[pg_for_hf - 1]["segments"], band_cols,
+                                    pg_for_hf) if band_cols else None)
+            with page_values_context(vals):
+                header_rtf = R.render_header_footer(
+                    cur_header, writable, is_footer=False, current_page=pg_for_hf,
+                    total_pages=total_pages, color_index_map=color_index_map,
+                    font_half_points=fhp, doc_row_height=doc_row_height,
+                    doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
+                    font_index_map=font_index_map,
+                    doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
+                footer_rtf = R.render_header_footer(
+                    cur_footer, writable, is_footer=True, current_page=pg_for_hf,
+                    total_pages=total_pages, color_index_map=color_index_map,
+                    font_half_points=fhp, doc_row_height=doc_row_height,
+                    doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
+                    font_index_map=font_index_map,
+                    doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
             # The watermark goes in even when there is no header text; then the
             # header group carries the shape and nothing else.  The document's
             # font is said at the band's start: a reader may not carry \deff
@@ -1255,7 +1286,8 @@ def _generate(report: _Report) -> str:
 
         from ._escape import uses_static_page_token
 
-        needs_per_page = uses_static_page_token(cur_header) or uses_static_page_token(cur_footer)
+        needs_per_page = (uses_static_page_token(cur_header)
+                          or uses_static_page_token(cur_footer) or bool(band_cols))
         sec_pages = list(range(pg_from, pg_to + 1))
         if not needs_per_page:
             emit_preamble(pg_from, cur_header, cur_footer)
@@ -1269,73 +1301,78 @@ def _generate(report: _Report) -> str:
             # each a content with its title, footnote and the empty lines before
             # it; a page of one is drawn as it always was.
             for seg_idx, seg in enumerate(page["segments"]):
-                if seg_idx > 0:
-                    lines.append(C.FLOW_GAP)
-                    lines.extend([C.FLOW_BLANK_LINE] * int(seg.get("space_before") or 0))
-                ct = seg.get("content")
-                content_w = R.content_width_twips(ct, writable)
-                calign = R.content_align(ct)
-                tf_valign = r"\clvertalt" + R._cell_vpad_cmd(doc_pad_t, doc_pad_b)
-                # Per-element width (#291): "content" (the default -- follow the
-                # body), "page", a fraction of the writable width, or twips.
-                title_st = report.title_style
-                footnote_st = report.footnote_style
-                title_w = resolve_block_width(fmt.title_width, content_w, writable)
-                footnote_w = resolve_block_width(fmt.footnote_width, content_w, writable)
-
-                # Title.
-                if title_format == "text":
-                    lines.extend(R.render_text_block_text(
-                        seg.get("title"), is_footer=False, color_index_map=color_index_map,
-                        markup=doc_markup, pad_l=doc_pad_l, pad_r=doc_pad_r,
-                        style=title_st, font_half_points=fhp,
-                        current_page=p_idx, total_pages=total_pages,
-                        font_index_map=font_index_map))
-                else:
-                    lines.extend(R.render_text_block_table(
-                        seg.get("title"), title_w, False, fhp, doc_pad_l, doc_pad_r,
-                        tf_valign, calign, color_index_map, doc_row_height, doc_markup,
-                        style=title_st, current_page=p_idx, total_pages=total_pages,
-                        font_index_map=font_index_map))
-
-                # Content.
-                if isinstance(ct, RtfTable):
-                    lines.extend(R.render_rtftable(
-                        ct, writable, fhp, color_index_map,
-                        doc_row_height=doc_row_height, doc_pad_l=doc_pad_l,
-                        doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                        font_index_map=font_index_map,
-                        doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b))
-                elif isinstance(ct, Figure):
-                    lines.append(R.render_rtfplot(ct, writable))
-
-                # Footnote: the page footer's mechanism, as a table of its own
-                # (#296).  footnote_format = "text" switches to plain paragraphs.
-                if footnote_format == "text":
-                    lines.extend(R.render_text_block_text(
-                        footnote_rows(seg.get("footnote"), footnote_st.get("align", "left"), "text"),
-                        is_footer=True, color_index_map=color_index_map,
-                        markup=doc_markup, pad_l=doc_pad_l, pad_r=doc_pad_r,
-                        style=footnote_st, font_half_points=fhp,
-                        current_page=p_idx, total_pages=total_pages,
-                        font_index_map=font_index_map))
-                else:
-                    fn_rtf = R.render_header_footer(
-                        footnote_hf(seg.get("footnote"), footnote_st, footnote_w),
-                        footnote_w, is_footer=True, current_page=p_idx,
-                        total_pages=total_pages, color_index_map=color_index_map,
-                        font_half_points=fhp, doc_row_height=doc_row_height,
-                        doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
-                        font_index_map=font_index_map,
-                        doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
-                    # An INDEPENDENT table: RTF merges consecutive \trowd runs that
-                    # no paragraph separates, so without this the footnote would
-                    # still be the body table wearing different \cellx values --
-                    # and could not carry a width of its own.  \fs2 keeps the
-                    # separating paragraph from adding visible space.
-                    if fn_rtf:
+                # A segment fills the {<column>} tokens of its title and footnote
+                # from its own content's values (R/page_values.R), not another's.
+                with page_values_context(_segment_values(seg)):
+                    if seg_idx > 0:
                         lines.append(C.FLOW_GAP)
-                        lines.extend(fn_rtf)
+                        lines.extend([C.FLOW_BLANK_LINE] * int(seg.get("space_before") or 0))
+                    ct = seg.get("content")
+                    content_w = R.content_width_twips(ct, writable)
+                    calign = R.content_align(ct)
+                    tf_valign = r"\clvertalt" + R._cell_vpad_cmd(doc_pad_t, doc_pad_b)
+                    # Per-element width (#291): "content" (the default -- follow the
+                    # body), "page", a fraction of the writable width, or twips.
+                    # a content's own block border wins over the document's
+                    title_st = _segment_block_style(report.title_style, seg.get("title_border"))
+                    footnote_st = _segment_block_style(report.footnote_style,
+                                                       seg.get("footnote_border"))
+                    title_w = resolve_block_width(fmt.title_width, content_w, writable)
+                    footnote_w = resolve_block_width(fmt.footnote_width, content_w, writable)
+
+                    # Title.
+                    if title_format == "text":
+                        lines.extend(R.render_text_block_text(
+                            seg.get("title"), is_footer=False, color_index_map=color_index_map,
+                            markup=doc_markup, pad_l=doc_pad_l, pad_r=doc_pad_r,
+                            style=title_st, font_half_points=fhp,
+                            current_page=p_idx, total_pages=total_pages,
+                            font_index_map=font_index_map))
+                    else:
+                        lines.extend(R.render_text_block_table(
+                            seg.get("title"), title_w, False, fhp, doc_pad_l, doc_pad_r,
+                            tf_valign, calign, color_index_map, doc_row_height, doc_markup,
+                            style=title_st, current_page=p_idx, total_pages=total_pages,
+                            font_index_map=font_index_map))
+
+                    # Content.
+                    if isinstance(ct, RtfTable):
+                        lines.extend(R.render_rtftable(
+                            ct, writable, fhp, color_index_map,
+                            doc_row_height=doc_row_height, doc_pad_l=doc_pad_l,
+                            doc_pad_r=doc_pad_r, doc_markup=doc_markup,
+                            font_index_map=font_index_map,
+                            doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b))
+                    elif isinstance(ct, Figure):
+                        lines.append(R.render_rtfplot(ct, writable))
+
+                    # Footnote: the page footer's mechanism, as a table of its own
+                    # (#296).  footnote_format = "text" switches to plain paragraphs.
+                    if footnote_format == "text":
+                        lines.extend(R.render_text_block_text(
+                            footnote_rows(seg.get("footnote"), footnote_st.get("align", "left"), "text"),
+                            is_footer=True, color_index_map=color_index_map,
+                            markup=doc_markup, pad_l=doc_pad_l, pad_r=doc_pad_r,
+                            style=footnote_st, font_half_points=fhp,
+                            current_page=p_idx, total_pages=total_pages,
+                            font_index_map=font_index_map))
+                    else:
+                        fn_rtf = R.render_header_footer(
+                            footnote_hf(seg.get("footnote"), footnote_st, footnote_w),
+                            footnote_w, is_footer=True, current_page=p_idx,
+                            total_pages=total_pages, color_index_map=color_index_map,
+                            font_half_points=fhp, doc_row_height=doc_row_height,
+                            doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
+                            font_index_map=font_index_map,
+                            doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
+                        # An INDEPENDENT table: RTF merges consecutive \trowd runs that
+                        # no paragraph separates, so without this the footnote would
+                        # still be the body table wearing different \cellx values --
+                        # and could not carry a width of its own.  \fs2 keeps the
+                        # separating paragraph from adding visible space.
+                        if fn_rtf:
+                            lines.append(C.FLOW_GAP)
+                            lines.extend(fn_rtf)
 
             is_last_in_section = sp_idx == len(sec_pages) - 1
             is_last_section = rs_idx == len(resolved) - 1

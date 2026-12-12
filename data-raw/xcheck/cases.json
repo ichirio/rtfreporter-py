@@ -2716,6 +2716,1480 @@
           }
         }
       }
+    },
+    {
+      "id": "page_values_title_footnote",
+      "why": "A page cut on a named column (split = by_value) knows its value: {PARAM} in a title or footnote is that page's; an unknown {NOPE} is left as written.",
+      "data": {
+        "PARAM": [
+          "ALT",
+          "ALT",
+          "AST",
+          "AST"
+        ],
+        "Visit": [
+          "V1",
+          "V2",
+          "V1",
+          "V2"
+        ],
+        "N": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "as_rtftables": {
+        "split": "by_value",
+        "group_col": "PARAM"
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table of {PARAM}"
+          ]
+        ],
+        "footnotes": [
+          [
+            "Parameter: {PARAM}; {NOPE}"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "page_values_header_band",
+      "why": "A header or footer that names a page's column is written for each page (an RTF section a page), with that page's value.",
+      "data": {
+        "PARAM": [
+          "ALT",
+          "ALT",
+          "AST",
+          "AST"
+        ],
+        "Visit": [
+          "V1",
+          "V2",
+          "V1",
+          "V2"
+        ],
+        "N": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "as_rtftables": {
+        "split": "by_value",
+        "group_col": "PARAM"
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table"
+          ]
+        ]
+      },
+      "header": [
+        {
+          "l": "Study",
+          "r": "Param {PARAM}"
+        }
+      ],
+      "footer": [
+        {
+          "c": "{PARAM} - page {PAGE} of {TOTAL_PAGES}"
+        }
+      ]
+    },
+    {
+      "id": "page_values_page_by",
+      "why": "page_by cuts on its columns: each page's value of every one (PARAM and Visit) is a token.",
+      "data": {
+        "PARAM": [
+          "ALT",
+          "ALT",
+          "AST",
+          "AST"
+        ],
+        "Visit": [
+          "V1",
+          "V2",
+          "V1",
+          "V2"
+        ],
+        "N": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "as_rtftables": {
+        "page_by": [
+          "PARAM",
+          "Visit"
+        ]
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "{PARAM} at {Visit}"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "page_values_flow_first_wins",
+      "why": "Tables on one page: a title takes its own table's value; the band takes the first table's value for a column (a later table's different value is only said).",
+      "data": {
+        "PARAM": [
+          "ALT",
+          "ALT",
+          "AST",
+          "AST"
+        ],
+        "Visit": [
+          "V1",
+          "V2",
+          "V1",
+          "V2"
+        ],
+        "N": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "as_rtftables": {
+        "split": "by_value",
+        "group_col": "PARAM"
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "First {PARAM}"
+          ]
+        ]
+      },
+      "then": [
+        {
+          "data": {
+            "PARAM": [
+              "BILI",
+              "BILI"
+            ],
+            "Visit": [
+              "V1",
+              "V2"
+            ],
+            "N": [
+              5,
+              6
+            ]
+          },
+          "as_rtftables": {
+            "split": "by_value",
+            "group_col": "PARAM"
+          },
+          "rtf_tables": {
+            "page_break": false,
+            "titles": [
+              [
+                "Second {PARAM}"
+              ]
+            ]
+          }
+        }
+      ],
+      "header": [
+        {
+          "c": "Header {PARAM}"
+        }
+      ]
+    },
+    {
+      "id": "block_border_title_footnote",
+      "why": "A content's own title / footnote block border (rtf_titles_border / rtf_footnotes_border, what a plan's plan_titles(border = ) sets): drawn on its title and footnote, in the table form.",
+      "data": {
+        "Item": [
+          "Age",
+          "Weight"
+        ],
+        "N": [
+          10,
+          11
+        ]
+      },
+      "as_rtftables": {},
+      "style": {
+        "title_format": "table"
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table 1",
+            "Demographics"
+          ]
+        ],
+        "footnotes": [
+          [
+            "Source: ADSL",
+            "Note: demo"
+          ]
+        ]
+      },
+      "titles_border": {
+        "top": true,
+        "bottom": true,
+        "inside_h": "dot"
+      },
+      "footnotes_border": {
+        "top": {
+          "style": "double"
+        }
+      }
+    },
+    {
+      "id": "block_border_wins_document",
+      "why": "The content's own block border wins over the document's (rtf_style(titles = list(border = ))); a colour in it joins the colour table.",
+      "data": {
+        "Item": [
+          "Age",
+          "Weight"
+        ],
+        "N": [
+          10,
+          11
+        ]
+      },
+      "as_rtftables": {},
+      "style": {
+        "title_format": "table",
+        "titles": {
+          "border": {
+            "top": true,
+            "bottom": true
+          }
+        }
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table 1"
+          ]
+        ],
+        "footnotes": [
+          [
+            "Source: ADSL"
+          ]
+        ]
+      },
+      "titles_border": {
+        "bottom": {
+          "style": "single",
+          "color": "#CC0000"
+        }
+      },
+      "footnotes_border": {
+        "top": {
+          "style": "dot",
+          "color": "#0000CC"
+        }
+      }
+    },
+    {
+      "id": "block_border_flow_segments",
+      "why": "On a page of two tables only the one that has a block border draws it, on its own title; the other keeps the document's.",
+      "data": {
+        "Item": [
+          "Age",
+          "Weight"
+        ],
+        "N": [
+          10,
+          11
+        ]
+      },
+      "as_rtftables": {},
+      "style": {
+        "title_format": "table"
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "Table 1"
+          ]
+        ]
+      },
+      "titles_border": {
+        "bottom": true
+      },
+      "then": [
+        {
+          "data": {
+            "Item": [
+              "Sex F",
+              "Sex M"
+            ],
+            "N": [
+              5,
+              6
+            ]
+          },
+          "as_rtftables": {},
+          "rtf_tables": {
+            "page_break": false,
+            "titles": [
+              [
+                "Table 2"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "by_value_stub_max_rows",
+      "why": "split = by_value with a stub and max_rows: a value's page longer than max_rows is cut as group_force cuts, on the stub the page builds (the stub's label rows are the groups, a cut inside one opens the next page with its (Cont.) row). cont_title marks only a table's own later pages (page_in_group), so it shows where max_rows cut a value's page.",
+      "data": {
+        "Period": [
+          "P1",
+          "P1",
+          "P1",
+          "P1",
+          "P2",
+          "P2",
+          "P2",
+          "P2",
+          "P1",
+          "P2",
+          "P1",
+          "P2"
+        ],
+        "Cat": [
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "BP",
+          "BP",
+          "BP",
+          "BP"
+        ],
+        "Visit": [
+          "V1",
+          "V1",
+          "V2",
+          "V2",
+          "V1",
+          "V1",
+          "V2",
+          "V2",
+          "V1",
+          "V1",
+          "V2",
+          "V2"
+        ],
+        "Stat": [
+          "n",
+          "mean",
+          "n",
+          "mean",
+          "n",
+          "mean",
+          "n",
+          "mean",
+          "n",
+          "n",
+          "n",
+          "n"
+        ],
+        "Val": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      },
+      "as_rtftables": {
+        "split": "by_value",
+        "group_col": "Cat",
+        "max_rows": 3,
+        "stub": {
+          "vars": [
+            "Cat",
+            "Visit"
+          ],
+          "label": "Item"
+        }
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "{Cat}"
+          ]
+        ],
+        "cont_title": "(continued)"
+      }
+    },
+    {
+      "id": "by_value_stub_page_by",
+      "why": "split = by_value + page_by + a stub + max_rows: the group is the outer axis, the BY value runs inside it, each page with both columns' values as tokens; the forced page breaks and the cuts agree with R. cont_title marks only a table's own later pages (page_in_group), so it shows where max_rows cut a value's page.",
+      "data": {
+        "Period": [
+          "P1",
+          "P1",
+          "P1",
+          "P1",
+          "P2",
+          "P2",
+          "P2",
+          "P2",
+          "P1",
+          "P2",
+          "P1",
+          "P2"
+        ],
+        "Cat": [
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "Pulse",
+          "BP",
+          "BP",
+          "BP",
+          "BP"
+        ],
+        "Visit": [
+          "V1",
+          "V1",
+          "V2",
+          "V2",
+          "V1",
+          "V1",
+          "V2",
+          "V2",
+          "V1",
+          "V1",
+          "V2",
+          "V2"
+        ],
+        "Stat": [
+          "n",
+          "mean",
+          "n",
+          "mean",
+          "n",
+          "mean",
+          "n",
+          "mean",
+          "n",
+          "n",
+          "n",
+          "n"
+        ],
+        "Val": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      },
+      "as_rtftables": {
+        "split": "by_value",
+        "group_col": "Cat",
+        "page_by": [
+          "Period"
+        ],
+        "max_rows": 4,
+        "stub": {
+          "vars": [
+            "Cat",
+            "Visit"
+          ],
+          "label": "Item"
+        }
+      },
+      "rtf_tables": {
+        "titles": [
+          [
+            "{Cat} {Period}"
+          ]
+        ],
+        "cont_title": "(continued)"
+      },
+      "header": [
+        {
+          "c": "{Cat} / {Period}"
+        }
+      ]
+    },
+    {
+      "id": "listing_record_group_safe",
+      "why": "A listing's records are not cut by a group split: group_safe on a block bigger than a record (the subject) cuts between records, the cut moved back to where the record starts (R 0.9.0 info$record).",
+      "data": {
+        "USUBJID": [
+          "001-001",
+          "001-001",
+          "001-001",
+          "001-002",
+          "001-003",
+          "001-003",
+          "001-004",
+          "101-001",
+          "101-001",
+          "101-001",
+          "101-002",
+          "101-003",
+          "101-003",
+          "101-004",
+          "201-001",
+          "201-001",
+          "201-001",
+          "201-002",
+          "201-003",
+          "201-003",
+          "201-004"
+        ],
+        "AGE": [
+          "54",
+          "54",
+          "54",
+          "61",
+          "47",
+          "47",
+          "70",
+          "54",
+          "54",
+          "54",
+          "61",
+          "47",
+          "47",
+          "70",
+          "54",
+          "54",
+          "54",
+          "61",
+          "47",
+          "47",
+          "70"
+        ],
+        "SEX": [
+          "F",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "M"
+        ],
+        "AETERM": [
+          "Headache",
+          "Nausea and vomiting after the second infusion of study drug",
+          "Rash on both forearms",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "",
+          "Headache",
+          "Nausea and vomiting after the second infusion of study drug",
+          "Rash on both forearms",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "",
+          "Headache",
+          "Nausea and vomiting after the second infusion of study drug",
+          "Rash on both forearms",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          ""
+        ],
+        "AEDECOD": [
+          "Headache",
+          "Nausea",
+          "Rash maculo-papular",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "Hypertension",
+          "Headache",
+          "Nausea",
+          "Rash maculo-papular",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "Hypertension",
+          "Headache",
+          "Nausea",
+          "Rash maculo-papular",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "Hypertension"
+        ],
+        "ASTDT": [
+          "2024-01-03",
+          "2024-01-10",
+          "2024-02-01",
+          "2024-01-20",
+          "2024-03-05",
+          "2024-03-06",
+          "2024-04-01",
+          "2024-01-03",
+          "2024-01-10",
+          "2024-02-01",
+          "2024-01-20",
+          "2024-03-05",
+          "2024-03-06",
+          "2024-04-01",
+          "2024-01-03",
+          "2024-01-10",
+          "2024-02-01",
+          "2024-01-20",
+          "2024-03-05",
+          "2024-03-06",
+          "2024-04-01"
+        ],
+        "AENDT": [
+          "2024-01-04",
+          "",
+          "2024-02-15",
+          "2024-01-21",
+          "2024-03-07",
+          "",
+          "2024-04-30",
+          "2024-01-04",
+          "",
+          "2024-02-15",
+          "2024-01-21",
+          "2024-03-07",
+          "",
+          "2024-04-30",
+          "2024-01-04",
+          "",
+          "2024-02-15",
+          "2024-01-21",
+          "2024-03-07",
+          "",
+          "2024-04-30"
+        ],
+        "AESEV": [
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "SEVERE",
+          "MILD",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "SEVERE",
+          "MILD",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "SEVERE",
+          "MILD",
+          "MILD",
+          "MODERATE"
+        ]
+      },
+      "listing": {
+        "cols": [
+          {
+            "name": "USUBJID",
+            "width": 11,
+            "collapse_repeats": true,
+            "label": "Subject"
+          },
+          {
+            "name": [
+              "AETERM",
+              "AEDECOD"
+            ],
+            "width": 20
+          },
+          {
+            "name": [
+              "ASTDT",
+              "AENDT"
+            ],
+            "width": 10,
+            "label": [
+              "Start /",
+              "End"
+            ]
+          },
+          {
+            "name": "AESEV",
+            "width": 8,
+            "align": "center",
+            "collapse_repeats": true
+          }
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_safe",
+        "max_rows": 5,
+        "group_col": "USUBJID"
+      }
+    },
+    {
+      "id": "listing_record_first_rows",
+      "why": "first_rows on a listing grouped by a block of records: the first page and the rest are cut between records, and the group the cut falls in goes on with no (Cont.) row before a record.",
+      "data": {
+        "USUBJID": [
+          "001-001",
+          "001-001",
+          "001-001",
+          "001-002",
+          "001-003",
+          "001-003",
+          "001-004",
+          "101-001",
+          "101-001",
+          "101-001",
+          "101-002",
+          "101-003",
+          "101-003",
+          "101-004",
+          "201-001",
+          "201-001",
+          "201-001",
+          "201-002",
+          "201-003",
+          "201-003",
+          "201-004"
+        ],
+        "AGE": [
+          "54",
+          "54",
+          "54",
+          "61",
+          "47",
+          "47",
+          "70",
+          "54",
+          "54",
+          "54",
+          "61",
+          "47",
+          "47",
+          "70",
+          "54",
+          "54",
+          "54",
+          "61",
+          "47",
+          "47",
+          "70"
+        ],
+        "SEX": [
+          "F",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "M"
+        ],
+        "AETERM": [
+          "Headache",
+          "Nausea and vomiting after the second infusion of study drug",
+          "Rash on both forearms",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "",
+          "Headache",
+          "Nausea and vomiting after the second infusion of study drug",
+          "Rash on both forearms",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "",
+          "Headache",
+          "Nausea and vomiting after the second infusion of study drug",
+          "Rash on both forearms",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          ""
+        ],
+        "AEDECOD": [
+          "Headache",
+          "Nausea",
+          "Rash maculo-papular",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "Hypertension",
+          "Headache",
+          "Nausea",
+          "Rash maculo-papular",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "Hypertension",
+          "Headache",
+          "Nausea",
+          "Rash maculo-papular",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "Hypertension"
+        ],
+        "ASTDT": [
+          "2024-01-03",
+          "2024-01-10",
+          "2024-02-01",
+          "2024-01-20",
+          "2024-03-05",
+          "2024-03-06",
+          "2024-04-01",
+          "2024-01-03",
+          "2024-01-10",
+          "2024-02-01",
+          "2024-01-20",
+          "2024-03-05",
+          "2024-03-06",
+          "2024-04-01",
+          "2024-01-03",
+          "2024-01-10",
+          "2024-02-01",
+          "2024-01-20",
+          "2024-03-05",
+          "2024-03-06",
+          "2024-04-01"
+        ],
+        "AENDT": [
+          "2024-01-04",
+          "",
+          "2024-02-15",
+          "2024-01-21",
+          "2024-03-07",
+          "",
+          "2024-04-30",
+          "2024-01-04",
+          "",
+          "2024-02-15",
+          "2024-01-21",
+          "2024-03-07",
+          "",
+          "2024-04-30",
+          "2024-01-04",
+          "",
+          "2024-02-15",
+          "2024-01-21",
+          "2024-03-07",
+          "",
+          "2024-04-30"
+        ],
+        "AESEV": [
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "SEVERE",
+          "MILD",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "SEVERE",
+          "MILD",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "SEVERE",
+          "MILD",
+          "MILD",
+          "MODERATE"
+        ]
+      },
+      "listing": {
+        "cols": [
+          {
+            "name": "USUBJID",
+            "width": 11,
+            "collapse_repeats": true,
+            "label": "Subject"
+          },
+          {
+            "name": [
+              "AETERM",
+              "AEDECOD"
+            ],
+            "width": 20
+          },
+          {
+            "name": [
+              "ASTDT",
+              "AENDT"
+            ],
+            "width": 10,
+            "label": [
+              "Start /",
+              "End"
+            ]
+          },
+          {
+            "name": "AESEV",
+            "width": 8,
+            "align": "center",
+            "collapse_repeats": true
+          }
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_safe",
+        "max_rows": 5,
+        "group_col": "USUBJID",
+        "first_rows": 5
+      }
+    },
+    {
+      "id": "listing_record_group_force",
+      "why": "group_force on a listing grouped by the severity (a block of records): cut between records, never inside one.",
+      "data": {
+        "USUBJID": [
+          "001-001",
+          "001-001",
+          "001-001",
+          "001-002",
+          "001-003",
+          "001-003",
+          "001-004",
+          "101-001",
+          "101-001",
+          "101-001",
+          "101-002",
+          "101-003",
+          "101-003",
+          "101-004",
+          "201-001",
+          "201-001",
+          "201-001",
+          "201-002",
+          "201-003",
+          "201-003",
+          "201-004"
+        ],
+        "AGE": [
+          "54",
+          "54",
+          "54",
+          "61",
+          "47",
+          "47",
+          "70",
+          "54",
+          "54",
+          "54",
+          "61",
+          "47",
+          "47",
+          "70",
+          "54",
+          "54",
+          "54",
+          "61",
+          "47",
+          "47",
+          "70"
+        ],
+        "SEX": [
+          "F",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "F",
+          "M",
+          "F",
+          "F",
+          "M"
+        ],
+        "AETERM": [
+          "Headache",
+          "Nausea and vomiting after the second infusion of study drug",
+          "Rash on both forearms",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "",
+          "Headache",
+          "Nausea and vomiting after the second infusion of study drug",
+          "Rash on both forearms",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "",
+          "Headache",
+          "Nausea and vomiting after the second infusion of study drug",
+          "Rash on both forearms",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          ""
+        ],
+        "AEDECOD": [
+          "Headache",
+          "Nausea",
+          "Rash maculo-papular",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "Hypertension",
+          "Headache",
+          "Nausea",
+          "Rash maculo-papular",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "Hypertension",
+          "Headache",
+          "Nausea",
+          "Rash maculo-papular",
+          "Dizziness",
+          "Pain",
+          "Fatigue",
+          "Hypertension"
+        ],
+        "ASTDT": [
+          "2024-01-03",
+          "2024-01-10",
+          "2024-02-01",
+          "2024-01-20",
+          "2024-03-05",
+          "2024-03-06",
+          "2024-04-01",
+          "2024-01-03",
+          "2024-01-10",
+          "2024-02-01",
+          "2024-01-20",
+          "2024-03-05",
+          "2024-03-06",
+          "2024-04-01",
+          "2024-01-03",
+          "2024-01-10",
+          "2024-02-01",
+          "2024-01-20",
+          "2024-03-05",
+          "2024-03-06",
+          "2024-04-01"
+        ],
+        "AENDT": [
+          "2024-01-04",
+          "",
+          "2024-02-15",
+          "2024-01-21",
+          "2024-03-07",
+          "",
+          "2024-04-30",
+          "2024-01-04",
+          "",
+          "2024-02-15",
+          "2024-01-21",
+          "2024-03-07",
+          "",
+          "2024-04-30",
+          "2024-01-04",
+          "",
+          "2024-02-15",
+          "2024-01-21",
+          "2024-03-07",
+          "",
+          "2024-04-30"
+        ],
+        "AESEV": [
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "SEVERE",
+          "MILD",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "SEVERE",
+          "MILD",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "MODERATE",
+          "MILD",
+          "SEVERE",
+          "MILD",
+          "MILD",
+          "MODERATE"
+        ]
+      },
+      "listing": {
+        "cols": [
+          {
+            "name": "USUBJID",
+            "width": 11,
+            "collapse_repeats": true,
+            "label": "Subject"
+          },
+          {
+            "name": [
+              "AETERM",
+              "AEDECOD"
+            ],
+            "width": 20
+          },
+          {
+            "name": [
+              "ASTDT",
+              "AENDT"
+            ],
+            "width": 10,
+            "label": [
+              "Start /",
+              "End"
+            ]
+          },
+          {
+            "name": "AESEV",
+            "width": 8,
+            "align": "center",
+            "collapse_repeats": true
+          }
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_force",
+        "max_rows": 7,
+        "group_col": "AESEV"
+      }
+    },
+    {
+      "id": "blank_repeat_group_force",
+      "why": "A collapse_repeats cell that repeats the row above prints empty, so a row holding only it is a blank row: the group is not continued onto the next page with a (Cont.) row for it (R 0.9.0 blank_repeat).",
+      "data": {
+        "G": [
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "C",
+          "C",
+          "C"
+        ],
+        "V": [
+          "1",
+          "",
+          "2",
+          "3",
+          "",
+          "4",
+          "",
+          "5"
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_force",
+        "group_col": "G",
+        "max_rows": 4,
+        "collapse_repeats": [
+          "G"
+        ]
+      }
+    },
+    {
+      "id": "blank_repeat_first_rows",
+      "why": "The same under first_rows: the rest opens with a row that prints blank (its key repeats the row above), so the cut group is not continued.",
+      "data": {
+        "G": [
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "C",
+          "C",
+          "C"
+        ],
+        "V": [
+          "1",
+          "",
+          "2",
+          "3",
+          "",
+          "4",
+          "",
+          "5"
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_force",
+        "group_col": "G",
+        "max_rows": 4,
+        "first_rows": 1,
+        "collapse_repeats": [
+          "G"
+        ]
+      }
+    },
+    {
+      "id": "blank_repeat_count_blank_rows",
+      "why": "The same with counted separators (count_blank_rows) and group_safe.",
+      "data": {
+        "G": [
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "C",
+          "C",
+          "C"
+        ],
+        "V": [
+          "1",
+          "",
+          "2",
+          "3",
+          "",
+          "4",
+          "",
+          "5"
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_safe",
+        "group_col": "G",
+        "max_rows": 2,
+        "first_rows": 5,
+        "collapse_repeats": [
+          "G"
+        ],
+        "count_blank_rows": true,
+        "blank_rows_by_change": [
+          "G"
+        ]
+      }
+    },
+    {
+      "id": "blank_between_groups_cont_row",
+      "why": "A (Cont.) row opens the group it continues: between_groups must not read a group change between it and the group's rows, so no blank row goes right under it (R #824).",
+      "data": {
+        "G": [
+          "A",
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "B",
+          "C",
+          "C",
+          "D",
+          "D",
+          "D",
+          "D",
+          "D"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_force",
+        "group_col": "G",
+        "max_rows": 3,
+        "blank_rows_by_change": [
+          "G"
+        ]
+      }
+    },
+    {
+      "id": "count_blank_rows_group_force_first_rows",
+      "why": "count_blank_rows with first_rows, between-group blanks and both page edges: the separators are counted, the ones that would open a page are dropped, and the widow control reads the tail without them (R #824, #859).",
+      "data": {
+        "G": [
+          "A",
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "B",
+          "C",
+          "C",
+          "D",
+          "D",
+          "D",
+          "D",
+          "D"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_force",
+        "group_col": "G",
+        "max_rows": 4,
+        "first_rows": 2,
+        "blank_rows_by_change": [
+          "G"
+        ],
+        "count_blank_rows": true,
+        "blank_row_first": true,
+        "blank_row_end": true
+      }
+    },
+    {
+      "id": "count_blank_rows_group_safe_first_rows",
+      "why": "The same under group_safe: a group's trailing separators are held back and put between it and the next group only where the two share a page.",
+      "data": {
+        "G": [
+          "A",
+          "A",
+          "A",
+          "A",
+          "B",
+          "B",
+          "B",
+          "C",
+          "C",
+          "D",
+          "D",
+          "D",
+          "D",
+          "D"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14
+        ]
+      },
+      "as_rtftables": {
+        "split": "group_safe",
+        "group_col": "G",
+        "max_rows": 5,
+        "first_rows": 3,
+        "blank_rows_by_change": [
+          "G"
+        ],
+        "count_blank_rows": true
+      }
     }
   ]
 }

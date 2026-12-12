@@ -32,7 +32,8 @@ from contextlib import contextmanager
 from .config import _opt
 
 _CTX: dict = {"program": None, "program_fallback": None, "program_done": False,
-              "time": None, "tokens": None, "active": False}
+              "time": None, "tokens": None, "active": False,
+              "page_values": None}
 
 #: The tokens the RENDERER fills (R ``.RENDER_TOKENS``): a column header's
 #: ``set_col_header(values=)`` leaves them alone, and a token of one's own may
@@ -269,6 +270,66 @@ def _substitute_user_tokens(out: str, tokens=None) -> str:
     return out
 
 
+#: Marks a filled value's braces, so no later substitution reads a ``{PAGE}``
+#: in a value as a token (R ``.TOKEN_VALUE_MARK``).
+_VALUE_MARK = "\x05"
+
+
+def _as_page_values(x):
+    """A page's values by column as a dict of strings, or ``None`` when it has
+    none (R ``.as_page_values()``)."""
+    if not x:
+        return None
+    out = {str(k): str(v) for k, v in dict(x).items()
+           if k is not None and str(k) and v is not None
+           and not (isinstance(v, float) and v != v)}
+    return out or None
+
+
+def _merge_page_values(a, b):
+    """Two sets of page values as one, ``a``'s value winning for a column in
+    both; ``None`` when there are none (R ``.merge_page_values()``)."""
+    a = _as_page_values(a) or {}
+    b = _as_page_values(b) or {}
+    out = dict(a)
+    out.update({k: v for k, v in b.items() if k not in a})
+    return out or None
+
+
+@contextmanager
+def page_values_context(values):
+    """The page's values by column for the ``{<column>}`` tokens of the text
+    written inside (R ``.run_ctx$page_values``); never leaks to another page."""
+    old = _CTX["page_values"]
+    _CTX["page_values"] = _as_page_values(values)
+    try:
+        yield
+    finally:
+        _CTX["page_values"] = old
+
+
+def _substitute_column_tokens(out: str) -> str:
+    """Fill the ``{<column>}`` tokens from the page's values, in text that is
+    already RTF-escaped (R ``.substitute_column_tokens()``).  rtfreporter's own
+    tokens are never a column's."""
+    from ._escape import escape
+
+    values = _CTX["page_values"]
+    for nm, val in (values or {}).items():
+        if nm in RENDER_TOKENS:
+            continue
+        tok = "\\{" + escape(nm) + "\\}"
+        if tok in out:
+            v = escape(val).replace("\\{", "\\{" + _VALUE_MARK)
+            v = v.replace("\\}", _VALUE_MARK + "\\}")
+            out = out.replace(tok, v)
+    return out
+
+
+def _drop_value_marks(out: str) -> str:
+    return out.replace(_VALUE_MARK, "")
+
+
 def _resolve_render_time() -> _dt.datetime:
     t = _opt("render_time")
     if t is None:
@@ -359,5 +420,7 @@ def substitute_run_tokens(out: str) -> str:
             fmt = h[len(r"\{DATETIME"):-2]
             fmt = fmt[1:] if fmt.startswith(":") else fmt
             out = out.replace(h, escape(format_run_time(time, fmt or dflt)))
-    # tokens of one's own (rtf_document(tokens=), the option)
-    return _substitute_user_tokens(out, _CTX["tokens"])
+    # tokens of one's own (rtf_document(tokens=), the option), then the page's
+    # values by column ({PARAM}), set only while a page's text is written
+    out = _substitute_user_tokens(out, _CTX["tokens"])
+    return _substitute_column_tokens(out)

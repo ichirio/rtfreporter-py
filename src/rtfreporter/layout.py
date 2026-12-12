@@ -19,8 +19,42 @@ from __future__ import annotations
 
 import warnings
 
+from ._run_tokens import _as_page_values, _merge_page_values
 from .figure import Figure
 from .table import RtfTable
+
+
+def _content_page_values(ct):
+    """A content's page values: those of a table's pagination metadata (where
+    ``as_rtftables()`` put them); none for anything else (R
+    ``.content_page_values()``)."""
+    return _as_page_values(ct.page_values) if isinstance(ct, RtfTable) else None
+
+
+def _segment_values(seg):
+    """A segment's values: those ``rtf_layout()`` gave it, else its content's
+    (R ``.segment_values()``)."""
+    return _as_page_values(seg.get("values")) or _content_page_values(seg.get("content"))
+
+
+def _page_values_of(segments, used=(), page=None):
+    """A page's values, from its segments: each column that of the first
+    segment with a value for it.  ``used``: the columns a band names; a later
+    segment with another value for one of them is said (``page``: its number).
+    (R ``.page_values_of()``.)"""
+    out = None
+    for s in segments:
+        v = _segment_values(s)
+        if not v:
+            continue
+        for nm in v:
+            if out and nm in out and nm in used and v[nm] != out[nm]:
+                warnings.warn(
+                    f"Page {page}: {{{nm}}} is '{out[nm]}' in its header / footer -- "
+                    f"the first table on the page with a value for it; a later "
+                    f"table there has '{v[nm]}'.", UserWarning, stacklevel=2)
+        out = _merge_page_values(out, v)
+    return out
 
 
 def _title_add_row(block, row):
@@ -39,6 +73,15 @@ def _text_rows(x) -> int:
     if x is None:
         return 0
     return 1 if isinstance(x, (str, dict)) else len(x)
+
+
+def _segment_block_style(style, border):
+    """The style a segment's title or footnote block is drawn with: the
+    document's, with the content's own block border over its border (R
+    ``.segment_block_style()``)."""
+    if border is None:
+        return style
+    return {**(style or {}), "border": border}
 
 
 def _layout(blocks, explicit_pages=(), warn: bool = True) -> dict:
@@ -68,7 +111,12 @@ def _layout(blocks, explicit_pages=(), warn: bool = True) -> dict:
             "group": b.get("group", i),
             "page_in_group": pig,
             "section": b.get("section"),
+            "values": _content_page_values(b.get("content")),
         }
+        # the content's own title / footnote block border, when it has one
+        for key in ("title_border", "footnote_border"):
+            if b.get(key) is not None:
+                seg[key] = b[key]
         if flow:
             pages[-1]["segments"].append(seg)
         else:
@@ -81,6 +129,9 @@ def _layout(blocks, explicit_pages=(), warn: bool = True) -> dict:
     # said and not used, and no page break is added for it.  A page whose
     # blocks have none stays in the section open before it.
     for k, page in enumerate(pages, start=1):
+        # the page's values by column, for a {<column>} token in its header or
+        # footer: each column that of the first block on it with a value for it
+        page["values"] = _page_values_of(page["segments"])
         secs = [s["section"] for s in page["segments"] if s["section"] is not None]
         if not secs:
             continue
@@ -152,16 +203,26 @@ class RtfPages:
             ``content`` (an ``RtfTable`` or ``Figure``), ``title`` (with
             ``cont_title``'s line on a table's later pages), ``footnote``,
             ``space_before``, ``group`` and ``page_in_group`` (which table, and
-            which page of it) and ``section`` (the ``auto_section`` heading the
-            block opens, or ``None``).
+            which page of it), ``title_border`` / ``footnote_border`` (the
+            content's own title / footnote block border, present only when it
+            has one) and ``section`` (the ``auto_section`` heading the
+            block opens, or ``None``) and ``values`` (the columns its table
+            was cut on and this page's value of each, a dict, or ``None``: the
+            ``{<column>}`` tokens of a title, footnote, header or footer are
+            filled from it); and the page's own ``values``: each column that
+            of the first block on the page with a value for it.
         n_blocks: The number of blocks.
         paper: The page size and font size, for printing.
     """
 
-    def __init__(self, pages: list[dict], n_blocks: int, paper: str) -> None:
+    def __init__(self, pages: list[dict], n_blocks: int, paper: str,
+                 label: str = "rtf_pages") -> None:
         self.pages = pages
         self.n_blocks = n_blocks
         self.paper = paper
+        #: What the first line of the printout calls it (``"rtf_document"`` for
+        #: the print of a document).
+        self.label = label
 
     def _group_pages(self) -> dict:
         out: dict = {}
@@ -211,8 +272,8 @@ class RtfPages:
     def __repr__(self) -> str:
         n_pages = len(self.pages)
         if not n_pages:
-            return f"rtf_pages: no contents yet ({self.paper})"
-        head = (f"rtf_pages: {self.n_blocks} block{'' if self.n_blocks == 1 else 's'} "
+            return f"{self.label}: no contents yet ({self.paper})"
+        head = (f"{self.label}: {self.n_blocks} block{'' if self.n_blocks == 1 else 's'} "
                 f"on {n_pages} page{'' if n_pages == 1 else 's'} ({self.paper})")
         return "\n".join([head, *self._lines()])
 

@@ -141,6 +141,47 @@ the pages:
   numbers `rtf_section(page=)` counts, are now read from it: a page has one
   heading, that of the first table on it that has one.
 
+The rest of R 0.9.0's flow placement (#39):
+
+- **Page values.**  A table cut into pages on a column --
+  `as_rtftables(split="by_value", group_col=)`, `page_by=` -- knows, for
+  each page, the column and the value it was cut on (`RtfTable.page_values`,
+  `{"PARAM": "ALT"}`).  A title, footnote, header or footer writes `{PARAM}`
+  and gets that page's value when the file is written, as it gets
+  `{PROGRAM}`: a title or footnote takes the values of its own table, a
+  header / footer band the first table on the page that has a value for the
+  column (a later table with another value is warned of), and a band that
+  uses one is written for each page, as a static `{PAGE}` is.  A `{NAME}`
+  the page has no value for is left as written.  `rtf_layout()` shows them:
+  `values` on each segment and each page.
+- **Block borders.**  A content's own title / footnote block border
+  (`RtfTable.titles_border` / `footnotes_border`, R's `rtf_titles_border` /
+  `rtf_footnotes_border` attributes, what R's `plan_titles(border=)` sets)
+  rides on its block and layout segment (`title_border` / `footnote_border`)
+  and wins over the document's (`rtf_titles(border=)`, `rtf_style()`); its
+  colours join the colour table.
+- **Printing a document.**  `repr()` / `str()` of an `RtfDocument` is its
+  layout, one line per content (R's `print.rtf_document()`).
+- **`split="by_value"` with a stub.**  With `max_rows`, a value's page longer
+  than it is cut as `group_force` cuts, on the stub that page builds (it was
+  left in one page); and the pages of a value (or of a `page_by` value) are
+  numbered from 1 within it, so `rtf_tables(cont_title=)` and the layout's
+  `group` / `page_in_group` read them as R does.
+
+- **Group splits, as R 0.9.0 cuts them.**  `split="group_safe"` /
+  `"group_force"` (with or without `first_rows`) follow R's
+  `.split_group_force()` / `.split_group_safe()` where the port had an older
+  form: with `count_blank_rows`, a counted separator is a row of the group
+  before it but not one of its rows (a group whose only rows past a cut are
+  separators is not continued, the separators that would open a page are
+  dropped, and the widow control reads the tail without them); a
+  `collapse_repeats` cell that repeats the row above prints empty, so a row
+  holding only it is a blank row too (`blank_repeat`); and a listing's
+  records are never cut across pages by a group larger than a record (the
+  cut moves back to where the record starts; a record is a group with no
+  heading, so it has no `(Cont.)` row).  A `(Cont.)` row also no longer
+  makes `blank_rows` read a group change right under it (R #824).
+
 ### Added: reading Python's table and figure objects
 
 Results in Python gather in pandas / polars frames and matplotlib figures, so
