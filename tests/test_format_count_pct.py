@@ -77,6 +77,28 @@ def test_format_count_pct_mismatched_length_raises():
         fmt_count_pct([1, 2, 3], [0.1, 0.2])
 
 
+def test_format_count_pct_fraction_count_stops():
+    with pytest.raises(ValueError, match="whole numbers; got 5.7"):
+        fmt_count_pct(5.7, 0.5)
+
+
+def test_format_count_pct_checks_nbsp_and_pct_sign():
+    with pytest.raises(TypeError, match="`nbsp` must be a single string"):
+        fmt_count_pct(1, 0.5, nbsp=None)
+    with pytest.raises(TypeError, match="`pct_sign` must be True or False"):
+        fmt_count_pct(1, 0.5, pct_sign=None)
+
+
+def test_format_count_pct_warns_once_for_pct_above_1():
+    import rtfreporter.format_count_pct as m
+
+    m._warned_once.discard("fmt_count_pct_fraction")
+    with pytest.warns(UserWarning, match="so 5 prints as 500") as rec:
+        fmt_count_pct([1, 2], [5, 6])
+        fmt_count_pct(1, 7)
+    assert len(rec) == 1
+
+
 def test_format_count_pct_non_numeric_raises():
     with pytest.raises(TypeError):
         fmt_count_pct(["a"], [0.1])

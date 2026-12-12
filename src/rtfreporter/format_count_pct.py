@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import math
 import re
+import warnings
 
 from .num_format import rounder
 
@@ -55,6 +56,20 @@ def check_na_text(na, arg: str = "na") -> str:
             'value (e.g. "-" or "NA").  "" (the default) leaves the cell empty.'
         )
     return na
+
+
+def _check_nbsp(nbsp, arg: str = "nbsp") -> str:
+    """Validate a padding character: one string (``""`` pads with nothing)."""
+    if not isinstance(nbsp, str):
+        raise TypeError(
+            f"`{arg}` must be a single string -- the padding character, "
+            '"\\u00a0" by default.'
+        )
+    return nbsp
+
+
+# R's .warn_once(): a warning said once a session, not once per call.
+_warned_once: set[str] = set()
 
 
 def _seq(x):
@@ -109,12 +124,22 @@ def fmt_count_pct(
         raise ValueError('`pct_unit` must be "fraction" or "percent".')
     rnd = rounder(rounding)
     na = check_na_text(na)
+    nbsp = _check_nbsp(nbsp)
+    if not isinstance(pct_sign, bool):
+        raise TypeError("`pct_sign` must be True or False.")
     counts = _seq(count)
     pcts = _seq(pct)
     for vals in (counts, pcts):
         for v in vals:
             if not (_is_na(v) or (isinstance(v, (int, float)) and not isinstance(v, bool))):
                 raise TypeError("`count` and `pct` must both be numeric.")
+    # a count is whole: 5.7 would print as 5 (R #765)
+    frac = [v for v in counts if not _is_na(v) and math.isfinite(v) and v != round(v)]
+    if frac:
+        raise ValueError(
+            "`count` must be whole numbers; got "
+            + ", ".join(f"{v:.15g}" for v in frac[:3]) + "."
+        )
     n_in = max(len(counts), len(pcts))
     if len(counts) == 1:
         counts = counts * n_in
@@ -124,6 +149,20 @@ def fmt_count_pct(
         raise ValueError(
             "`count` and `pct` must have the same length (or one of them be length 1)."
         )
+
+    if pct_unit == "fraction" and any(
+        not _is_na(v) and math.isfinite(v) and v > 1 for v in pcts
+    ):
+        # a percentage written as a fraction would print 100 times too large
+        if "fmt_count_pct_fraction" not in _warned_once:
+            _warned_once.add("fmt_count_pct_fraction")
+            warnings.warn(
+                '`fmt_count_pct()`: `pct` has values above 1 but `pct_unit` is '
+                '"fraction" (0..1), so 5 prints as 500.  Pass '
+                '`pct_unit="percent"` for values in 0..100.',
+                UserWarning,
+                stacklevel=2,
+            )
 
     out: list[str] = []
     for c1, p in zip(counts, pcts, strict=True):
