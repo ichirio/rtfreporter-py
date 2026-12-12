@@ -10,12 +10,18 @@ The project lead's rule (2026-12-12):
 
 > 基本R版と同じにするのが第１選択肢です。対象パケージがないなど、同じにできない場合に、Pythonのコミュニティで求められているものPythonらしさを考えます。同じにできるところは基本同じにして、コネペアでテストするのが大切です。これはグランドルールです。まずはR版と同じ機能です。できない所だけPythonらしく。
 
+> R版とは同じにできないもの、R版と同じ仕様にするとPython使いずらい、Pythonのマナーに反する　⇒　Pythonならではで設計を検討　です。Pythonでも自然に使えるものはR版の移植をします。
+
 In practice:
 
-- **First choice: identical to R rtfreporter.** Same function names, same argument names and positional order, same defaults, same behaviour and output. Check it against R with the cross-check (`tests/test_xcheck_vs_r.py` and the other `*_vs_r` tests, byte-identical RTF) and the formals test (`tests/test_r_formals_parity.py`).
-- **Only where R's form cannot exist in Python** (no counterpart package, a language difference such as `...`) do we choose what the Python community expects. Each such difference is listed with its reason in `docs/r-differences.md` and in the formals test's known list, and it is tested.
-- **The ARD builders** (`rtfreporter.ard`) are new: R rtfreporter has none, so they cannot be identical to it. They follow the decided design and keep cards / cardx's data shapes and the cards oracle.
-- **`normalize_ard()` and the plan layer** (`table_plan()`, `plan_*`) use R's names and behaviour.
+- **Port from R whatever is natural in Python.** Use the same function names, argument names and positional order, defaults, behaviour and output. Check them against R with the cross-check (`tests/test_xcheck_vs_r.py` and the other `*_vs_r` tests, byte-identical RTF) and the formals test (`tests/test_r_formals_parity.py`).
+- **A Python-specific design is allowed in three cases only:**
+  1. **Cannot be the same.** R's form cannot exist in Python, e.g. `...`, argument names with a dot such as `.plan`, or R graphics devices with no Python counterpart.
+  2. **Awkward in Python.** R's form would be hard to use from Python.
+  3. **Against Python conventions.** R's form would break Python's manners.
+- **Each exception names its case (1, 2 or 3) and its reason.** List it in `docs/r-differences.md` and in the formals test's known list, and test it.
+- **The ARD builders** (`rtfreporter.ard`) are new. R rtfreporter has none, so they fall under case 1. They follow the decided design and keep cards / cardx's data shapes and the cards oracle.
+- **`normalize_ard()` and the plan layer** (`table_plan()`, `plan_*`) use R's names and behaviour, except for the listed cases.
 
 ## Development setup
 
