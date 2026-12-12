@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 from ._escape import resolve_markup
 from .borders import Border, BorderSide
+from .config import _UNSET
 
 Row = dict
 
@@ -75,6 +76,11 @@ class HeaderFooter:
     markup: object = None
     #: Leave out a row whose tokens of one's own are all empty (R #571).
     drop_empty_rows: bool = False
+    #: ``True``: ``border`` is the function's default (``rtf_header()``: none;
+    #: ``rtf_footer()``: a top rule), which an ``rtf_style()`` section may
+    #: replace; ``False``: one was passed (``None`` for none); ``None``: the
+    #: band was built by hand (R ``border_default``).
+    border_default: bool | None = None
 
     def __post_init__(self) -> None:
         from .element_style import check_block_width, check_font, check_font_size
@@ -121,7 +127,7 @@ _FOOTER_RULE = Border(top=BorderSide(style="single", width=15))
 
 def rtf_header(
     rows,
-    border: Border | None = None,
+    border: Border | None = _UNSET,
     row_height_twips: int | None = None,
     cell_padding_left_twips: int | None = None,
     cell_padding_right_twips: int | None = None,
@@ -138,6 +144,9 @@ def rtf_header(
         rows: A list of rows.  Each row is a str (centered), a dict with ``l``
             / ``c`` / ``r`` keys, or a short sequence.
         border: Optional :class:`~rtfreporter.borders.Border` on the first row.
+            Left out: none (a footer: a top rule), which the document's
+            ``rtf_style()`` may replace; passed, even ``None``, it is the
+            band's own.
         width: The band's width -- ``"page"`` (the default: the writable
             width), a fraction of it, or twips.  ``width_twips`` is the older
             absolute spelling and wins when both are given.
@@ -153,9 +162,11 @@ def rtf_header(
             value for a line going without it.  ``False`` (default): every
             row is written.
     """
+    border_default = border is _UNSET
     return HeaderFooter(
         rows=list(rows),
-        border=border,
+        border=None if border_default else border,
+        border_default=border_default,
         row_height_twips=row_height_twips,
         cell_padding_left_twips=cell_padding_left_twips,
         cell_padding_right_twips=cell_padding_right_twips,
@@ -171,7 +182,7 @@ def rtf_header(
 
 def rtf_footer(
     rows,
-    border: Border | None = _FOOTER_RULE,
+    border: Border | None = _UNSET,
     row_height_twips: int | None = None,
     cell_padding_left_twips: int | None = None,
     cell_padding_right_twips: int | None = None,
@@ -183,9 +194,11 @@ def rtf_footer(
     drop_empty_rows: bool = False,
 ) -> HeaderFooter:
     """Build a page-footer band (same shape as :func:`rtf_header`)."""
+    border_default = border is _UNSET
     return HeaderFooter(
         rows=list(rows),
-        border=border,
+        border=_FOOTER_RULE if border_default else border,
+        border_default=border_default,
         row_height_twips=row_height_twips,
         cell_padding_left_twips=cell_padding_left_twips,
         cell_padding_right_twips=cell_padding_right_twips,

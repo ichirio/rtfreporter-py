@@ -1,7 +1,7 @@
 """Cell padding resolution (cell-padding)."""
 
 from helpers import render
-from rtfreporter import DefaultFormat, RtfDocument, rtftable
+from rtfreporter import RtfDocument, rtf_style, rtftable
 
 
 def test_default_padding_zero():
@@ -23,9 +23,9 @@ def test_table_padding_wins_over_doc():
     assert "\\li99" in rtf
 
 
-def test_document_default_format_padding():
+def test_document_style_padding():
     doc = RtfDocument(
-        default_format=DefaultFormat(cell_padding_left_twips=25, cell_padding_right_twips=15)
+        style=rtf_style(cell_padding_left_twips=25, cell_padding_right_twips=15)
     ).add_table({"A": [1]})
     rtf = doc.to_rtf()
     assert "\\li25\\ri15" in rtf

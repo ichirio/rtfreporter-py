@@ -3,7 +3,6 @@
 import pytest
 
 from rtfreporter import Page, rtftable
-from rtfreporter.page import DefaultFormat
 from rtfreporter.render import compute_cellx, content_width_twips
 
 # -- geometry -----------------------------------------------------------------
@@ -124,23 +123,3 @@ def test_rel_width_must_be_positive():
     t.col_rel_width = [1.0, -1.0]
     with pytest.raises(ValueError):
         compute_cellx(2, 10000, t)
-
-
-# -- DefaultFormat ------------------------------------------------------------
-
-def test_default_format_font_courier():
-    assert DefaultFormat().font == "Courier New"
-
-
-def test_default_format_font_size_18():
-    assert DefaultFormat().font_size_half_points == 18
-
-
-def test_default_format_bad_font_size():
-    with pytest.raises(ValueError):
-        DefaultFormat(font_size_half_points=0)
-
-
-def test_default_format_bad_title_format():
-    with pytest.raises(ValueError):
-        DefaultFormat(title_format="fancy")

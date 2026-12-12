@@ -82,10 +82,10 @@ controlled by the document's `markup` setting (default `"script"`):
 - `>=` / `<=` → the ≥ / ≤ glyphs (the `"relational"` token).
 
 ```python
-from rtfreporter import rtftable, DefaultFormat, RtfDocument
+from rtfreporter import rtftable, rtf_style, RtfDocument
 
 tbl = rtftable({"Term": ["C_{max}", "AUC^{0-t}"], "n": [42, 42]})
-doc = RtfDocument(default_format=DefaultFormat(markup="all")).add_table(tbl)
+doc = RtfDocument(style=rtf_style(markup="all")).add_table(tbl)
 ```
 
 Set `markup="none"` to treat text literally. All non-ASCII characters are always

@@ -33,6 +33,25 @@ from .element_style import check_font, check_font_size
 _ALIGN = ("left", "center", "right")
 
 
+class _Default:
+    """Marks a default that equals a value but was not passed, so an
+    ``rtf_style()`` table section can tell it from the same value passed
+    (the R ``missing()`` idiom)."""
+
+
+class _DefaultStr(_Default, str):
+    pass
+
+
+class _DefaultFalse(_Default, int):
+    pass
+
+
+_DEFAULT_LEFT = _DefaultStr("left")
+_DEFAULT_BOTTOM = _DefaultStr("bottom")
+_DEFAULT_FALSE = _DefaultFalse(0)
+
+
 @dataclass
 class ColSpec:
     """Per-column formatting spec.
@@ -473,7 +492,7 @@ def _apply_table_style(
         markup = g("markup")
     # `table_align` has no ``None`` default; the style fills in only when the
     # argument is still at its factory default ("left").
-    if table_align == "left" and g("table_align") is not None:
+    if isinstance(table_align, _Default) and g("table_align") is not None:
         table_align = g("table_align")
 
     style_aligns = None
@@ -693,6 +712,10 @@ class RtfTable:
     #: set_decimal_split(): the columns whose data cells split at the
     #: decimal mark, and how (R ``tbl$decimal_split``).
     decimal_split: dict | None = None
+    #: The whole-table settings whose default is a value, not ``None``, that
+    #: were left at it (``table_align``, ``cell_valign``, ``row_height_exact``):
+    #: an ``rtf_style()`` table section may set these (R ``style_defaulted``).
+    style_defaulted: tuple = ()
 
     @property
     def ncols(self) -> int:
@@ -729,16 +752,16 @@ def rtftable(
     table_width_twips=None,
     table_width_pct_of_writable=None,
     table_width_pct=None,
-    table_align="left",
+    table_align=_DEFAULT_LEFT,
     row_height_twips=None,
     font_size_half_points=None,
     font=None,
-    row_height_exact=False,
+    row_height_exact=_DEFAULT_FALSE,
     header_row_height_twips=None,
     blank_row_height_twips=None,
     cell_padding_left_twips=None,
     cell_padding_right_twips=None,
-    cell_valign="bottom",
+    cell_valign=_DEFAULT_BOTTOM,
     cell_styles=None,
     blank_row_normalize=("detect", "collapse"),
     markup=None,
@@ -787,6 +810,14 @@ def rtftable(
     """
     column_names, rows = _coerce_data(data)
     ncols = len(column_names)
+    # the whole-table settings left at their default: an rtf_style() table
+    # section may set them (R ``style_defaulted``)
+    style_defaulted = tuple(
+        name for name, val in (
+            ("table_align", table_align), ("cell_valign", cell_valign),
+            ("row_height_exact", row_height_exact),
+        ) if isinstance(val, _Default)
+    )
 
     if style is not None:
         (
@@ -912,7 +943,7 @@ def rtftable(
         column_widths_twips=column_widths_twips,
         table_width_twips=int(table_width_twips) if table_width_twips is not None else None,
         table_width_pct_of_writable=twpw,
-        table_align=table_align,
+        table_align=str(table_align),
         row_height_twips=int(row_height_twips) if row_height_twips is not None else None,
         font_size_half_points=check_font_size(font_size_half_points, "font_size_half_points"),
         font=check_font(font, "font"),
@@ -929,11 +960,12 @@ def rtftable(
         cell_padding_right_twips=(
             int(cell_padding_right_twips) if cell_padding_right_twips is not None else None
         ),
-        cell_valign=cell_valign,
+        cell_valign=str(cell_valign),
         cell_styles=cell_styles,
         blank_row_normalize=frozenset(blank_row_normalize or ()),
         markup=resolve_markup(markup) if markup is not None else None,
         row_title=row_title_idx,
+        style_defaulted=style_defaulted,
     )
 
 

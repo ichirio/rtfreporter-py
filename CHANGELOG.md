@@ -83,10 +83,29 @@ wrapped stay (as private helpers where other code still needs them).
   arguments and output.
 - **`fmt_count_paren(bare=)`**: `bare=True` also pads a bare integer count
   into the count field (what `fmt_count_paren_bare()` did).
+- **`rtf_style()`** (R #804): one style object for every module of a
+  document, given to `rtf_document(style=)` / `rtf_config(style=)`.  A shared
+  level (`font`, `font_size_half_points`, `row_height_twips`, the four
+  `cell_padding_*_twips`, `markup`, `color`, `title_format`, `footnote_format`,
+  `title_width`, `footnote_width`) reaches every module that has the argument;
+  a section (`table`, `titles`, `footnotes`, `header`, `footer`) reaches its
+  module only, under the module's own argument names.  The module's own
+  argument beats the section, the section the shared level, which beats the
+  `rtfreporter.*` option and the resource baseline; several styles given
+  through `rtf_config(style=)` merge key by key, the later winning.  The
+  keys with no counterpart here yet -- `cell_padding_top_twips` /
+  `cell_padding_bottom_twips`, the band `color`, a titles `border` -- are
+  accepted and checked, and have no effect.  `RtfStyle` is its type.
 
 #### Removed
 
 - `rtf_border_side()` -> `rtf_border_line()`.
+- `rtf_default_format()` / `DefaultFormat` and the `default_format=` argument
+  of `rtf_document()` / `rtf_config()` (R #975) -> `rtf_style()`: the same
+  keys at its shared level, `rtf_document(style=rtf_style(...))`.  The
+  document defaults now read the `rtfreporter.*` options when the document is
+  rendered, not when `rtf_default_format()` was called.  The cross-check
+  case key `default_format` is now `style` (golden files unchanged).
 - `rtf_border_none()` -> `rtf_border()`; `rtf_border_top()` /
   `rtf_border_bottom()` / `rtf_border_box()` -> `rtf_border(top=True)` /
   `rtf_border(bottom=True)` / `rtf_border(all=True)`.
@@ -228,6 +247,12 @@ write instead, and is removed in 0.9.0, as in R (0.8.2.9013 / 0.8.2.9014 /
 #544):
 
 - `rtf_border_side()` -> `rtf_border_line()`.
+- `rtf_default_format()` / `DefaultFormat` and the `default_format=` argument
+  of `rtf_document()` / `rtf_config()` (R #975) -> `rtf_style()`: the same
+  keys at its shared level, `rtf_document(style=rtf_style(...))`.  The
+  document defaults now read the `rtfreporter.*` options when the document is
+  rendered, not when `rtf_default_format()` was called.  The cross-check
+  case key `default_format` is now `style` (golden files unchanged).
 - `add_col_header_row()`, `col_header_from_names()`, `set_header_cell()` ->
   write the rows in `rtf_col_header()` / `set_col_header()`, add a row with
   `add_header_row()`, restyle with `style_header()`; `as_rtftables()` splits

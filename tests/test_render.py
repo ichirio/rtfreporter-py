@@ -2,12 +2,12 @@
 
 from helpers import assert_valid_rtf
 from rtfreporter import (
-    DefaultFormat,
     Page,
     RtfDocument,
     col_cell,
     rtf_footer,
     rtf_header,
+    rtf_style,
     rtftable,
 )
 from rtfreporter.render import compute_cellx
@@ -110,8 +110,8 @@ def test_compute_cellx_absolute_widths():
     assert compute_cellx(2, 10000, tbl) == [2880, 4320]
 
 
-def test_font_size_default_format():
-    doc = RtfDocument(default_format=DefaultFormat(font_size_half_points=20)).add_table({"A": [1]})
+def test_font_size_style():
+    doc = RtfDocument(style=rtf_style(font_size_half_points=20)).add_table({"A": [1]})
     rtf = doc.to_rtf()
     assert r"\fs20" in rtf
 
