@@ -169,3 +169,43 @@ def test_count_pandas_categorical_and_bool_levels():
     got = [(r["variable"], r["variable_level"]) for r in a.to_records()
            if r["stat_name"] == "n" and r["variable"] in ("sex", "flag")]
     assert got == [("sex", "M"), ("sex", "F"), ("flag", False), ("flag", True)]
+
+
+def test_levels_from_levels_observed_unobserved_and_bool():
+    data = {"arm": ["B", "A", "A"], "sex": ["F", "M", "F"], "flag": [True, True, True],
+            "age": [1, 2, 3]}
+    ops = [rr.Count(["sex", "flag"]), rr.Summary("age", stats="N")]
+    a = rr.ard(data, by="arm", operations=ops, levels={"sex": ["M", "F", "U"]})
+    assert dict(a.levels) == {"arm": ("A", "B"), "sex": ("M", "F", "U"),
+                              "flag": (False, True)}
+    b = rr.ard(data, by="arm", operations=ops, levels={"arm": ["B", "A", "Z"]})
+    assert b.levels["arm"] == ("B", "A", "Z")
+    assert [r["group1_level"] for r in b.to_records() if r["context"] == "summary"] == ["B", "A", "Z"]
+    assert b.levels["sex"] == ("F", "M")
+
+
+def test_levels_are_read_only():
+    a = rr.ard(DATA, by="arm", operations=[rr.Summary("age", stats="N")])
+    with pytest.raises(TypeError):
+        a.levels["arm"] = ("X",)
+    assert isinstance(a.levels["arm"], tuple)
+    assert rr.Ard(["x"], [(1,)]).levels == {}
+
+
+def test_merge_levels_names_the_variable():
+    from rtfreporter.ard import _merge_levels
+
+    assert _merge_levels({"a": ("x", "y")}, {"a": ("x", "y"), "b": (1,)}) == {
+        "a": ("x", "y"), "b": (1,)}
+    with pytest.raises(ValueError, match="`a`"):
+        _merge_levels({"a": ("x", "y")}, {"a": ("y", "x")})
+    with pytest.raises(ValueError, match="`a`"):
+        _merge_levels({"a": ("x", "y")}, {"a": ("x",)})
+
+
+def test_levels_from_pandas_categorical_and_attrs():
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"arm": pd.Categorical(["A"], categories=["B", "A"]), "age": [1]})
+    a = rr.ard(df, by="arm", operations=[rr.Summary("age", stats="N")])
+    assert a.levels["arm"] == ("B", "A")
+    assert a.to_pandas().attrs["ard_levels"] == {"arm": ["B", "A"]}

@@ -28,6 +28,9 @@ The version is **0.5.0.dev0**.
   polars Enum order, `False` / `True` for a `bool` column, then the observed
   values; a declared level with no rows has `n = 0`; a missing value is not a
   level and not in `N`.  `Count` and `Summary` can share one `operations` list.
+- `Ard.levels`: the level definitions, a read-only `{column: (level, ...)}` for each
+  counted variable and the `by` variable, with unobserved levels, in the order the
+  rows use.  `to_pandas()` keeps it in `df.attrs["ard_levels"]`; cells stay plain values.
   Compared with R in the oracle (11 new cases).
 
 ### Changed

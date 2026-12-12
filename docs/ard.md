@@ -78,6 +78,17 @@ default locale order can differ when upper and lower case mix).  A declared leve
 with no rows is reported with `N = 0`.  With `levels=`, a value outside it is an
 error.  Only one `by` column is supported for now.
 
+## Level definitions
+
+An `Ard` carries `ard.levels`, a read-only mapping `{column: (level, ...)}`: the
+`by` variable and every `Count` variable, each with all its levels in the order
+`ard()` uses (so unobserved levels are included; a `bool` column is `(False, True)`).
+`Summary` variables have no levels and are not keys.  Cells stay plain values.
+The mapping is str to tuple, so it serialises as is; `to_pandas()` puts a copy in
+`df.attrs["ard_levels"]`.  When two ARDs are combined, a variable must have the
+identical levels in the identical order in both, otherwise it is an error naming
+the variable (a subset in the same order is also an error).
+
 ## Header N rows and IDs
 
 `ard()` always adds the rows R reads for a column header's N: the `by`
