@@ -886,6 +886,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#module-and-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Module and contract
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1609,6 +1620,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#module-and-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Module and contract
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1694,7 +1716,7 @@ is 0 for <code>n</code> and <code>N</code> and 1 for <code>p</code>.  The <code>
 <h2 id="groups-and-levels">Groups and levels<a class="headerlink" href="#groups-and-levels" title="Permanent link">&para;</a></h2>
 <p>Rows with a missing <code>by</code> value are left out of the groups.  The level order is,
 in turn: <code>levels={"ARM": [...]}</code>, the order of a pandas Categorical or a polars
-Enum / Categorical column, then the observed values sorted by code point (R's
+Enum column (a polars Categorical has no fixed order, so its levels are the observed ones), then the observed values sorted by code point (R's
 default locale order can differ when upper and lower case mix).  A declared level
 with no rows is reported with <code>N = 0</code>.  With <code>levels=</code>, a value outside it is an
 error.  Only one <code>by</code> column is supported for now.</p>
@@ -1713,6 +1735,20 @@ variable's own <code>n</code>, <code>N</code> and <code>p</code> per level (<cod
 <code>..ard_total_n..</code> (<code>context = "total_n"</code>).  <code>output_id</code>, <code>analysis_id</code> and
 <code>population_id</code> are columns only when given, and come first.</p>
 <p>An <code>Ard</code> can be passed where a table is taken (<code>rtftable()</code>, <code>as_rtftables()</code>).</p>
+<h2 id="module-and-contract">Module and contract<a class="headerlink" href="#module-and-contract" title="Permanent link">&para;</a></h2>
+<p>The ARD code is the subpackage <code>rtfreporter/ard/</code> and imports only the standard
+library and itself (<code>tests/test_ard_independent.py</code> checks it), so it can move to
+a separate package unchanged.  It has its own small input reader (dict of lists,
+list of records, pandas, polars; Categorical / Enum order; missing values as
+<code>None</code>).  The public names stay <code>ard</code>, <code>Ard</code>, <code>Summary</code> and <code>Count</code>.</p>
+<p>The contract is typed and versioned.  In <code>rtfreporter.ard</code> (import it with
+<code>importlib.import_module("rtfreporter.ard")</code>, because <code>rtfreporter.ard</code> as an
+attribute is the function): <code>ARD_SCHEMA_VERSION</code> (<code>"1"</code>), <code>COLUMNS</code> (a tuple of
+<code>ColumnSpec</code>: name, Python types, <code>nullable</code>, <code>optional</code>, <code>role</code>), <code>ID_COLUMNS</code>
+and <code>ArdLike</code>, the protocol a reader needs (<code>to_records()</code>, <code>columns</code>, <code>levels</code>).
+<code>Ard.to_records()</code> is the exchange format; <code>Ard.schema</code> is a frozen <code>ArdSchema</code>
+(<code>version</code>, <code>columns</code>, <code>levels</code>) for that ARD.  The table entry points read an
+<code>Ard</code> through <code>ArdLike</code> only.</p>
 
 
 
