@@ -11,13 +11,13 @@ unchanged.  It is pure Python (no numpy or scipy).
 ```python
 import rtfreporter as rr
 
-a = rr.ard(adsl, by="ARM", operations=[rr.summary("AGE")], output_id="T-14-1-1")
+a = rr.ard(adsl, by="ARM", operations=[rr.Summary("AGE")], output_id="T-14-1-1")
 a.to_records()    # list of dicts
 a.to_pandas()     # a DataFrame (pandas needed only for this call)
 ```
 
 `operations` is an ordered list of typed operations; rows come out in that
-order.  This release has `summary(variables, stats=None)`, with the statistics
+order.  This release has `Summary(variables, stats=None)`, with the statistics
 `N`, `mean`, `sd`, `median`, `p25`, `p75`, `min`, `max` (all eight by default).
 Counts, confidence intervals and hierarchies are further operation types, to
 come.

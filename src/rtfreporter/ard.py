@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import math
 import sys
-from dataclasses import dataclass
 
 from ._inputs import Read, read_input
 
@@ -81,29 +80,41 @@ class Ard:
 
 # ---------------------------------------------------------------- operations
 
-@dataclass(frozen=True)
 class Summary:
-    """The summary operation: continuous statistics of one or more variables."""
+    """The summary operation: continuous statistics of one or more variables.
 
-    variables: tuple
-    stats: tuple
-
-
-def summary(variables, stats=None) -> Summary:
-    """Summarise continuous variable(s): ``N, mean, sd, median, p25, p75, min, max``.
-
+    ``Summary("AGE")`` or ``Summary(["AGE", "HEIGHT"], stats=["N", "mean"])``.
     ``variables`` is a column name or a list of names; ``stats`` selects (and
-    orders) the statistics, default all eight.
+    orders) the statistics from ``N, mean, sd, median, p25, p75, min, max``,
+    default all eight.
     """
-    vs = _names(variables, "`variables`")
-    if stats is None:
-        st = SUMMARY_STATS
-    else:
-        st = tuple([stats] if isinstance(stats, str) else stats)
-        bad = [s for s in st if s not in SUMMARY_STATS]
-        if bad or not st:
-            raise ValueError(f"`stats` must be from {list(SUMMARY_STATS)}; got {list(st)}.")
-    return Summary(vs, st)
+
+    __slots__ = ("variables", "stats")
+
+    def __init__(self, variables, stats=None):
+        vs = _names(variables, "`variables`")
+        if stats is None:
+            st = SUMMARY_STATS
+        else:
+            st = tuple([stats] if isinstance(stats, str) else stats)
+            bad = [s for s in st if s not in SUMMARY_STATS]
+            if bad or not st:
+                raise ValueError(f"`stats` must be from {list(SUMMARY_STATS)}; got {list(st)}.")
+        object.__setattr__(self, "variables", vs)
+        object.__setattr__(self, "stats", st)
+
+    def __setattr__(self, name, value):
+        raise AttributeError("A Summary operation cannot be changed; make a new one.")
+
+    def __eq__(self, other):
+        return (isinstance(other, Summary)
+                and (self.variables, self.stats) == (other.variables, other.stats))
+
+    def __hash__(self):
+        return hash((Summary, self.variables, self.stats))
+
+    def __repr__(self):
+        return f"Summary(variables={list(self.variables)!r}, stats={list(self.stats)!r})"
 
 
 def _names(x, what) -> tuple:
@@ -196,7 +207,7 @@ def ard(data, *, by=None, operations, levels=None, output_id=None, analysis_id=N
     """
     ops = list(operations) if isinstance(operations, (list, tuple)) else [operations]
     if not ops or not all(isinstance(o, Summary) for o in ops):
-        raise TypeError("`operations` must be a non-empty list of operations, such as summary().")
+        raise TypeError("`operations` must be a non-empty list of operations, such as Summary('AGE').")
     by_cols = () if by is None else _names(by, "`by`")
     if len(by_cols) > 1:
         raise ValueError("Only one `by` column is supported for now (the header N of "
@@ -255,7 +266,7 @@ def ard(data, *, by=None, operations, levels=None, output_id=None, analysis_id=N
                     if _is_missing(v):
                         continue
                     if isinstance(v, bool) or not isinstance(v, (int, float)):
-                        raise TypeError(f"`summary()` needs numbers; `{var}` has {v!r}.")
+                        raise TypeError(f"`Summary` needs numbers; `{var}` has {v!r}.")
                     vals.append(v)
                 res = _stats(vals, op.stats)
                 for s in op.stats:

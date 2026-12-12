@@ -24,7 +24,7 @@ KEY = ("group1", "group1_level", "variable", "variable_level", "context", "stat_
 
 def _py(name):
     cs = CASES[name]
-    return rr.ard(cs["data"], by=cs["by"], operations=[rr.summary(cs["variables"])],
+    return rr.ard(cs["data"], by=cs["by"], operations=[rr.Summary(cs["variables"])],
                   levels=cs.get("levels")).to_records()
 
 

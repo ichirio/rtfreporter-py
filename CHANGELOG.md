@@ -10,7 +10,7 @@ The version is **0.5.0.dev0**.
 
 ### Added
 
-- `ard()`, `summary()` and the `Ard` container: build the analysis results
+- `ard()`, the `Summary` operation and the `Ard` container: build the analysis results
   data (ARD) that R rtfreporter's plan engine reads, from a pandas / polars
   frame, a dict or a list of records.  This release has the summary operation
   (`N`, `mean`, `sd`, `median`, `p25`, `p75`, `min`, `max`); the columns and
