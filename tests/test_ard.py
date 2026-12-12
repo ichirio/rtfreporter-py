@@ -97,3 +97,75 @@ def test_plain_inputs_have_no_levels():
     from rtfreporter._inputs import read_input
 
     assert read_input(DATA).levels == {}
+
+
+# ------------------------------------------------------------------ Count
+
+CDATA = {"arm": ["A", "A", "A", "B", "B", None], "sex": ["F", "M", "F", "M", None, "F"]}
+
+
+def _count(a):
+    return [(r["group1_level"], r["variable_level"], r["stat_name"], r["stat"])
+            for r in a.to_records() if r["context"].startswith("tabulate") and r["variable"] == "sex"]
+
+
+def test_count_gives_n_N_p_per_level():
+    a = rr.ard(CDATA, by="arm", operations=[rr.Count("sex")])
+    assert _count(a) == [
+        ("A", "F", "n", 2), ("A", "F", "N", 3), ("A", "F", "p", 2 / 3),
+        ("A", "M", "n", 1), ("A", "M", "N", 3), ("A", "M", "p", 1 / 3),
+        ("B", "F", "n", 0), ("B", "F", "N", 1), ("B", "F", "p", 0.0),
+        ("B", "M", "n", 1), ("B", "M", "N", 1), ("B", "M", "p", 1.0)]
+    first = a.to_records()[0]
+    assert (first["stat_label"], first["fmt_fun"]) == ("n", 0)
+
+
+def test_count_declared_level_and_selected_values():
+    a = rr.ard(CDATA, by="arm", operations=[rr.Count("sex")], levels={"sex": ["M", "F", "X"]})
+    assert [x[1] for x in _count(a)][:9:3] == ["M", "F", "X"]
+    assert ("A", "X", "n", 0) in _count(a)
+    b = rr.ard(CDATA, by="arm", operations=[rr.Count("sex", values={"sex": "M"})])
+    assert {(x[0], x[1], x[2]): x[3] for x in _count(b)} == {
+        ("A", "M", "n"): 1, ("A", "M", "N"): 3, ("A", "M", "p"): 1 / 3,
+        ("B", "M", "n"): 1, ("B", "M", "N"): 1, ("B", "M", "p"): 1.0}
+    assert {r["context"] for r in b.to_records() if r["variable"] == "sex"} == {"tabulate_value"}
+
+
+def test_count_and_summary_in_one_list_keep_their_order():
+    d = {"arm": ["A", "B"], "age": [1, 2], "sex": ["F", "M"]}
+    a = rr.ard(d, by="arm", operations=[rr.Count("sex"), rr.Summary("age", stats="N")])
+    ctx = [r["context"] for r in a.to_records()]
+    assert ctx.index("tabulate") < ctx.index("summary")
+    assert sum(1 for r in a.to_records() if r["variable"] == "..ard_total_n..") == 1
+
+
+def test_count_denominators():
+    rows = {(r["group1_level"], r["variable_level"]): r["stat"]
+            for r in rr.ard(CDATA, by="arm", operations=[rr.Count("sex", denominator="row")]).to_records()
+            if r["variable"] == "sex" and r["stat_name"] == "N"}
+    assert rows[("A", "F")] == rows[("B", "F")] == 2
+    frame = {"arm": ["A"] * 4 + ["B"] * 2}
+    a = rr.ard(CDATA, by="arm", operations=[rr.Count("sex", denominator=frame)])
+    assert [x[3] for x in _count(a) if x[2] == "N"] == [4, 4, 2, 2]
+
+
+def test_count_arguments_are_checked():
+    with pytest.raises(ValueError, match="denominator"):
+        rr.Count("sex", denominator="total")
+    with pytest.raises(ValueError, match="not in `variables`"):
+        rr.Count("sex", values={"arm": "A"})
+    with pytest.raises(ValueError, match="not a level"):
+        rr.ard(CDATA, by="arm", operations=[rr.Count("sex", values={"sex": "Z"})])
+    with pytest.raises(ValueError, match="outside `levels`"):
+        rr.ard(CDATA, by="arm", operations=[rr.Count("sex")], levels={"sex": ["F"]})
+    assert rr.Count("sex") == rr.Count(["sex"])
+
+
+def test_count_pandas_categorical_and_bool_levels():
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"arm": ["A", "A"], "sex": pd.Categorical(["F", "F"], categories=["M", "F"]),
+                       "flag": [True, True]})
+    a = rr.ard(df, by="arm", operations=[rr.Count(["sex", "flag"])])
+    got = [(r["variable"], r["variable_level"]) for r in a.to_records()
+           if r["stat_name"] == "n" and r["variable"] in ("sex", "flag")]
+    assert got == [("sex", "M"), ("sex", "F"), ("flag", False), ("flag", True)]
