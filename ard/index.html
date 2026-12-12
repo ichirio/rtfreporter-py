@@ -865,6 +865,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#level-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level definitions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#header-n-rows-and-ids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1577,6 +1588,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#level-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Level definitions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#header-n-rows-and-ids" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1676,6 +1698,15 @@ Enum / Categorical column, then the observed values sorted by code point (R's
 default locale order can differ when upper and lower case mix).  A declared level
 with no rows is reported with <code>N = 0</code>.  With <code>levels=</code>, a value outside it is an
 error.  Only one <code>by</code> column is supported for now.</p>
+<h2 id="level-definitions">Level definitions<a class="headerlink" href="#level-definitions" title="Permanent link">&para;</a></h2>
+<p>An <code>Ard</code> carries <code>ard.levels</code>, a read-only mapping <code>{column: (level, ...)}</code>: the
+<code>by</code> variable and every <code>Count</code> variable, each with all its levels in the order
+<code>ard()</code> uses (so unobserved levels are included; a <code>bool</code> column is <code>(False, True)</code>).
+<code>Summary</code> variables have no levels and are not keys.  Cells stay plain values.
+The mapping is str to tuple, so it serialises as is; <code>to_pandas()</code> puts a copy in
+<code>df.attrs["ard_levels"]</code>.  When two ARDs are combined, a variable must have the
+identical levels in the identical order in both, otherwise it is an error naming
+the variable (a subset in the same order is also an error).</p>
 <h2 id="header-n-rows-and-ids">Header N rows and IDs<a class="headerlink" href="#header-n-rows-and-ids" title="Permanent link">&para;</a></h2>
 <p><code>ard()</code> always adds the rows R reads for a column header's N: the <code>by</code>
 variable's own <code>n</code>, <code>N</code> and <code>p</code> per level (<code>context = "tabulate"</code>), then
