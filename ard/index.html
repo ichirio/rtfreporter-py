@@ -876,10 +876,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#header-n-rows-and-ids" class="md-nav__link">
+  <a href="#header-n-bign" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Header N rows and IDs
+        Header N (BIGN)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IDs
       
     </span>
   </a>
@@ -1621,10 +1632,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#header-n-rows-and-ids" class="md-nav__link">
+  <a href="#header-n-bign" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Header N rows and IDs
+        Header N (BIGN)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ids" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        IDs
       
     </span>
   </a>
@@ -1728,12 +1750,13 @@ is 0 for <code>n</code> and <code>N</code> and 1 for <code>p</code>.  The <code>
   still use the whole group.  A value that is not a level is an error.  A
   variable not in <code>values</code> gives every level.  <code>Count</code> does not guess a default
   value for a <code>bool</code> or 0/1 column; name it.</li>
-<li><strong>denominator</strong>: <code>"column"</code> (default; the non-missing rows of the group),
+<li><strong>denominator</strong>: default is the <code>denominator</code> given to <code>ard()</code> (the group's header
+  N, see below), or <code>"column"</code> when there is none.  <code>"column"</code> (the non-missing rows of the group),
   <code>"row"</code> (the rows of the level over all groups), <code>"cell"</code> (all non-missing
   rows), or a data frame (the analysis population; its rows of the group, rows
-  with a missing <code>by</code> value dropped).  The header-N rows still count the rows
-  of <code>data</code>; a denominator frame for them, and <code>subject=</code> (people instead of
-  rows), are not available yet.</li>
+  with a missing <code>by</code> value dropped).  A setting on the <code>Count</code> wins over the one
+  of <code>ard()</code>.  <code>Count</code> counts rows; <code>subject=</code> does not change its <code>n</code> (counting
+  distinct subjects in the body is planned, issue #35).</li>
 </ul>
 <h2 id="groups-and-levels">Groups and levels<a class="headerlink" href="#groups-and-levels" title="Permanent link">&para;</a></h2>
 <p>Rows with a missing <code>by</code> value are left out of the groups.  The level order is,
@@ -1751,11 +1774,39 @@ The mapping is str to tuple, so it serialises as is; <code>to_pandas()</code> pu
 <code>df.attrs["ard_levels"]</code>.  When two ARDs are combined, a variable must have the
 identical levels in the identical order in both, otherwise it is an error naming
 the variable (a subset in the same order is also an error).</p>
-<h2 id="header-n-rows-and-ids">Header N rows and IDs<a class="headerlink" href="#header-n-rows-and-ids" title="Permanent link">&para;</a></h2>
-<p><code>ard()</code> always adds the rows R reads for a column header's N: the <code>by</code>
+<h2 id="header-n-bign">Header N (BIGN)<a class="headerlink" href="#header-n-bign" title="Permanent link">&para;</a></h2>
+<p><code>ard()</code> adds, by default, the rows R reads for a column header's N: the <code>by</code>
 variable's own <code>n</code>, <code>N</code> and <code>p</code> per level (<code>context = "tabulate"</code>), then
-<code>..ard_total_n..</code> (<code>context = "total_n"</code>).  <code>output_id</code>, <code>analysis_id</code> and
-<code>population_id</code> are columns only when given, and come first.</p>
+<code>..ard_total_n..</code> (<code>context = "total_n"</code>).  The header N is the size of the
+population, not the number of records, so give the population:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">rr</span><span class="o">.</span><span class="n">ard</span><span class="p">(</span><span class="n">adae</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"TRTA"</span><span class="p">,</span> <span class="n">denominator</span><span class="o">=</span><span class="n">adsl</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="s2">"USUBJID"</span><span class="p">,</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>       <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">rr</span><span class="o">.</span><span class="n">Count</span><span class="p">(</span><span class="s2">"AESER"</span><span class="p">)])</span>
+</code></pre></div>
+<ul>
+<li><strong>Source</strong>: with <code>denominator=</code>, the arms of that frame (it needs the <code>by</code> column,
+  and the <code>subject</code> column if given).  Without it, <code>data</code>.  Each arm is its number of
+  distinct <code>subject</code> values, or of rows when <code>subject</code> is not given.
+  <code>..ard_total_n..</code> is the total, counted the same way.  Rows with a missing <code>by</code>
+  value are left out.</li>
+<li><strong>Guard</strong>: if <code>subject</code> is given, <code>data</code> repeats a subject, there is no
+  <code>denominator</code> and <code>header_n=True</code>, <code>ard()</code> raises <code>ValueError</code>; a record count is
+  never output as the N.  Fix it with <code>denominator=adsl</code> or <code>header_n=False</code>.</li>
+<li><strong>Count</strong>: a <code>Count</code> with no <code>denominator</code> of its own uses the <code>denominator</code> of <code>ard()</code>
+  (its <code>N</code> is the arm's header N); its own setting wins.</li>
+<li><strong>Arms with no rows</strong>: an arm in <code>denominator</code> but not in <code>data</code> is a group.  The
+  <code>by</code> levels are <code>levels=</code> or the Categorical / Enum order, then the other levels of
+  <code>data</code>, then of <code>denominator</code>; with no declared order, all of them sorted.  The arm
+  gets its header N rows; a <code>Count</code> gives <code>n = 0</code> for the declared levels and a
+  <code>Summary</code> gives <code>N = 0</code> with missing statistics.  A <code>denominator</code> value outside
+  <code>levels=</code> is an error.</li>
+<li><strong>header_n=False</strong> adds no header rows (use it when the header N comes from another
+  ARD).  <code>Ard.levels</code> still holds the <code>by</code> levels.</li>
+<li><code>subject</code> affects only the header N.  <code>Count</code> and the nested bodies still count
+  rows until issue #35.</li>
+</ul>
+<h2 id="ids">IDs<a class="headerlink" href="#ids" title="Permanent link">&para;</a></h2>
+<p><code>output_id</code>, <code>analysis_id</code> and <code>population_id</code> are columns only when given, and
+come first.</p>
 <p>An <code>Ard</code> can be passed where a table is taken (<code>rtftable()</code>, <code>as_rtftables()</code>).</p>
 <h2 id="combining-ards-ard_bind">Combining ARDs: <code>ard_bind()</code><a class="headerlink" href="#combining-ards-ard_bind" title="Permanent link">&para;</a></h2>
 <p><code>ard_bind(*ards, output_id=None, analysis_id=None, population_id=None)</code> joins
@@ -1777,9 +1828,9 @@ ARDs into one, keeping every row in input order.</p>
   them different <code>analysis_id</code>s (<code>ard(..., analysis_id="DM")</code>, or
   <code>ard_bind(a, analysis_id=...)</code> on each) before binding.</li>
 </ul>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">a</span> <span class="o">=</span> <span class="n">rr</span><span class="o">.</span><span class="n">ard</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">rr</span><span class="o">.</span><span class="n">Summary</span><span class="p">(</span><span class="s2">"age"</span><span class="p">)],</span> <span class="n">analysis_id</span><span class="o">=</span><span class="s2">"AGE"</span><span class="p">)</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">b</span> <span class="o">=</span> <span class="n">rr</span><span class="o">.</span><span class="n">ard</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">rr</span><span class="o">.</span><span class="n">Count</span><span class="p">(</span><span class="s2">"sex"</span><span class="p">)],</span> <span class="n">analysis_id</span><span class="o">=</span><span class="s2">"SEX"</span><span class="p">)</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">both</span> <span class="o">=</span> <span class="n">rr</span><span class="o">.</span><span class="n">ard_bind</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">output_id</span><span class="o">=</span><span class="s2">"T-14-1"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">a</span> <span class="o">=</span> <span class="n">rr</span><span class="o">.</span><span class="n">ard</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">rr</span><span class="o">.</span><span class="n">Summary</span><span class="p">(</span><span class="s2">"age"</span><span class="p">)],</span> <span class="n">analysis_id</span><span class="o">=</span><span class="s2">"AGE"</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">b</span> <span class="o">=</span> <span class="n">rr</span><span class="o">.</span><span class="n">ard</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">operations</span><span class="o">=</span><span class="p">[</span><span class="n">rr</span><span class="o">.</span><span class="n">Count</span><span class="p">(</span><span class="s2">"sex"</span><span class="p">)],</span> <span class="n">analysis_id</span><span class="o">=</span><span class="s2">"SEX"</span><span class="p">)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">both</span> <span class="o">=</span> <span class="n">rr</span><span class="o">.</span><span class="n">ard_bind</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">output_id</span><span class="o">=</span><span class="s2">"T-14-1"</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="module-and-contract">Module and contract<a class="headerlink" href="#module-and-contract" title="Permanent link">&para;</a></h2>
 <p>The ARD code is the subpackage <code>rtfreporter/ard/</code> and imports only the standard
