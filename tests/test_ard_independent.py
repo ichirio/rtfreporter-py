@@ -102,7 +102,7 @@ def _group_order(a):
 
 def test_reader_takes_a_dict_of_lists_and_a_list_of_records():
     cols = _by_arm_and_sex(_ROWS)
-    recs = _by_arm_and_sex([dict(zip(_ROWS, v, strict=True)) for v in zip(*_ROWS.values())])
+    recs = _by_arm_and_sex([dict(zip(_ROWS, v, strict=True)) for v in zip(*_ROWS.values(), strict=True)])
     assert cols.to_records() == recs.to_records()
     assert _group_order(cols) == ["A", "B"]
     assert dict(cols.levels) == {"arm": ("A", "B"), "sex": ("F", "M")}
