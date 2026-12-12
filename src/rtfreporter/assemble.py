@@ -938,8 +938,12 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
 def _natural_order(strings: list[str]) -> list[int]:
     """Indices ordering ``strings`` so embedded numbers sort numerically."""
     def key(s):
+        # R .natural_key(): a run of digits, without its leading zeros, after
+        # its length (5 digits); compared as text, so a long run needs no int.
         parts = re.findall(r"[0-9]+|[^0-9]+", s)
-        return "".join(f"{int(p):015d}" if p.isdigit() else p for p in parts)
+        return "".join(
+            f"{len(q):05d}{q}" if p.isdigit() and (q := re.sub(r"^0+(?=[0-9])", "", p)) else p
+            for p in parts)
 
     return sorted(range(len(strings)), key=lambda i: key(strings[i]))
 

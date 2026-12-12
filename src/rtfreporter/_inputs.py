@@ -18,7 +18,7 @@ is named, has several levels, or is not an integer index (``describe()``,
 index (a default or filtered frame) is left out.  ``index=True`` / ``False``
 forces it either way.
 
-The level order of a pandas Categorical or a polars Enum / Categorical column
+The level order of a pandas Categorical or a polars Enum column
 is kept in ``Read.levels`` (column name -> list of levels); the rows stay plain
 scalars, so the table entry points render what they always did.
 
@@ -47,7 +47,7 @@ class Read:
         self.rows = rows
         self.multi_columns = multi_columns
         #: column name -> declared level order, for pandas Categorical and
-        #: polars Enum / Categorical columns only.  The rows hold plain
+        #: polars Enum columns only.  The rows hold plain
         #: scalars, as before; the ARD builders read the order from here.
         self.levels = levels if levels is not None else {}
 
@@ -107,18 +107,17 @@ def _pandas_levels(df, names) -> dict:
 
 
 def _polars_levels(df) -> dict:
+    # Only an Enum has a fixed level order; a polars Categorical has none
+    # (polars 2 removed get_categories), so it keeps the observed levels.
     out: dict = {}
-    try:
-        for nm in df.columns:
-            col = df[nm]
-            dt = col.dtype
+    for nm in df.columns:
+        try:
+            dt = df[nm].dtype
             kind = type(dt).__name__ if not isinstance(dt, type) else dt.__name__
             if kind == "Enum":
                 out[nm] = [clean(v) for v in dt.categories.to_list()]
-            elif kind == "Categorical":
-                out[nm] = [clean(v) for v in col.cat.get_categories().to_list()]
-    except Exception:  # metadata only: never stop a read
-        return {}
+        except Exception:  # metadata only: never stop a read
+            continue
     return out
 
 

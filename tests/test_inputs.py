@@ -88,3 +88,14 @@ def test_matplotlib_axes_is_drawn_as_its_figure():
     f = rr.rtfplot(ax, render_width=2, render_height=1, render_dpi=100)
     assert (f.img_width, f.img_height) == (200, 100)
     plt.close(fig)
+
+
+def test_polars_levels_keep_enum_order_and_skip_categorical():
+    pl = pytest.importorskip("polars")
+    from rtfreporter._inputs import read_input
+
+    df = pl.DataFrame({
+        "arm": pl.Series(["B", "A"], dtype=pl.Enum(["B", "A", "C"])),
+        "sex": pl.Series(["M", "F"], dtype=pl.Categorical),
+    })
+    assert read_input(df).levels == {"arm": ["B", "A", "C"]}

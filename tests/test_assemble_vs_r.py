@@ -139,3 +139,21 @@ def test_toc_style_is_checked(tmp_path):
         rr.assemble_rtf(m, out, toc="auto", toc_style={"nope": 1})
     with pytest.raises(ValueError, match="positive number of points"):
         rr.assemble_rtf(m, out, toc="auto", toc_style={"entry": {"size": 0}})
+
+
+NATURAL_NAMES = [
+    "t10.rtf", "t2.rtf", "t02a.rtf", "T2.rtf", "t2-b.rtf", "t2.1.rtf",
+    "t2_1.rtf", "t001.rtf", "t1.rtf", "a-1.rtf", "a1.rtf", "a.1.rtf",
+    "a 1.rtf", "x20240101123045678901.rtf", "x9.rtf", "x20240101123045678900.rtf",
+    "b00.rtf", "b0.rtf", "b000x.rtf", "b1.rtf", "10.rtf", "9.rtf", "_1.rtf",
+    "z.rtf", "Z.rtf", "n9999999999999999.rtf", "n10000000000000000.rtf",
+]
+
+
+def test_natural_order_matches_r():
+    """The file-name order is R's ``.natural_order()`` (data-raw/xcheck/natural_order_r.R)."""
+    from rtfreporter.assemble import _natural_order
+
+    expected = (GOLDEN / "natural_order.txt").read_text(encoding="ascii").splitlines()
+    got = [NATURAL_NAMES[i] for i in _natural_order(NATURAL_NAMES)]
+    assert got == expected

@@ -72,6 +72,9 @@ The version is **0.5.0.dev0**.
   counted variable and the `by` variable, with unobserved levels, in the order the
   rows use.  `to_pandas()` keeps it in `df.attrs["ard_levels"]`; cells stay plain values.
   Compared with R in the oracle (11 new cases).
+- `assemble_rtf()` orders file names with R's `.natural_key` (a run of digits after its
+  length, leading zeros dropped), so long digit runs sort as in R (#48).  New golden:
+  `tests/xcheck_golden/assemble/natural_order.txt`.
 
 ### Changed
 
@@ -79,8 +82,9 @@ The version is **0.5.0.dev0**.
   names and order with R v0.9.0's formals (`data-raw/r_api/r_formals.json`); the
   known gaps are listed in the test and it fails when one closes.
 - Table inputs keep the level order of a pandas Categorical and a polars
-  Enum / Categorical column (`Read.levels` in `rtfreporter._inputs`); the
-  rendered tables are unchanged.
+  Enum column (`Read.levels` in `rtfreporter._inputs`); a polars Categorical has
+  no fixed order in polars 2, so it gives none, and one column failing no longer
+  drops the others' levels (#56); the rendered tables are unchanged.
 
 ### Changed: R 0.9.0's defaults and output
 

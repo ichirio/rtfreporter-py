@@ -7,8 +7,8 @@ Reads, by methods and module name (pandas and polars are never imported):
 
 Anything else is a ``TypeError``.  Missing values (``None``, float ``NaN``,
 pandas ``NaT`` and ``NA``) are read as ``None``; numpy scalars become the plain
-Python value.  The level order of a pandas Categorical or a polars Enum /
-Categorical column is kept in ``Frame.levels``.  A pandas index is ignored.
+Python value.  The level order of a pandas Categorical or a polars Enum
+column is kept in ``Frame.levels``.  A pandas index is ignored.
 
 This module imports only the standard library: it is part of the independent
 ARD subpackage.
@@ -30,7 +30,7 @@ class Frame:
         self.column_names = column_names
         self.rows = rows
         #: column name -> declared level order, for pandas Categorical and
-        #: polars Enum / Categorical columns only.  The rows hold plain scalars.
+        #: polars Enum columns only.  The rows hold plain scalars.
         self.levels = levels if levels is not None else {}
 
 
