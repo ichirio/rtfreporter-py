@@ -1092,6 +1092,12 @@ def collect_report_colors(report) -> list[str]:
     fn_border = (getattr(report, "footnote_style", None) or {}).get("border")
     if fn_border is not None:
         cols.extend(collect_border_colors(fn_border))
+    # and a content's own (R plan_titles(border = ), plan_footnotes(border = ))
+    for page in report.pages:
+        for seg in page["segments"]:
+            for key in ("title_border", "footnote_border"):
+                if seg.get(key) is not None:
+                    cols.extend(collect_border_colors(seg[key]))
     seen = []
     for c in cols:
         if not c:

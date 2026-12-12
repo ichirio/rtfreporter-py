@@ -19,6 +19,7 @@ from typing import Any
 
 from . import gt_adapter
 from ._inputs import MULTI_SEP, check_index, read_input
+from ._run_tokens import _merge_page_values
 from .blank_rows import blank_rows_by_change
 from .table import HeaderRow, RtfTable, SpanCell, rtftable
 
@@ -296,7 +297,8 @@ def _collapse_page(page_rows, collapse_idx, collapse_record, column_names, group
 
 def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, cont_label,
               group_idx=None, group_mode=None, edge_first=False, edge_end=False,
-              blank_ignore=(), info=None):
+              blank_ignore=(), info=None, blank_repeat=(), no_cont=False,
+              record_idx=None):
     """Return a list of ``(page_rows, page_name)`` tuples.
 
     ``group_mode`` is the resolved ``group_by`` (``"value"`` / ``"indent"`` /
@@ -305,6 +307,13 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
     scattered or not, and those rows keep the order they were in (R #485).  An
     indent / filled group is a POSITION in the body -- there is no key to
     gather by -- so it stays a run.
+
+    ``no_cont`` / ``record_idx``: a listing's group is a record, which has no
+    heading to continue (a record longer than a page goes on at the next
+    page's top, with no continuation row before it, R #881); one grouped by
+    something larger than its record is cut between records, not inside one
+    (``record_idx``: the record column's position).  ``blank_repeat``: the
+    ``collapse_repeats`` columns, whose repeat of the row above prints empty.
     """
     n = len(rows)
     cont_col = group_idx if group_idx is not None else 0
@@ -345,8 +354,8 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
             grp = [rows[i] for i in idx]
             if max_rows and len(grp) > max_rows:
                 sub = _split_group_force(
-                    grp, ([g] * len(idx), [labels[i] for i in idx],
-                          [headers[i] for i in idx]),
+                    grp, {"id": [g] * len(idx), "label": [labels[i] for i in idx],
+                          "headers": [headers[i] for i in idx], "no_cont": no_cont},
                     max_rows, cont_label, cont_col, min_group_rows,
                 )
                 pages.extend((p, name) for p in sub)
@@ -359,10 +368,15 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
             raise ValueError(f'`max_rows` is required for split="{split}".')
         # `info`: the groups of the whole body, where the rows here are what
         # first_rows left of it
-        info = info if info is not None else _group_info(rows, group_idx, group_mode)
+        info = _as_info(info if info is not None
+                        else _group_info(rows, group_idx, group_mode))
+        info["no_cont"] = bool(no_cont)
+        if record_idx is not None and not no_cont:
+            info["record"] = record_idx
         fn = _split_group_force if split == "group_force" else _split_group_safe
         pages = fn(rows, info, max_rows, cont_label, cont_col, min_group_rows,
-                   edge_first=edge_first, edge_end=edge_end, blank_ignore=blank_ignore)
+                   edge_first=edge_first, edge_end=edge_end, blank_ignore=blank_ignore,
+                   blank_repeat=blank_repeat)
         return [(p, None) for p in pages]
 
     raise ValueError(f"Unknown split strategy {split!r}.")
@@ -381,25 +395,27 @@ def _check_first_rows(first_rows, fn="rtf_tables"):
 def _paginate_after_first_rows(rows, group_keys, split, split_rows, max_rows,
                                min_group_rows, cont_label, group_idx, group_mode,
                                first_rows, edge_first, edge_end, blank_ignore,
-                               collapse_record, column_names):
+                               collapse_record, column_names, blank_repeat=()):
     """The pages of a body whose first ``first_rows`` rows are the first page
     and the rest is paginated as the split says (R ``.paginate_df(first_rows=)``).
 
     A group the cut falls in goes on at the rest's top with its ``cont_label``
-    row, as a cut by ``max_rows`` does.
+    row, as a cut by ``max_rows`` does -- unless it is a listing's record, which
+    has no heading to continue.
     """
     n = len(rows)
     if split == "by_value":
         raise ValueError('`first_rows` paginates by rows or groups: not split = "by_value".')
     k = first_rows
+    rec_idx = (column_names.index(collapse_record)
+               if collapse_record is not None and collapse_record in column_names else None)
     # A listing record is not cut by the first page either: the cut moves back
     # to where the record starts (unless it starts the page).
-    if collapse_record is not None and collapse_record in column_names:
-        ri = column_names.index(collapse_record)
-        rec = [r[ri] for r in rows]
-        if rec[k - 1] is not None and rec[k] is not None and rec[k - 1] == rec[k]:
+    if rec_idx is not None:
+        rec = [r[rec_idx] for r in rows]
+        if not _na(rec[k - 1]) and not _na(rec[k]) and rec[k - 1] == rec[k]:
             st = k - 1
-            while st > 0 and rec[st - 1] is not None and rec[st - 1] == rec[k - 1]:
+            while st > 0 and not _na(rec[st - 1]) and rec[st - 1] == rec[k - 1]:
                 st -= 1
             if st > 0:
                 k = st
@@ -410,45 +426,54 @@ def _paginate_after_first_rows(rows, group_keys, split, split_rows, max_rows,
         pos = [split_rows] if isinstance(split_rows, int) else list(split_rows)
         split_rows = [int(c) - k for c in pos if int(c) - k > 0]
     info = None
+    # a listing's group is a record (no continuation row), and a group larger
+    # than a record is cut between records (R grouped())
+    no_cont = (collapse_record is not None and group_idx is not None
+               and column_names[group_idx] == collapse_record)
+    record_idx = rec_idx if not no_cont else None
     if grouped:
         if not max_rows:
             raise ValueError(f'`max_rows` is required for split="{split}".')
+        # A group split reads the groups on the whole body, so the rest knows
+        # whether it opens inside the group the first page cut (R #856).
         gid, labels, headers = (list(v) for v in _group_info(rows, group_idx, group_mode))
-        info = ([*gid[k:]], [*labels[k:]], [*headers[k:]])
+        info = {"id": gid[k:], "label": labels[k:], "headers": headers[k:]}
         last = k - 1
         cont_col = group_idx if group_idx is not None else 0
         # The rest opens inside a group when a row of the cut group (not only
-        # its separators) follows the cut: it then opens with the group's
-        # continuation row, which counts toward its first page's max_rows.  A
-        # group whose only rows past the cut are separators is not continued,
-        # and those separators, which would open the rest, are dropped.
+        # its separators: counted ones, or blank rows such as a listing
+        # record's) follows the cut: it then opens with the group's
+        # continuation row, which counts toward its first page's max_rows, as
+        # a cut by max_rows does.  A group whose only rows past the cut are
+        # separators is not continued, and those separators, which would open
+        # the rest, are dropped (R #859).
         kk = k
         inside = False
         while kk < n and gid[last] is not None and gid[kk] is not None \
                 and gid[kk] == gid[last]:
-            if not _row_is_blank(rows[kk], blank_ignore):
+            if not _is_separator_row(rows, kk, blank_ignore, blank_repeat):
                 inside = True
                 break
             kk += 1
         if not inside and kk > k:
             drop = kk - k
             rest = rest[drop:]
-            info = tuple(v[drop:] for v in info)
+            info = {key: v[drop:] for key, v in info.items()}
             keys = keys[drop:]
-        no_cont = (collapse_record is not None and group_idx is not None
-                   and column_names[group_idx] == collapse_record)
         if inside and max_rows >= 2 and not no_cont:
             label = labels[last]
             text = ("" if label is None else str(label)) + cont_label
             rest.insert(0, _continuation_row(rest[0], cont_col, text))
-            info = ([gid[last], *info[0]], [label, *info[1]], [True, *info[2]])
+            info = {"id": [gid[last], *info["id"]], "label": [label, *info["label"]],
+                    "headers": [True, *info["headers"]]}
             keys.insert(0, group_keys[last])
     pages = [(list(rows[:k]), None)]
     if rest:
         pages.extend(_paginate(
             rest, keys, split, split_rows, max_rows, min_group_rows, cont_label,
             group_idx, group_mode=group_mode, edge_first=edge_first,
-            edge_end=edge_end, blank_ignore=blank_ignore, info=info))
+            edge_end=edge_end, blank_ignore=blank_ignore, info=info,
+            blank_repeat=blank_repeat, no_cont=no_cont, record_idx=record_idx))
     return pages
 
 
@@ -537,8 +562,54 @@ def _same_group(a, b) -> bool:
     return a is not None and b is not None and a == b
 
 
+def _na(v) -> bool:
+    """A missing cell (R ``is.na()``)."""
+    return v is None or (isinstance(v, float) and v != v)
+
+
+def _same_cell(a, b) -> bool:
+    """``identical(as.character(a), as.character(b))``."""
+    if _na(a) or _na(b):
+        return _na(a) and _na(b)
+    return _as_text(a) == _as_text(b)
+
+
+def _is_separator_row(rows, i, ignore=(), blank_repeat=()) -> bool:
+    """A row that separates a group from the next rather than being one of its
+    rows: a counted separator, or a data row that prints blank -- a listing
+    record's blank row (R ``.is_separator_row()``).  A ``blank_repeat`` cell (a
+    ``collapse_repeats`` column) that repeats the row above is suppressed on the
+    page, so it reads as empty: a listing carries its key value into the
+    record's blank row.  An explicit blank position counts here too: it is the
+    whole body's, after the row it follows, so it is not carried to the next
+    page either (R #1028).  A group whose only rows past a cut are separators
+    is not continued, and those separators, which would open the next page,
+    are dropped (R #824, #859)."""
+    if i < 0 or i >= len(rows):
+        return False
+    if isinstance(rows[i], _BlankMarker):
+        return True
+    ign = set(ignore)
+    if blank_repeat and i > 0:
+        ign |= {j for j in blank_repeat if _same_cell(rows[i][j], rows[i - 1][j])}
+    return _row_is_blank(rows[i], ign)
+
+
+def _as_info(info) -> dict:
+    """The groups of a body as the splits read them: ``id``, ``label`` and
+    ``headers`` per row, and ``no_cont`` / ``record`` (the record column's
+    position) where a listing says so.  A ``(id, label, headers)`` tuple is
+    taken as the three."""
+    if isinstance(info, dict):
+        return {"no_cont": False, "record": None, **info}
+    gid, labels, headers = info
+    return {"id": list(gid), "label": list(labels), "headers": list(headers),
+            "no_cont": False, "record": None}
+
+
 def _split_group_force(rows, info, max_rows, cont_label, cont_col, min_group_rows,
-                       edge_first=False, edge_end=False, blank_ignore=()):
+                       edge_first=False, edge_end=False, blank_ignore=(),
+                       blank_repeat=()):
     """Cut every ``max_rows`` rows, continuing a group across the break.
 
     A port of R's ``.split_group_force()``: when the cut falls inside a group,
@@ -553,74 +624,161 @@ def _split_group_force(rows, info, max_rows, cont_label, cont_col, min_group_row
 
     Under ``count_blank_rows=True`` the page-edge blanks print rows too (R
     #362): ``edge_first`` / ``edge_end`` take them off the page's budget unless
-    they fall against a blank row.
+    they fall against a blank row.  A counted separator is a row of the group
+    before it but not one of its rows: a group whose only rows past a cut are
+    its separators is not continued, and the separators, which would open the
+    next page, are dropped (R #824); so is a blank row that ends a group, such
+    as a listing record's (R #859).  A listing record is not cut across pages
+    unless it is longer than one: the cut moves back to where the record
+    starts.
     """
     rows = list(rows)
-    n = len(rows)
-    if n == 0:
+    if not rows:
         return [rows]
-    gid, labels, headers = (list(v) for v in info)
+    inf = _as_info(info)
+    gid, labels, headers = list(inf["id"]), list(inf["label"]), list(inf["headers"])
+    no_cont, record = inf["no_cont"], inf["record"]
+
+    def is_sep(i):
+        return isinstance(rows[i], _BlankMarker) and rows[i].code == _MARK_SEP
+
+    def is_gap(i):
+        return _is_separator_row(rows, i, blank_ignore, blank_repeat)
+
+    def same(a, b):
+        return a is not None and b is not None and a == b
+
+    def continues(e):
+        k = e + 1
+        while k < len(rows) and same(gid[k], gid[e]):
+            if not is_gap(k):
+                return True
+            k += 1
+        return False
+
     pages: list = []
     pos = 0
-    while pos < n:
+    while pos < len(rows):
+        n = len(rows)
+        # The page edges print rows too when they are counted (R #362): give
+        # this page the budget that is left after them.  The leading edge is
+        # settled by `pos`; the trailing one depends on where the cut lands,
+        # so take it off and give it back when the cut falls on a blank row.
         budget = max_rows - (
             1 if edge_first and not _row_is_blank(rows[pos], blank_ignore) else 0
         ) - (1 if edge_end else 0)
         budget = max(budget, 1)
-        end = min(pos + budget, n)  # exclusive
-        if edge_end and end < n and _row_is_blank(rows[end], blank_ignore):
-            end = min(end + 1, n)  # the trailing edge merges with it
+        end = min(pos + budget - 1, n - 1)  # inclusive
+        if edge_end and end < n - 1 and _row_is_blank(rows[end + 1], blank_ignore):
+            end = min(end + 1, n - 1)  # the trailing edge merges with it
 
-        if min_group_rows > 0 and end < n and _same_group(gid[end - 1], gid[end]):
-            last = end - 1
-            end_gid = gid[last]
-            h = last
-            while h > pos and not headers[h]:
-                h -= 1
-            starts_here = h > pos and headers[h] and gid[h] == end_gid
-            if starts_here and (last - h) < min_group_rows:
-                end = h  # orphan: push the whole group to the next page
-            else:
-                tail = 0
-                k = end
-                while k < n and _same_group(gid[k], end_gid):
-                    tail += 1
-                    k += 1
-                if 0 < tail < min_group_rows:
-                    new_last = last - (min_group_rows - tail)
-                    g = last
-                    while g > pos and _same_group(gid[g - 1], end_gid):
-                        g -= 1
-                    if new_last > pos and (new_last - g + 1) >= min_group_rows:
-                        end = new_last + 1
+        # Widow / orphan control, only when the boundary group is actually
+        # being split (it continues past `end`).
+        if min_group_rows > 0 and end < n - 1:
+            end_gid = gid[end]
+            if same(end_gid, gid[end + 1]) and continues(end):
+                hpos = end
+                while hpos > pos and not headers[hpos]:
+                    hpos -= 1
+                starts_here = hpos > pos and headers[hpos] and same(gid[hpos], end_gid)
+                child_rows = end - hpos
+                if starts_here and child_rows < min_group_rows:
+                    end = hpos - 1  # ORPHAN: push the group to the next page
+                else:
+                    # WIDOW: count the same-group rows that would spill past `end`.
+                    tail_n = n_sep = 0
+                    k = end + 1
+                    while k < n and same(gid[k], end_gid):
+                        if is_sep(k):
+                            n_sep += 1
+                        else:
+                            tail_n += 1
+                        k += 1
+                    # The tail's counted separators count too when they print
+                    # on the next page, i.e. when the next group can join the
+                    # tail there (heading plus `min_group_rows` children, or
+                    # all of it if smaller).  Otherwise they fall on that
+                    # page's edge and are dropped (R #824).
+                    if n_sep > 0 and tail_n > 0 and k < n:
+                        nxt, ng = k, 0
+                        while nxt < n and gid[nxt] == gid[k]:
+                            if not is_sep(nxt):
+                                ng += 1
+                            nxt += 1
+                        nb = max_rows - (1 if edge_first else 0) - (1 if edge_end else 0)
+                        if 1 + tail_n + n_sep + min(ng, 1 + min_group_rows) <= nb:
+                            tail_n += n_sep
+                    if 0 < tail_n < min_group_rows:
+                        new_end = end - (min_group_rows - tail_n)
+                        # First row of this group on the current page (a
+                        # (Cont.) header shares the group id, so this stops at
+                        # `pos` for a continuation).
+                        gstart = end
+                        while gstart > pos and same(gid[gstart - 1], end_gid):
+                            gstart -= 1
+                        if new_end > pos and (new_end - gstart + 1) >= min_group_rows:
+                            end = new_end
 
-        pages.append(rows[pos:end])
+        # A listing record is not cut across pages unless it is longer than
+        # one: the cut moves back to where the record starts.  (The
+        # continuation row has no record, so a page is never left with only
+        # that.)
+        if record is not None and end < n - 1:
+            rec = [r[record] for r in rows]
+            if not _na(rec[end]) and not _na(rec[end + 1]) and rec[end] == rec[end + 1]:
+                st = end
+                while st > pos and not _na(rec[st - 1]) and rec[st - 1] == rec[end]:
+                    st -= 1
+                if st > pos and any(not _na(v) for v in rec[pos:st]):
+                    end = st - 1
 
-        # Mid-group cut -> the next page opens with a "(Cont.)" row.
-        if end < n and _same_group(gid[end - 1], gid[end]):
-            label = labels[end - 1]
-            text = ("" if label is None else str(label)) + cont_label
-            rows.insert(end, _continuation_row(rows[end], cont_col, text))
-            gid.insert(end, gid[end - 1])
-            labels.insert(end, label)
-            headers.insert(end, True)
-            n += 1
-        pos = end
+        pages.append(rows[pos:end + 1])
+
+        # The blank rows that end the cut group, when nothing else of it is
+        # left, would open the next page: drop them (R #859).
+        if end < n - 1 and not continues(end):
+            while (end < len(rows) - 1 and gid[end + 1] is not None
+                   and gid[end + 1] == gid[end] and is_gap(end + 1)):
+                del rows[end + 1], gid[end + 1], labels[end + 1], headers[end + 1]
+        n = len(rows)
+
+        # Mid-group cut?  Inject a Cont. header row before end+1 -- when the
+        # next page has room for it and a row (with a budget of one row it
+        # would hold only that header, injected again before the same row,
+        # forever).
+        if end < n - 1 and budget >= 2 and not no_cont:
+            end_gid = gid[end]
+            if same(end_gid, gid[end + 1]) and continues(end):
+                label = labels[end]
+                text = ("" if label is None else str(label)) + cont_label
+                rows.insert(end + 1, _continuation_row(rows[end + 1], cont_col, text))
+                gid.insert(end + 1, end_gid)
+                labels.insert(end + 1, label)
+                headers.insert(end + 1, True)
+        pos = end + 1
+        while pos < len(rows) and is_sep(pos):
+            pos += 1
     return pages
 
 
 def _split_group_safe(rows, info, max_rows, cont_label, cont_col, min_group_rows,
-                      edge_first=False, edge_end=False, blank_ignore=()):
+                      edge_first=False, edge_end=False, blank_ignore=(),
+                      blank_repeat=()):
     """Pack whole groups onto each page (R's ``.split_group_safe()``).
 
     A group that does not fit on a page by itself is force-split with
     :func:`_split_group_force`, and its tail stays open so the next groups can
     pack onto it.  What a page holds is what it would PRINT, the page-edge
-    blanks included when they are counted (R #362).
+    blanks included when they are counted (R #362).  A counted separator is a
+    row of the group before it, but not part of that group's size: it costs a
+    row only where the next group joins this one's page, and it is dropped
+    where the next group opens a page, since a separator never prints on a
+    page edge (R #824).
     """
     if not rows:
         return [list(rows)]
-    gid_all, labels, headers = info
+    inf = _as_info(info)
+    gid_all = inf["id"]
 
     def printed(head, tail):
         first = head[0] if head else tail[0]
@@ -637,29 +795,46 @@ def _split_group_safe(rows, info, max_rows, cont_label, cont_col, min_group_rows
             members[g] = []
             order.append(g)
         members[g].append(i)
+    sep = [isinstance(r, _BlankMarker) and r.code == _MARK_SEP for r in rows]
 
     pages: list = []
     buf: list | None = None
+    pend: list | None = None
     for g in order:
         idx = members[g]
-        grp = [rows[i] for i in idx]
-        if printed(None, grp) > max_rows:
+        k = len(idx)
+        while k >= 1 and sep[idx[k - 1]]:
+            k -= 1
+        trail = [rows[i] for i in idx[k:]] if k < len(idx) else None
+        idx = idx[:k]
+        if k == 0:  # nothing but separators
+            pend = trail if pend is None else pend + trail
+            continue
+        gdf = [rows[i] for i in idx]
+        held = buf if (buf is None or pend is None) else buf + pend
+        if printed(None, gdf) > max_rows:
             if buf is not None:
                 pages.append(buf)
                 buf = None
             sub = _split_group_force(
-                grp, ([gid_all[i] for i in idx], [labels[i] for i in idx],
-                      [headers[i] for i in idx]),
+                gdf, {"id": [gid_all[i] for i in idx], "label": [inf["label"][i] for i in idx],
+                      "headers": [inf["headers"][i] for i in idx],
+                      "no_cont": inf["no_cont"], "record": inf["record"]},
                 max_rows, cont_label, cont_col, min_group_rows,
                 edge_first=edge_first, edge_end=edge_end, blank_ignore=blank_ignore,
+                blank_repeat=blank_repeat,
             )
+            # All but the last sub-page are full; keep the last (the tail) in
+            # the buffer so the next group(s) can pack onto it.
             pages.extend(sub[:-1])
             buf = sub[-1]
-        elif buf is not None and printed(buf, grp) > max_rows:
-            pages.append(buf)
-            buf = grp
+        elif held is not None and printed(held, gdf) > max_rows:
+            if buf is not None:
+                pages.append(buf)
+            buf = gdf
         else:
-            buf = grp if buf is None else buf + grp
+            buf = gdf if held is None else held + gdf
+        pend = trail
     if buf is not None:
         pages.append(buf)
     return pages
@@ -874,10 +1049,12 @@ def _resolve_pagewise_blanks(spec, column_names, rows) -> list[int]:
     return sorted(out)
 
 
-def _page_by_runs(rows, by_idx):
+def _page_by_runs(rows, by_idx, names=None):
     """The partitions ``page_by`` implies (R ``.page_by_runs()``): one per
     DISTINCT key, holding every row that has it, in the body's order.
-    Returns ``[(row indices, label)]``.
+    Returns ``[(row indices, label, values)]``; ``values`` is the same key by
+    column name (``names`` are the body's), for a ``{<column>}`` token, or
+    ``None`` without ``names``.
 
     A row with no key of its own (a stub label row) takes the key of the row
     it introduces (the next real one), and at the foot of the body that of the
@@ -906,10 +1083,12 @@ def _page_by_runs(rows, by_idx):
     out: dict = {}
     for i, k in enumerate(key):
         out.setdefault(k, []).append(i)
-    return [(idx, ", ".join(k)) for k, idx in out.items()]
+    return [(idx, ", ".join(k),
+             None if names is None else {names[j]: k[n] for n, j in enumerate(by_idx)})
+            for k, idx in out.items()]
 
 
-def _order_and_name_pages(pages, grp, by):
+def _order_and_name_pages(pages, grp, by, by_val=None):
     """Order and name the pages of a ``page_by`` split (R
     ``.order_and_name_pages()``): with a named inner split (``by_value``) the
     group is the outer axis and the name; otherwise the key's value is."""
@@ -921,8 +1100,13 @@ def _order_and_name_pages(pages, grp, by):
         b_first = {b: i for i, b in reversed(list(enumerate(by)))}
         order.sort(key=lambda i: (g_first[grp[i]], b_first[by[i]], i))
     names = grp if has_grp else by
+    # the columns the page was cut on: the BY key's, then a value split's
+    from ._run_tokens import _merge_page_values
+
+    by_val = by_val if by_val is not None and len(by_val) == n else [None] * n
     return [(pages[i][0], names[i], pages[i][2], pages[i][3],
-             grp[i] if has_grp else None, by[i], pages[i][6]) for i in order]
+             grp[i] if has_grp else None, by[i], pages[i][6],
+             _merge_page_values(by_val[i], pages[i][7])) for i in order]
 
 
 def _split_blank_positions(spec, column_names, rows):
@@ -1243,10 +1427,10 @@ def as_rtftables(
             g_idx = [i for i, g in enumerate(gval) if g == value]
             # `page_by` stays the inner level: the group's rows are cut by it
             # first, on the pre-stub columns, and each part is one page.
-            parts = ([[g_idx[i] for i in part] for part, _ in
-                      _page_by_runs([rows[i] for i in g_idx], by_pre)]
-                     if by_pre else [g_idx])
-            for idx in parts:
+            parts = ([([g_idx[i] for i in part], pvals) for part, _, pvals in
+                      _page_by_runs([rows[i] for i in g_idx], by_pre, column_names)]
+                     if by_pre else [(g_idx, None)])
+            for idx, by_vals in parts:
                 # the group's rows keep the source's own metadata (a GT
                 # table's labels, alignment, widths)
                 sub = _Coerced(
@@ -1257,8 +1441,14 @@ def as_rtftables(
                 )
                 if user_cs is not None and len(user_cs) == len(rows):
                     tk["cell_styles"] = [user_cs[i] for i in idx]
+                # With `max_rows`, a value's page longer than it is cut as
+                # "group_force" cuts, on the stub this value's page builds: the
+                # stub's label rows are the groups, a cut inside one opens the
+                # next page with its continuation row, and every row counts
+                # (R #857).
                 pages_k = as_rtftables(
-                    sub, read_meta=read_meta, split="none", group_by=group_by,
+                    sub, read_meta=read_meta, group_by=group_by,
+                    split="group_force" if max_rows else "none", max_rows=max_rows,
                     sort_by=sort_by, sort_desc=sort_desc, cont_label=cont_label,
                     min_group_rows=min_group_rows, blank_rows=blank_rows,
                     blank_row_first=blank_row_first, blank_row_end=blank_row_end,
@@ -1274,9 +1464,14 @@ def as_rtftables(
                     tbl.name = value if value else f"group_{k}"
                     tbl.page_group = tbl.name
                     tbl.page_by = label
+                    # both columns the page was cut on, by name, for a
+                    # `{<column>}` token (the group's value only when it is a
+                    # value of its own)
+                    tbl.page_values = _merge_page_values(
+                        by_vals, {column_names[gi]: value} if value else None)
                 out_pages.extend(pages_k)
-        for k, tbl in enumerate(out_pages, start=1):
-            tbl.page_index = k
+        # (each group's page, or BY value's, is a table of its own as far as
+        # page_index goes: its pages 1, 2, ... as the build above numbered them)
         return out_pages
 
     # Stub: reshape BEFORE any index-based resolution below, through
@@ -1365,6 +1560,24 @@ def as_rtftables(
             realign_count_pct_df(rows, column_names, na=na)
 
     def paginate_part(part_rows, g_idx):
+        def _column_page_value(page_rows, name):
+            # A value split cuts the pages on its group column, so each page
+            # knows its value by the column's name (R ``.column_page_value()``):
+            # the page's label, when the column's first value on the page says
+            # the same.  Not for an indent-detected group.
+            if split != "by_value" or g_idx is None or name is None:
+                return None
+            for r in page_rows:
+                if isinstance(r, _BlankMarker):
+                    continue
+                v = r[g_idx]
+                if v is None or (isinstance(v, float) and v != v):
+                    continue
+                v = _as_text(v).strip()
+                if v:
+                    return {column_names[g_idx]: name} if v == name else None
+            return None
+
         """Split one body (the whole one, or one page_by partition) into pages:
         ``(rows, name, materialised, blank spec)`` each."""
         # `group_by="auto"` is settled BEFORE any blank marker goes in: a
@@ -1416,13 +1629,23 @@ def as_rtftables(
             ignore = set(drop_idx or ())
             if carry_styles:
                 ignore.add(len(column_names))
+            # A `collapse_repeats` cell that repeats the row above prints empty,
+            # so a listing record's blank row, which carries its key value down
+            # (R #742), still prints blank (R #859).  A listing's group is a
+            # record, which has no heading to continue (R #881).
+            no_cont = (collapse_record is not None and g_idx is not None
+                       and column_names[g_idx] == collapse_record)
+            record_idx = (column_names.index(collapse_record)
+                          if collapse_record is not None and not no_cont
+                          and collapse_record in column_names else None)
             if first_rows is None or first_rows >= len(part_rows):
                 part_pages = _paginate(
                     part_rows, group_keys, split, split_rows, max_rows, min_group_rows,
                     cont_label, g_idx, group_mode=split_mode,
                     edge_first=count_blank_rows and blank_row_first,
                     edge_end=count_blank_rows and blank_row_end,
-                    blank_ignore=ignore,
+                    blank_ignore=ignore, blank_repeat=collapse_idx,
+                    no_cont=no_cont, record_idx=record_idx,
                 ) if first_rows is None else [(part_rows, None)]
             else:
                 part_pages = _paginate_after_first_rows(
@@ -1430,12 +1653,12 @@ def as_rtftables(
                     cont_label, g_idx, split_mode, first_rows,
                     count_blank_rows and blank_row_first,
                     count_blank_rows and blank_row_end, ignore,
-                    collapse_record, column_names)
+                    collapse_record, column_names, blank_repeat=collapse_idx)
         # Per-page blank spec: R inserts NO blank rows unless `blank_rows` asks
         # for them -- setting `group_col` alone must not add separators.
         pblank = _expand_between_groups(blank_rows, g_idx, group_by)
         # (the last element: which page of its table it is, 1, 2, ...)
-        return [(r, nm, materialised, pblank, None, None, k)
+        return [(r, nm, materialised, pblank, None, None, k, _column_page_value(r, nm))
                 for k, (r, nm) in enumerate(part_pages, start=1)]
 
     if page_by is None:
@@ -1449,12 +1672,14 @@ def as_rtftables(
         if g_idx is None:
             g_idx = next((j for j in range(len(column_names)) if j not in by_idx), None)
         collected, grp, by = [], [], []
-        for part_idx, label in _page_by_runs(rows, by_idx):
+        by_val = []
+        for part_idx, label, vals in _page_by_runs(rows, by_idx, column_names):
             for page in paginate_part([rows[i] for i in part_idx], g_idx):
                 collected.append(page)
                 grp.append(page[1] if page[1] else None)
                 by.append(label)
-        pages = _order_and_name_pages(collected, grp, by)
+                by_val.append(vals)
+        pages = _order_and_name_pages(collected, grp, by, by_val)
 
     # auto_width: measure the WHOLE table once (all pages share the widths, so
     # paginated pages line up).  Carrier columns are dropped from the printed
@@ -1503,7 +1728,7 @@ def as_rtftables(
 
     out: list[RtfTable] = []
     for (page_rows, page_name, materialised, page_blank, page_group, page_by_key,
-         page_index) in pages:
+         page_index, page_values) in pages:
         if materialised:
             # The blanks were counted by the split: read them off the markers.
             page_rows, blank_positions = _collapse_blank_markers(
@@ -1511,7 +1736,21 @@ def as_rtftables(
         else:
             # Resolve blank positions on the FULL page body (index-stable even
             # when the grouping column is later dropped) into plain positions.
+            # A continuation row ("B (Cont.)") opens the group it continues, so a
+            # blank between groups must not read a group change between it and
+            # B's rows: it is given B's value while the blanks are placed (R #824).
+            cidx = group_idx if group_idx is not None else 0
+            cont_fix = None
+            if (cont_label and len(page_rows) >= 2 and cidx < len(page_rows[0])
+                    and isinstance(page_rows[0][cidx], str)
+                    and isinstance(page_rows[1][cidx], str)
+                    and page_rows[0][cidx] == page_rows[1][cidx] + cont_label):
+                cont_fix = page_rows[0][cidx]
+                page_rows = [list(page_rows[0]), *page_rows[1:]]
+                page_rows[0][cidx] = page_rows[1][cidx]
             blank_positions = _resolve_pagewise_blanks(page_blank, column_names, page_rows)
+            if cont_fix is not None:
+                page_rows[0][cidx] = cont_fix
             if blank_row_first:
                 blank_positions = sorted(set(blank_positions) | {0})
             if blank_row_end:
@@ -1600,6 +1839,7 @@ def as_rtftables(
         tbl.page_group = page_group
         tbl.page_by = page_by_key
         tbl.page_index = page_index
+        tbl.page_values = page_values
         out.append(tbl)
     return out
 

@@ -104,12 +104,35 @@ for (case in cases) {
   # ({} = its defaults).
   if (!is.null(case$table_style)) a$style <- do.call(rtf_table_style, case$table_style)
 
+  # A listing: {"cols": [{"name": , "width": , ...}, ...], "spacer": , ...} ->
+  # listing_spec(), handed to as_rtftables(listing = ).
+  if (!is.null(case$listing)) {
+    L <- case$listing
+    cols <- lapply(L$cols, function(cl) {
+      nm <- unlist(cl$name); cl$name <- NULL
+      do.call(listing_col, c(list(nm), lapply(cl, function(v) if (is.list(v)) unlist(v) else v)))
+    })
+    largs <- L; largs$cols <- NULL
+    a$listing <- do.call(listing_spec, c(list(cols), lapply(largs, function(v) if (is.list(v)) unlist(v) else v)))
+  }
   pages <- do.call(as_rtftables, c(list(df), a))
 
   # Post-hoc zone borders, applied to every page.
   if (!is.null(case$style_zone)) {
     zones <- lapply(case$style_zone, as_border)
     pages <- do.call(style_zone, c(list(pages), zones))
+  }
+
+  # A content's own title / footnote block border (a plan's plan_titles(border =)):
+  # the page's attribute, which rtf_tables() keeps with it -- on every page.
+  for (nm in c("titles", "footnotes")) {
+    b <- case[[paste0(nm, "_border")]]
+    if (!is.null(b)) {
+      pages <- lapply(pages, function(p) {
+        attr(p, paste0("rtf_", nm, "_border")) <- as_border(b)
+        p
+      })
+    }
   }
 
   doc_args <- list()
@@ -156,12 +179,12 @@ for (case in cases) {
       rtftable = rtftable(ndf))
     doc <- do.call(rtf_tables, c(list(doc, tbl), lapply(nx$rtf_tables %||% list(), pick)))
   }
-  if (!is.null(case$titles)) {
-    doc <- do.call(rtf_titles, c(list(doc, list(as_block(case$titles))),
+  if (!is.null(case[["titles"]])) {   # [[ ]]: `$` would partial-match titles_border
+    doc <- do.call(rtf_titles, c(list(doc, list(as_block(case[["titles"]]))),
                                  as_style(case$titles_style)))
   }
-  if (!is.null(case$footnotes)) {
-    doc <- do.call(rtf_footnotes, c(list(doc, list(as_block(case$footnotes))),
+  if (!is.null(case[["footnotes"]])) {   # [[ ]]: `$` would partial-match footnotes_border
+    doc <- do.call(rtf_footnotes, c(list(doc, list(as_block(case[["footnotes"]]))),
                                     as_style(case$footnotes_style)))
   }
 

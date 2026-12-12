@@ -65,11 +65,25 @@ def render_case(case: dict) -> str:
     if case.get("table_style") is not None:
         kwargs["style"] = rr.rtf_table_style(**case["table_style"])
 
+    if case.get("listing") is not None:
+        # {"cols": [{"name": , "width": , ...}, ...], ...} -> listing_spec()
+        lst = dict(case["listing"])
+        cols = [rr.listing_col(c["name"], **{k: v for k, v in c.items() if k != "name"})
+                for c in lst.pop("cols")]
+        kwargs["listing"] = rr.listing_spec(cols, **lst)
+
     pages = rr.as_rtftables(case["data"], **kwargs)
 
     if case.get("style_zone"):
         zones = {z: _as_border(b) for z, b in case["style_zone"].items()}
         pages = [rr.style_zone(p, **zones) for p in pages]
+
+    # A content's own title / footnote block border, on every page (R's
+    # rtf_titles_border / rtf_footnotes_border attributes).
+    for nm in ("titles", "footnotes"):
+        if case.get(nm + "_border") is not None:
+            for p in pages:
+                setattr(p, nm + "_border", _as_border(case[nm + "_border"]))
 
     page_spec = case.get("page")
     style_spec = case.get("style")
