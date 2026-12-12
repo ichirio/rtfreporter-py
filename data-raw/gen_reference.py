@@ -140,7 +140,7 @@ GROUPS: list[tuple[str, str, list[str]]] = [
     (
         "Column-width utilities",
         "Measure rendered text and propose column widths.",
-        ["text_width_in", "auto_col_widths"],
+        ["text_width_in", "auto_col_widths", "default_col_widths"],
     ),
     (
         "Assembling multiple RTF files",

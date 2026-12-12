@@ -40,7 +40,7 @@ NOT_PORTED = frozenset({"rtfreporter_ai_manual", "rtfreporter_validation_kit"})
 
 #: In scope, new in R 0.9.0 and not here yet: ported in a later stage-1 PR.
 NOT_YET_PORTED = frozenset({
-    "default_col_widths", "rtf_layout",
+    "rtf_layout",
 })
 
 
@@ -69,7 +69,7 @@ def test_parity_numbers():
     names = _r_exports()
     in_scope = [n for n in names if n not in OUT_OF_SCOPE]
     ported = [n for n in in_scope if n in rr.__all__]
-    assert len(names) == 114 and len(in_scope) == 75 and len(ported) == 71
+    assert len(names) == 114 and len(in_scope) == 75 and len(ported) == 72
     assert sorted(set(in_scope) - set(ported)) == sorted(NOT_PORTED | NOT_YET_PORTED)
 
 
