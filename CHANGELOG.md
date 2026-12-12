@@ -10,6 +10,10 @@ The version is **0.5.0.dev0**.
 
 ### Added
 
+- `ard_bind(*ards, output_id=, analysis_id=, population_id=)` combines ARDs: rows in
+  input order, the union of columns and `levels` (a level-order conflict is an error
+  naming the variable), IDs filled in where missing.  Rows that differ in an ID are
+  kept; the same key twice, IDs included, is an error.
 - The ARD is an independent subpackage, `rtfreporter/ard/`, that imports nothing
   else from rtfreporter, with a public typed contract: `ARD_SCHEMA_VERSION` (`"1"`),
   the column specification `COLUMNS`, `Ard.schema` and the `ArdLike` protocol.  The

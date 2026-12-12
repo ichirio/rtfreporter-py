@@ -23,6 +23,7 @@ contract is typed: :data:`ARD_SCHEMA_VERSION`, :data:`COLUMNS`
 
 from __future__ import annotations
 
+from ._bind import ard_bind
 from ._build import ard
 from ._core import Ard
 from ._ops import Count, Summary
@@ -48,4 +49,5 @@ __all__ = [
     "Count",
     "Summary",
     "ard",
+    "ard_bind",
 ]

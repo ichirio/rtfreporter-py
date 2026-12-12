@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from ._escape import resolve_markup
 from .adapters import as_rtftable, as_rtftables
-from .ard import Ard, Count, Summary, ard
+from .ard import Ard, Count, Summary, ard, ard_bind
 from .assemble import (
     assemble_folder,
     assemble_rtf,
@@ -159,6 +159,7 @@ __all__ = [
     # ARD builders
     "Ard",
     "ard",
+    "ard_bind",
     "Summary",
     "Count",
     # adapters

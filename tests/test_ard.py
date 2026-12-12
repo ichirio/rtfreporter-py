@@ -205,3 +205,64 @@ def test_levels_from_pandas_categorical_and_attrs():
     a = rr.ard(df, by="arm", operations=[rr.Summary("age", stats="N")])
     assert a.levels["arm"] == ("B", "A")
     assert a.to_pandas().attrs["ard_levels"] == {"arm": ["B", "A"]}
+
+
+# ------------------------------------------------------------------ ard_bind()
+
+def _two():
+    a = rr.ard(DATA, by="arm", operations=[rr.Summary("age")], analysis_id="A1")
+    b = rr.ard(DATA, by="arm", operations=[rr.Count("arm")], analysis_id="A2")
+    return a, b
+
+
+def test_ard_bind_two_ards_keeps_order_and_levels():
+    a, b = _two()
+    x = rr.ard_bind(a, b)
+    assert x.columns == a.columns
+    assert x.to_records() == a.to_records() + b.to_records()
+    assert dict(x.levels) == {"arm": ("A", "B")}
+    assert len(rr.ard_bind(a)) == len(a)
+
+
+def test_ard_bind_fills_missing_ids_only():
+    a, _ = _two()
+    plain = rr.ard(DATA, by="arm", operations=[rr.Summary("age")])
+    x = rr.ard_bind(a, plain, output_id="T1", analysis_id="X", population_id="SAF")
+    assert x.columns[:3] == ("output_id", "analysis_id", "population_id")
+    ids = {(r["output_id"], r["analysis_id"], r["population_id"]) for r in x.to_records()}
+    assert ids == {("T1", "A1", "SAF"), ("T1", "X", "SAF")}
+    assert "output_id" not in rr.ard_bind(plain).columns
+
+
+def test_ard_bind_rows_differing_by_id_are_kept_and_columns_unioned():
+    a = rr.ard(DATA, by="arm", operations=[rr.Summary("age")], analysis_id="A1")
+    b = rr.ard(DATA, by="arm", operations=[rr.Summary("age")], population_id="SAF")
+    x = rr.ard_bind(a, b)
+    assert len(x) == len(a) + len(b)
+    assert x.columns[:3] == ("analysis_id", "population_id", "group1")
+    rec = x.to_records()
+    assert rec[0]["population_id"] is None and rec[-1]["analysis_id"] is None
+    # the same ARD under two analysis_ids is not a duplicate
+    plain = rr.ard(DATA, by="arm", operations=[rr.Summary("age")])
+    assert len(rr.ard_bind(a, plain, analysis_id="A9")) == 2 * len(a)
+
+
+def test_ard_bind_full_duplicate_raises_even_with_equal_values():
+    a, _ = _two()
+    with pytest.raises(ValueError, match="Duplicate rows"):
+        rr.ard_bind(a, a)
+    plain = rr.ard(DATA, by="arm", operations=[rr.Summary("age")])
+    with pytest.raises(ValueError, match="stat_name"):
+        rr.ard_bind(plain, plain)
+
+
+def test_ard_bind_level_order_conflict_and_bad_input():
+    a = rr.ard(DATA, by="arm", operations=[rr.Summary("age")], levels={"arm": ["A", "B"]})
+    b = rr.ard(DATA, by="arm", operations=[rr.Summary("age")], levels={"arm": ["B", "A"]},
+               analysis_id="Z")
+    with pytest.raises(ValueError, match="arm"):
+        rr.ard_bind(a, b)
+    with pytest.raises(ValueError):
+        rr.ard_bind()
+    with pytest.raises(TypeError):
+        rr.ard_bind([1])

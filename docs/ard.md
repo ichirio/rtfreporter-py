@@ -98,13 +98,40 @@ variable's own `n`, `N` and `p` per level (`context = "tabulate"`), then
 
 An `Ard` can be passed where a table is taken (`rtftable()`, `as_rtftables()`).
 
+## Combining ARDs: `ard_bind()`
+
+`ard_bind(*ards, output_id=None, analysis_id=None, population_id=None)` joins
+ARDs into one, keeping every row in input order.
+
+- The IDs only fill in: a row that has no value (missing or blank) for an ID
+  gets the argument; an ID already on a row is kept.  The ID columns come first
+  and exist only when an input has them or one is given.
+- The columns are the union, in the schema's order; an ARD without a column gets
+  `None` there.  `levels` is the union of the inputs' `levels`; the same variable
+  with a different order is a `ValueError` naming the variable.
+- Rows that differ in any ID are not duplicates.  The same key twice, IDs
+  included (every column except `stat`, `stat_label`, `stat_fmt`, `fmt_fun`,
+  `warning` and `error`) is a `ValueError` naming the key, even if the values
+  agree.  Whether one table cell gets two different values is checked when the
+  table is made, not here.
+- Header N rows are kept like any row.  Two ARDs built from the same data and
+  both without an `analysis_id` carry the same `..ard_total_n..` row, so give
+  them different `analysis_id`s (`ard(..., analysis_id="DM")`, or
+  `ard_bind(a, analysis_id=...)` on each) before binding.
+
+```python
+a = rr.ard(df, by="arm", operations=[rr.Summary("age")], analysis_id="AGE")
+b = rr.ard(df, by="arm", operations=[rr.Count("sex")], analysis_id="SEX")
+both = rr.ard_bind(a, b, output_id="T-14-1")
+```
+
 ## Module and contract
 
 The ARD code is the subpackage `rtfreporter/ard/` and imports only the standard
 library and itself (`tests/test_ard_independent.py` checks it), so it can move to
 a separate package unchanged.  It has its own small input reader (dict of lists,
 list of records, pandas, polars; Categorical / Enum order; missing values as
-`None`).  The public names stay `ard`, `Ard`, `Summary` and `Count`.
+`None`).  The public names are `ard`, `ard_bind`, `Ard`, `Summary` and `Count`.
 
 The contract is typed and versioned.  In `rtfreporter.ard` (import it with
 `importlib.import_module("rtfreporter.ard")`, because `rtfreporter.ard` as an
