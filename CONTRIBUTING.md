@@ -17,6 +17,7 @@ In practice:
 - **Port from R whatever is natural in Python.** Use the same function names, argument names and positional order, defaults, behaviour and output. Check them against R with the cross-check (`tests/test_xcheck_vs_r.py` and the other `*_vs_r` tests, byte-identical RTF) and the formals test (`tests/test_r_formals_parity.py`).
 - **A Python-specific design is allowed in three cases only:**
   1. **Cannot be the same.** R's form cannot exist in Python, e.g. `...`, argument names with a dot such as `.plan`, or R graphics devices with no Python counterpart.
+     A value Python cannot do is not offered as a choice: the argument keeps R's name and takes only the values Python can do (any other value is a plain invalid-value error), and the R-only values are named once, in `docs/r-differences.md`, not in the type hints or the docstrings' lists of choices.
   2. **Awkward in Python.** R's form would be hard to use from Python.
   3. **Against Python conventions.** R's form would break Python's manners.
 - **Each exception names its case (1, 2 or 3) and its reason.** List it in `docs/r-differences.md` and in the formals test's known list, and test it.

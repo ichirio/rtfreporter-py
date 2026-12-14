@@ -11,6 +11,7 @@ import os
 import struct
 import tempfile
 from dataclasses import dataclass
+from typing import Literal
 
 _DEFAULT_DPI = 96
 _UNSET: float = object()  # type: ignore[assignment]
@@ -237,33 +238,16 @@ def _rtfplot_render(x, width, height, dpi) -> str:
     return path
 
 
-def _check_draw_device(png_device, render_format, dpi_given: bool) -> None:
+def _check_draw_device(png_device, render_format) -> None:
     """``png_device`` / ``render_format`` for a plot object (R
-    ``.rtfplot_png_device()`` / ``.rtfplot_format()``).  R names its graphics
-    devices; a plot here is drawn by its own library's PNG writer
-    (matplotlib's Agg, which plotnine uses too).  So ``None`` and ``"auto"``
-    -- the device R would pick -- draw as always, and R's ``"ragg"`` / ``"png"``
-    devices and ``render_format="emf"`` (R's devEMF) are refused: no Python
-    library draws them (docs/r-differences.md, case 1)."""
-    fmt = "png" if render_format is None else render_format
-    if not isinstance(fmt, str) or fmt not in ("png", "emf"):
-        raise ValueError('`render_format` must be "png" or "emf".')
-    if png_device is not None and (not isinstance(png_device, str)
-                                   or png_device not in ("auto", "ragg", "png")):
-        raise ValueError('`png_device` must be "auto", "ragg" or "png".')
-    if fmt == "emf":
-        if dpi_given or png_device is not None:
-            raise ValueError('`render_dpi` and `png_device` are for `render_format = "png"` '
-                             "only; an EMF is a vector picture with no resolution.")
-        raise ValueError(
-            '`render_format = "emf"` draws with R\'s devEMF package, which Python has no '
-            'counterpart of: matplotlib and plotnine write no EMF.  Draw as "png" (the '
-            "default).")
-    if png_device in ("ragg", "png"):
-        raise ValueError(
-            f'`png_device = "{png_device}"` names an R graphics device, which Python has no '
-            "counterpart of: a plot is drawn by its own library's PNG writer "
-            '(matplotlib\'s Agg).  Leave `png_device` as None, or give "auto".')
+    ``.rtfplot_png_device()`` / ``.rtfplot_format()``), with the values
+    Python can draw only: a plot is drawn by its own library's PNG writer
+    (matplotlib's Agg, which plotnine uses too), so ``png_device`` is
+    ``"auto"`` and ``render_format`` is ``"png"``; ``None`` means each."""
+    if render_format is not None and render_format != "png":
+        raise ValueError('`render_format` must be "png".')
+    if png_device is not None and png_device != "auto":
+        raise ValueError('`png_device` must be "auto".')
 
 
 def rtfplot(
@@ -274,8 +258,8 @@ def rtfplot(
     render_width: float = _UNSET,
     render_height: float = _UNSET,
     render_dpi: float = _UNSET,
-    png_device: str | None = None,
-    render_format: str | None = None,
+    png_device: Literal["auto"] | None = None,
+    render_format: Literal["png"] | None = None,
 ) -> Figure:
     """Create an embedded :class:`Figure` -- a PNG or JPEG file, or a plot
     object drawn here and then embedded.
@@ -301,23 +285,22 @@ def rtfplot(
             size already.
         render_dpi: Resolution to draw a plot object at (default 300).  It
             decides how sharp the figure is, **not** how big.
-        png_device: The PNG device a plot object is drawn with, as R names
-            them: ``"auto"``, ``"ragg"`` or ``"png"``.  ``None`` (default) and
-            ``"auto"`` draw with the plot library's own PNG writer
-            (matplotlib's Agg; plotnine draws with matplotlib), the one
-            device Python has; R's ``"ragg"`` and ``"png"`` devices have no
-            Python counterpart and are an error.  Refused for a file.
-        render_format: The file format a plot object is drawn as: ``"png"``
-            or ``"emf"``.  ``None`` (default) is ``"png"``.  ``"emf"`` is R's
-            devEMF device, which has no Python counterpart (matplotlib and
-            plotnine write no EMF), and is an error.  Refused for a file.
+        png_device: The PNG device a plot object is drawn with: ``"auto"``,
+            the plot library's own PNG writer (matplotlib's Agg; plotnine
+            draws with matplotlib).  ``None`` (default) is ``"auto"``.  Refused
+            for a file.
+        render_format: The file format a plot object is drawn as: ``"png"``.
+            ``None`` (default) is ``"png"``.  Refused for a file.
+
+    EMF output (R's devEMF) and R's ragg / png devices are not supported in
+    Python; figures are PNG.
 
     A matplotlib figure is drawn at the render size and its own size is put
     back afterwards.  Drawing needs the plotting library itself
     (``pip install rtfreporter[plot]`` for matplotlib).
     """
     if _rtfplot_is_object(x):
-        _check_draw_device(png_device, render_format, render_dpi is not _UNSET)
+        _check_draw_device(png_device, render_format)
         rw = 6.5 if render_width is _UNSET else render_width
         rh = 4.5 if render_height is _UNSET else render_height
         rd = 300 if render_dpi is _UNSET else render_dpi

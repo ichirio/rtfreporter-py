@@ -72,20 +72,9 @@ does the same job as its R counterpart:
 
 ## R graphics devices (case 1: cannot be the same)
 
-`rtfplot()` and `rtf_figures()` take R's `png_device` and `render_format`
-by the same names, in the same place, but R's devices do not exist in Python:
-a plot here is drawn by its own library's PNG writer (matplotlib's Agg, which
-plotnine uses too).
-
-| R | Python |
-|---|---|
-| `png_device = NULL` (the `rtfreporter.png_device` option) or `"auto"` | `None` or `"auto"`: drawn by the plot library's PNG writer |
-| `png_device = "ragg"` (`ragg::agg_png()`) or `"png"` (`grDevices::png()`) | `ValueError`: an R graphics device with no Python counterpart |
-| `render_format = NULL` or `"png"` | `None` or `"png"`: a PNG, as in R |
-| `render_format = "emf"` (`devEMF::emf()`) | `ValueError`: matplotlib and plotnine write no EMF |
-
-Any other value is the error R gives, and either argument given with a file
-path is refused, as in R.  Tested in `tests/test_r_formals_gaps_49.py`.
+EMF output (R's devEMF) and R's ragg / png devices are not supported in
+Python; figures are PNG.  `rtfplot()` and `rtf_figures()` keep R's
+`png_device` (only `"auto"`) and `render_format` (only `"png"`) for parity.
 
 ## Everything else matches R
 

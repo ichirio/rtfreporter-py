@@ -136,10 +136,11 @@ Added:
 - `rtf_figures(render_width=, render_height=, render_dpi=, png_device=,
   render_format=)` draw its plot objects as `rtfplot()` does; a file path
   ignores them.
-- `rtfplot(png_device=, render_format=)` and `rtf_figures()`'s: `None` /
-  `"auto"` and `"png"` draw as before; R's `"ragg"` / `"png"` devices and
-  `render_format="emf"` (devEMF) are an error, having no Python counterpart
-  (docs/r-differences.md, case 1).
+- `rtfplot(png_device=, render_format=)` and `rtf_figures()`'s, for R parity:
+  `png_device` takes `"auto"` only and `render_format` `"png"` only (`None`
+  means each); any other value is an invalid-value error.  EMF output (R's
+  devEMF) and R's ragg / png devices are not supported in Python; figures are
+  PNG.
 - `fmt_value_paren(rounding=)`: how a parenthetical of 100 or more is rounded
   (`"r"` / `"sas"`; `None` reads the `rounding` option).  It used Python's
   `round()` before.

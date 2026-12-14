@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, replace
+from typing import Literal
 
 from . import _commands as C
 from . import render as R
@@ -954,8 +955,8 @@ def rtf_figures(
     render_width: float | None = None,
     render_height: float | None = None,
     render_dpi: float | None = None,
-    png_device: str | None = None,
-    render_format: str | None = None,
+    png_device: Literal["auto"] | None = None,
+    render_format: Literal["png"] | None = None,
 ) -> RtfDocument:
     """Add one or more figure content pages to ``doc`` (mirrors R ``rtf_figures()``).
 
@@ -984,10 +985,12 @@ def rtf_figures(
         render_width, render_height, render_dpi, png_device, render_format:
             How to draw the **plot objects** in ``figures``, as
             :func:`~rtfreporter.rtfplot` takes them: size in inches,
-            resolution, PNG device and file format.  ``None`` (default) is
-            ``rtfplot()``'s own default (6.5 x 4.5 in, 300 dpi, PNG).  A file
-            path ignores them (a file has its size already), and a figure
-            given as an ``rtfplot()`` keeps the settings it was built with.
+            resolution, PNG device (``"auto"``) and file format (``"png"``).
+            ``None`` (default) is ``rtfplot()``'s own default (6.5 x 4.5 in,
+            300 dpi, PNG).  A file path ignores them (a file has its size
+            already), and a figure given as an ``rtfplot()`` keeps the
+            settings it was built with.  EMF output (R's devEMF) and R's
+            ragg / png devices are not supported in Python; figures are PNG.
     """
     fig_kwargs = {"width_twips": width_twips, "height_twips": height_twips, "align": align}
     # How to draw a plot object: only what was given, so rtfplot() keeps its

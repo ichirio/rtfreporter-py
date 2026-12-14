@@ -223,19 +223,17 @@ def test_rtf_figures_takes_rs_draw_arguments(tmp_path):
     plt.close(fig)
 
 
-def test_r_graphics_devices_are_refused():
-    """Case 1 of the ground rule: R's ragg / png / devEMF devices have no
-    Python counterpart (docs/r-differences.md)."""
+def test_only_the_values_python_can_draw_are_taken():
+    """Case 1 of the ground rule: png_device is "auto" only and render_format
+    "png" only; R's ragg / png devices and devEMF are not offered."""
     def draw():
         pass
 
-    for kw, msg in [({"png_device": "ragg"}, "names an R graphics device"),
-                    ({"png_device": "png"}, "names an R graphics device"),
-                    ({"png_device": "cairo"}, '"auto", "ragg" or "png"'),
-                    ({"render_format": "emf"}, "devEMF"),
-                    ({"render_format": "emf", "render_dpi": 150}, "only; an EMF"),
-                    ({"render_format": "svg"}, '"png" or "emf"')]:
-        with pytest.raises(ValueError, match=msg):
+    for kw, msg in [({"png_device": "ragg"}, '`png_device` must be "auto".'),
+                    ({"png_device": "png"}, '`png_device` must be "auto".'),
+                    ({"render_format": "emf"}, '`render_format` must be "png".'),
+                    ({"render_format": "svg"}, '`render_format` must be "png".')]:
+        with pytest.raises(ValueError, match=re.escape(msg)):
             rr.rtfplot(draw, **kw)
     with pytest.raises(ValueError, match="a file already has a size"):
         rr.rtfplot("f.png", png_device="auto")
