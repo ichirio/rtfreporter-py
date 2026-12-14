@@ -10,7 +10,9 @@ of ``R/generate_rtfreport.R``.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, replace
+from typing import Literal
 
 from . import _commands as C
 from . import render as R
@@ -54,6 +56,65 @@ def _font_names(font_table) -> list[str] | None:
     return names or None
 
 
+#: The languages a font slot can be tagged with (R ``.FONT_LANGS``): the font
+#: table charset its fonts are declared with, and the Windows LCID of the
+#: language control words.
+_FONT_LANGS = {
+    "ja": (128, 1041),
+    "zh-Hans": (134, 2052),
+    "zh-Hant": (136, 1028),
+    "ko": (129, 1042),
+    "ar": (178, 1025),
+    "he": (177, 1037),
+    "en": (0, 1033),
+}
+
+#: The slots ``font_lang`` tags (R ``.FONT_SLOTS`` without ``hansi``, which
+#: takes the ``latin`` language).
+_FONT_LANG_SLOTS = ("latin", "east_asian", "complex")
+
+
+def _check_font_lang(x, arg: str = "font_lang") -> dict[str, str] | None:
+    """``font_lang``: a language per font slot, ``{"east_asian": "ja"}`` (R
+    ``.check_font_lang()``; a dict for R's named vector).  Returned in slot
+    order."""
+    if x is None:
+        return None
+    if (not isinstance(x, dict) or not x
+            or not all(isinstance(k, str) and k for k in x)
+            or not all(isinstance(v, str) for v in x.values())):
+        raise ValueError(f"`{arg}` must be a dict of languages per font slot, "
+                         'e.g. {"east_asian": "ja"}.')
+    if set(x) - set(_FONT_LANG_SLOTS):
+        raise ValueError(f"`{arg}`: names must be distinct slots among "
+                         + ", ".join(_FONT_LANG_SLOTS) + ".")
+    bad = [v for v in x.values() if v not in _FONT_LANGS]
+    if bad:
+        raise ValueError(f"`{arg}`: unknown language(s) "
+                         + ", ".join(f'"{v}"' for v in dict.fromkeys(bad))
+                         + "; use " + ", ".join(_FONT_LANGS) + ".")
+    return {s: x[s] for s in _FONT_LANG_SLOTS if s in x}
+
+
+def _font_lang_header(font_lang: dict[str, str] | None) -> str:
+    r"""The RTF header with the document languages ``font_lang`` names (R
+    ``.font_header_rtf()`` for a document whose fonts name no slots):
+    ``\deflang`` takes the latin language, ``\deflangfe`` / ``\adeflang`` the
+    east_asian / complex ones.  An untagged document's header is unchanged."""
+    head = C.RTF_HEADER_OPEN
+    if not font_lang:
+        return head
+    if "latin" in font_lang:
+        lcid = _FONT_LANGS[font_lang["latin"]][1]
+        head = head.replace(r"\deflang1033", rf"\deflang{lcid}", 1)
+    extra = ""
+    if "east_asian" in font_lang:
+        extra += rf"\deflangfe{_FONT_LANGS[font_lang['east_asian']][1]}"
+    if "complex" in font_lang:
+        extra += rf"\adeflang{_FONT_LANGS[font_lang['complex']][1]}"
+    return head.replace(r"\uc1", extra + r"\uc1", 1) if extra else head
+
+
 def _collect_fonts(report) -> list[str]:
     """Every family the document needs: the declared table first (its first
     entry is the default), then any family an element asked for (R
@@ -84,6 +145,7 @@ class _Report:
     footnote_style: dict
     watermark: object = None
     font_table: list | None = None
+    font_lang: dict | None = None
 
 
 class RtfDocument:
@@ -117,9 +179,16 @@ class RtfDocument:
         font_table=None,
         tokens=None,
         program_fallback: str | None = None,
+        font_lang=None,
+        file: str | None = None,
     ) -> None:
         from ._run_tokens import _check_program, _check_user_tokens
         from .watermark import normalize_watermark
+
+        if isinstance(file, os.PathLike):
+            file = os.fspath(file)
+        if file is not None and (not isinstance(file, str) or not file):
+            raise ValueError("`file` must be a single string: the RTF file's path.")
 
         self.page = page or Page()
         #: The program ``{PROGRAM}`` names (R ``rtf_document(program=)``).
@@ -134,6 +203,12 @@ class RtfDocument:
         #: The declared fonts, first = the document default (R ``font_table``);
         #: ``None`` declares the ``font`` option's family alone.
         self.font_table = _font_names(font_table)
+        #: A language per font slot, ``{"east_asian": "ja"}`` (R ``font_lang``);
+        #: ``None`` takes the ``font_lang`` option.
+        self.font_lang = _check_font_lang(font_lang)
+        #: The RTF file :func:`generate_rtfreport` writes when it is given no
+        #: ``file_path`` (R ``rtf_document(file=)``).
+        self.file = file
         #: The document's :func:`~rtfreporter.rtf_style`, or ``None``.
         self.style = check_style_arg(style, "rtf_document")
         self.color_table = list(color_table) if color_table else None
@@ -177,6 +252,8 @@ class RtfDocument:
         new.tokens = dict(self.tokens) if self.tokens else None
         new.watermark = self.watermark
         new.font_table = list(self.font_table) if self.font_table else None
+        new.font_lang = dict(self.font_lang) if self.font_lang else None
+        new.file = self.file
         new._sections = [dict(section) for section in self._sections]
         new._pages = [dict(page) for page in self._pages]
         new.title_style = dict(self.title_style)
@@ -417,6 +494,7 @@ class RtfDocument:
             footnote_style=footnote_style,
             watermark=self.watermark,
             font_table=self.font_table,
+            font_lang=self.font_lang,
         )
 
 
@@ -424,14 +502,16 @@ class RtfDocument:
 
 
 def rtf_document(
-    page: Page | None = None,
-    style: RtfStyle | None = None,
-    color_table: list[str] | None = None,
-    program: str | None = None,
-    watermark=None,
     font_table=None,
+    color_table: list[str] | None = None,
+    page: Page | None = None,
+    watermark=None,
+    program: str | None = None,
     tokens=None,
     program_fallback: str | None = None,
+    font_lang=None,
+    style: RtfStyle | None = None,
+    file: str | None = None,
 ) -> RtfDocument:
     """Create a new :class:`RtfDocument` (mirrors R's ``rtf_document()``).
 
@@ -472,20 +552,40 @@ def rtf_document(
             of family names (or ``{"name": ...}`` dicts).  ``None`` declares
             the ``font`` option's family.  A font an element asks for (a table's,
             a title's, a header's ``font=``) is added after these.
+        font_lang: A language per font slot, a dict such as
+            ``{"east_asian": "ja"}``: slots ``"latin"``, ``"east_asian"``,
+            ``"complex"``; languages ``"ja"``, ``"zh-Hans"``, ``"zh-Hant"``,
+            ``"ko"``, ``"ar"``, ``"he"``, ``"en"``.  The latin language sets
+            the document language (``\\deflang``) and the character set every
+            font is declared with (``\\fcharset``); the east_asian and
+            complex ones set ``\\deflangfe`` / ``\\adeflang``.  ``None``
+            (default): the ``font_lang`` option, else none.  (R's fonts per
+            script slot, ``font = c(latin = , east_asian = )``, are not
+            ported: a font here is one family.)
+        file: The RTF file the document is written to: one string, a path.
+            :func:`generate_rtfreport` writes there when it is given no
+            ``file_path`` (one given wins).  ``None`` (default): none, and
+            ``generate_rtfreport()`` needs ``file_path``.
+
+    The arguments are R's, in R's order: ``rtf_document(font_table,
+    color_table, page, watermark, program, tokens, program_fallback,
+    font_lang, style, file)``.
     """
     return RtfDocument(page=page, style=style,
                        color_table=color_table, program=program,
                        watermark=watermark, font_table=font_table,
-                       tokens=tokens, program_fallback=program_fallback)
+                       tokens=tokens, program_fallback=program_fallback,
+                       font_lang=font_lang, file=file)
 
 
 def rtf_config(
     doc: RtfDocument,
-    page=None,
-    style=None,
-    color_table=None,
     font_table=None,
+    color_table=None,
+    page=None,
     watermark=_NOT_GIVEN,
+    font_lang=_NOT_GIVEN,
+    style=None,
 ) -> RtfDocument:
     """Return a copy of ``doc`` with page / style / colour overrides.
 
@@ -506,6 +606,9 @@ def rtf_config(
         watermark: A new watermark (an :func:`~rtfreporter.rtf_watermark` or a
             string); ``None`` / ``""`` removes it.  Not given: unchanged.
         font_table: A replacement font table (see :func:`rtf_document`).
+        font_lang: A replacement language per font slot (see
+            :func:`rtf_document`); ``None`` removes it (R's ``NA``).  Not
+            given: unchanged.
 
     Returns:
         A new :class:`RtfDocument` (the pages and sections are carried over).
@@ -523,7 +626,9 @@ def rtf_config(
                       program=doc.program,
                       watermark=doc.watermark if watermark is _NOT_GIVEN else watermark,
                       font_table=doc.font_table if font_table is None else font_table,
-                      tokens=doc.tokens, program_fallback=doc.program_fallback)
+                      tokens=doc.tokens, program_fallback=doc.program_fallback,
+                      font_lang=doc.font_lang if font_lang is _NOT_GIVEN else font_lang,
+                      file=doc.file)
     out._sections = list(doc._sections)
     out._pages = list(doc._pages)
     out.title_style = dict(doc.title_style)
@@ -847,6 +952,11 @@ def rtf_figures(
     footnotes=None,
     page_break=True,
     space_before: int = 0,
+    render_width: float | None = None,
+    render_height: float | None = None,
+    render_dpi: float | None = None,
+    png_device: Literal["auto"] | None = None,
+    render_format: Literal["png"] | None = None,
 ) -> RtfDocument:
     """Add one or more figure content pages to ``doc`` (mirrors R ``rtf_figures()``).
 
@@ -872,8 +982,24 @@ def rtf_figures(
             begins a page.  As :func:`rtf_tables`'s ``page_break``.
         space_before: With ``page_break=False``, empty lines between the
             content before and this figure.
+        render_width, render_height, render_dpi, png_device, render_format:
+            How to draw the **plot objects** in ``figures``, as
+            :func:`~rtfreporter.rtfplot` takes them: size in inches,
+            resolution, PNG device (``"auto"``) and file format (``"png"``).
+            ``None`` (default) is ``rtfplot()``'s own default (6.5 x 4.5 in,
+            300 dpi, PNG).  A file path ignores them (a file has its size
+            already), and a figure given as an ``rtfplot()`` keeps the
+            settings it was built with.  EMF output (R's devEMF) and R's
+            ragg / png devices are not supported in Python; figures are PNG.
     """
     fig_kwargs = {"width_twips": width_twips, "height_twips": height_twips, "align": align}
+    # How to draw a plot object: only what was given, so rtfplot() keeps its
+    # own defaults for the rest (and a file path is never handed any).
+    draw_args = {k: v for k, v in (("render_width", render_width),
+                                   ("render_height", render_height),
+                                   ("render_dpi", render_dpi),
+                                   ("png_device", png_device),
+                                   ("render_format", render_format)) if v is not None}
     if not isinstance(doc, RtfDocument):
         raise TypeError("`doc` must be an RtfDocument.")
     if not isinstance(figures, (list, tuple)):
@@ -886,7 +1012,8 @@ def rtf_figures(
         if not isinstance(fig, Figure):
             # rtfplot() knows what can be drawn; say which item it was.
             try:
-                fig = rtfplot(fig, **fig_kwargs)
+                drawn = not isinstance(fig, (str, os.PathLike))
+                fig = rtfplot(fig, **fig_kwargs, **(draw_args if drawn else {}))
             except (ValueError, TypeError, OSError) as e:
                 raise type(e)(f"figures[{i}]: {e}") from e
         objs.append(fig)
@@ -1024,9 +1151,11 @@ def rtf_section(
                            watermark=watermark)
 
 
-def generate_rtfreport(report: RtfDocument, file_path: str, overwrite: bool = False,
+def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = None,
+                       overwrite: bool = True,
                        program: str | None = None,
-                       program_fallback: str | None = None) -> str:
+                       program_fallback: str | None = None,
+                       report: RtfDocument | None = None) -> str:
     """Render ``report`` and write it to ``file_path`` (mirrors R ``generate_rtfreport()``).
 
     **Run tokens.**  Beside the page tokens (``{PAGE}``, ``{TOTAL_PAGES}``,
@@ -1058,24 +1187,55 @@ def generate_rtfreport(report: RtfDocument, file_path: str, overwrite: bool = Fa
     document's value wins); :func:`~rtfreporter.rtf_text_tokens` lists every
     token.
 
+    The file can be said where the document is made too:
+    ``rtf_document(file="output/t_dm.rtf")``, and then
+    ``generate_rtfreport(doc)`` writes it; a ``file_path`` given here wins.
+
     Args:
-        report: The :class:`RtfDocument` to render.
-        file_path: Destination ``.rtf`` path (required, as in R).
-        overwrite: When ``False`` (the R default), raise if ``file_path`` exists.
+        doc: The :class:`RtfDocument` to render.
+        file_path: Destination ``.rtf`` path.  ``None`` (default): the
+            document's own, ``rtf_document(file=)``; one given here wins.
+        overwrite: Whether to write over an existing file.  ``True`` (the
+            default, as in R): a report program is run again and again.
+            ``False`` raises when the file is there.  Anything but ``True`` or
+            ``False`` is an error.
         program: Overrides, for this one file, the program the document names
             (``rtf_document(program=)``).  ``None`` uses the document's, then
             the ``program`` option, then finds it.
         program_fallback: Overrides, for this one file, the document's
             ``rtf_document(program_fallback=)``: the program to name when none
             is said and none is found.
+        report: *Superseded* by ``doc`` (the name the other document
+            functions use); still working, not warned.  Written by name with
+            the file by position (``generate_rtfreport("out.rtf",
+            report=doc)``), the file is taken from the first argument, as R
+            does.
 
     Returns:
         The path written.
     """
-    if not isinstance(report, RtfDocument):
-        raise TypeError("`report` must be an RtfDocument.")
-    return report.save(file_path, overwrite=overwrite, program=program,
-                       program_fallback=program_fallback)
+    # `report=` is superseded by `doc` (R #594); written by name with the file
+    # by position, the file came in as `doc`
+    if report is not None:
+        if doc is not None and file_path is None:
+            file_path = doc
+        doc = report
+    if not isinstance(doc, RtfDocument):
+        raise TypeError("`doc` must be an RtfDocument (from rtf_document()).")
+    # the file: the one given, else the document's own (rtf_document(file=))
+    if file_path is None:
+        file_path = doc.file
+    if file_path is None:
+        raise ValueError("generate_rtfreport(): no file to write -- give `file_path`, "
+                         "or the document's with `rtf_document(file=)`.")
+    if isinstance(file_path, os.PathLike):
+        file_path = os.fspath(file_path)
+    if not isinstance(file_path, str) or not file_path:
+        raise ValueError("`file_path` must be a single string: the RTF file's path.")
+    if not isinstance(overwrite, bool):
+        raise ValueError("`overwrite` must be True or False.")
+    return doc.save(file_path, overwrite=overwrite, program=program,
+                    program_fallback=program_fallback)
 
 
 def to_rtf(doc: RtfDocument) -> str:
@@ -1176,11 +1336,20 @@ def _generate(report: _Report) -> str:
     doc_fonts = _collect_fonts(report)
     font_index_map = {name: i for i, name in enumerate(doc_fonts)}
 
+    # font_lang (R 0.9.0): the document languages in the header, and the latin
+    # language's charset on every font entry (no font here names a slot).
+    from .config import _opt
+
+    font_lang = _check_font_lang(
+        report.font_lang if report.font_lang is not None else _opt("font_lang"))
+    charset = _FONT_LANGS[font_lang["latin"]][0] if font_lang and "latin" in font_lang else 0
+
     orientation_cmd = r"\landscape" if geo["orientation"] == "landscape" else ""
     lines: list[str] = [
-        C.RTF_HEADER_OPEN,
+        _font_lang_header(font_lang),
         "{\\fonttbl" + "".join(
-            f"{{\\f{i}\\fnil\\fcharset0 {_esc(name)};}}" for i, name in enumerate(doc_fonts)
+            f"{{\\f{i}\\fnil\\fcharset{charset} {_esc(name)};}}"
+            for i, name in enumerate(doc_fonts)
         ) + "}",
         color_table_str,
         C.PAGE_SETTINGS_TEMPLATE.format(

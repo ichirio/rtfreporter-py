@@ -33,6 +33,9 @@ class TableStyle:
     border_body: Border | None = None
     border_first_row: Border | None = None
     border_last_row: Border | None = None
+    #: The rule under the last row of each row group (R ``border_group``),
+    #: written by :func:`~rtfreporter.as_rtftables`.
+    border_group: Border | None = None
     header_align: str | None = None
     header_bold: bool = False
     header_italic: bool = False
@@ -69,6 +72,7 @@ def rtf_table_style(
     border_body: Border | None = None,
     border_first_row: Border | None = None,
     border_last_row: Border | None = None,
+    border_group: Border | None = None,
     header_align: str | None = None,
     header_bold: bool = False,
     header_italic: bool = False,
@@ -88,6 +92,13 @@ def rtf_table_style(
         border_header, border_spanning, border_body, border_first_row,
         border_last_row: Per-zone :class:`~rtfreporter.borders.Border` (or
             ``None``).  ``first_row`` / ``last_row`` override ``body``.
+        border_group: A :class:`~rtfreporter.borders.Border` (or ``None``,
+            the default: no rule) drawn under the **last row of each row
+            group** -- the groups :func:`~rtfreporter.as_rtftables` finds with
+            ``group_col`` / ``group_by``.  It is written by ``as_rtftables()``;
+            :func:`~rtfreporter.rtftable` alone has no groups and ignores it.
+            A cell's own ``cell_styles`` border goes over it, and on a page's
+            last row the table's ``border_last_row`` wins.
         header_align: Column-header alignment (``None`` inherits the body align).
         header_bold, header_italic: Column-header decoration defaults.
         align: Body alignment for every column.  ``None`` (the default, R
@@ -107,6 +118,7 @@ def rtf_table_style(
         (border_body, "border_body"),
         (border_first_row, "border_first_row"),
         (border_last_row, "border_last_row"),
+        (border_group, "border_group"),
     ):
         _check_border(b, name)
     for name, val in (("header_align", header_align), ("align", align)):
@@ -118,6 +130,7 @@ def rtf_table_style(
         border_body=border_body,
         border_first_row=border_first_row,
         border_last_row=border_last_row,
+        border_group=border_group,
         header_align=header_align,
         header_bold=bool(header_bold),
         header_italic=bool(header_italic),

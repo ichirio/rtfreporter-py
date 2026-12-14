@@ -57,6 +57,10 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     # rtfreporter.toc_style): a dict of title / heading / entry / gap, each
     # {"size": , "bold": }, and indent; None = the built-in values.
     "toc_style": None,
+    # A language per font slot for every document (R: rtfreporter.font_lang),
+    # a dict such as {"east_asian": "ja"}; a document's rtf_document(font_lang=)
+    # wins.
+    "font_lang": None,
 }
 
 # Session overrides.  Empty by default; set via ``rtfreporter_options(**kw)``.

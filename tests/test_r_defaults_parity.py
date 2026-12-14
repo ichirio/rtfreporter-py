@@ -159,7 +159,7 @@ def test_between_groups_via_as_rtftables_matches_r():
         ("rtftable", "table_align", "left"),
         ("rtftable", "border", "tfl"),
         ("rtftable", "row_height_exact", False),
-        ("generate_rtfreport", "overwrite", False),
+        ("generate_rtfreport", "overwrite", True),
         ("rtfplot", "align", "center"),
         ("rtf_replace_text", "backup", True),
         ("rtf_replace_text", "use_regex", False),

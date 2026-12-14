@@ -364,7 +364,8 @@ _VALUE_PAREN_RE = re.compile(r"^\s*([^()]*[^()\s])\s*\(([^()]*)\)\s*$")
 _VALUE_BARE_RE = re.compile(r"^\s*([^()]*[^()\s])\s*$")
 
 
-def fmt_value_paren(x, nbsp: str = NBSP, na: str = "") -> list[str]:
+def fmt_value_paren(x, nbsp: str = NBSP, na: str = "",
+                    rounding: str | None = None) -> list[str]:
     """Align ``value (parenthetical)`` cells whose value is any text.
 
     The value (a mean, a median, a count) is right-justified in its field and
@@ -374,8 +375,18 @@ def fmt_value_paren(x, nbsp: str = NBSP, na: str = "") -> list[str]:
     prints without decimals, ``"(100.0)"`` -> ``"(100)"`` -- both as
     :func:`fmt_count_pct` renders them.  A label with a parenthesis of its
     own (``"Mean (SD) by visit"``) matches nothing and is left alone.
+
+    Args:
+        x: The column (a list of cells).
+        nbsp: Padding character (default U+00A0).
+        na: The text a missing value prints as.
+        rounding: How a parenthetical of 100 or more is rounded to a whole
+            number (``"(100.5)"``): ``"r"`` (half to even) or ``"sas"`` (half
+            away from zero); ``None`` (default) reads the ``rounding`` option,
+            as :func:`fmt_count_pct` does.  See :func:`~rtfreporter.round_num`.
     """
     na = check_na_text(na)
+    rnd = rounder(rounding)
     items = _seq(x)
     if not items:
         return []
@@ -404,7 +415,8 @@ def fmt_value_paren(x, nbsp: str = NBSP, na: str = "") -> list[str]:
         # "(100.0)" -> "(100)", "(100.0%)" -> "(100%)"; only a plain number.
         pc = inner[i][:-1] if inner[i].endswith("%") else inner[i]
         if re.fullmatch(r"[0-9]+(\.[0-9]+)?", pc) and float(pc) >= 100:
-            inner[i] = str(int(round(float(pc)))) + ("%" if inner[i].endswith("%") else "")
+            inner[i] = (str(int(rnd(float(pc), 0)))
+                        + ("%" if inner[i].endswith("%") else ""))
 
     do = [v is not None for v in value]
     if not any(do):

@@ -11,6 +11,7 @@ import os
 import struct
 import tempfile
 from dataclasses import dataclass
+from typing import Literal
 
 _DEFAULT_DPI = 96
 _UNSET: float = object()  # type: ignore[assignment]
@@ -237,6 +238,18 @@ def _rtfplot_render(x, width, height, dpi) -> str:
     return path
 
 
+def _check_draw_device(png_device, render_format) -> None:
+    """``png_device`` / ``render_format`` for a plot object (R
+    ``.rtfplot_png_device()`` / ``.rtfplot_format()``), with the values
+    Python can draw only: a plot is drawn by its own library's PNG writer
+    (matplotlib's Agg, which plotnine uses too), so ``png_device`` is
+    ``"auto"`` and ``render_format`` is ``"png"``; ``None`` means each."""
+    if render_format is not None and render_format != "png":
+        raise ValueError('`render_format` must be "png".')
+    if png_device is not None and png_device != "auto":
+        raise ValueError('`png_device` must be "auto".')
+
+
 def rtfplot(
     x,
     width_twips: int | None = None,
@@ -245,6 +258,8 @@ def rtfplot(
     render_width: float = _UNSET,
     render_height: float = _UNSET,
     render_dpi: float = _UNSET,
+    png_device: Literal["auto"] | None = None,
+    render_format: Literal["png"] | None = None,
 ) -> Figure:
     """Create an embedded :class:`Figure` -- a PNG or JPEG file, or a plot
     object drawn here and then embedded.
@@ -270,12 +285,22 @@ def rtfplot(
             size already.
         render_dpi: Resolution to draw a plot object at (default 300).  It
             decides how sharp the figure is, **not** how big.
+        png_device: The PNG device a plot object is drawn with: ``"auto"``,
+            the plot library's own PNG writer (matplotlib's Agg; plotnine
+            draws with matplotlib).  ``None`` (default) is ``"auto"``.  Refused
+            for a file.
+        render_format: The file format a plot object is drawn as: ``"png"``.
+            ``None`` (default) is ``"png"``.  Refused for a file.
+
+    EMF output (R's devEMF) and R's ragg / png devices are not supported in
+    Python; figures are PNG.
 
     A matplotlib figure is drawn at the render size and its own size is put
     back afterwards.  Drawing needs the plotting library itself
     (``pip install rtfreporter[plot]`` for matplotlib).
     """
     if _rtfplot_is_object(x):
+        _check_draw_device(png_device, render_format)
         rw = 6.5 if render_width is _UNSET else render_width
         rh = 4.5 if render_height is _UNSET else render_height
         rd = 300 if render_dpi is _UNSET else render_dpi
@@ -284,10 +309,12 @@ def rtfplot(
         # We drew it, so we know its resolution.
         fig.dpi_x = fig.dpi_y = float(rd)
         return fig
-    if any(v is not _UNSET for v in (render_width, render_height, render_dpi)):
+    if (any(v is not _UNSET for v in (render_width, render_height, render_dpi))
+            or png_device is not None or render_format is not None):
         raise ValueError(
-            "`render_width`, `render_height` and `render_dpi` say how to draw a plot "
-            "object; a file already has a size and a resolution."
+            "`render_width`, `render_height`, `render_dpi`, `png_device` and "
+            "`render_format` say how to draw a plot object; a file already has a "
+            "size and a resolution."
         )
     return Figure(path=os.fspath(x), width_twips=width_twips, height_twips=height_twips,
                   align=align)

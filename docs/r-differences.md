@@ -66,6 +66,15 @@ does the same job as its R counterpart:
 | `rtf_document(tokens = list(STUDY = ))`, `options(rtfreporter.tokens = )` | `rtf_document(tokens={"STUDY": ...})`, `rtfreporter_options(tokens=)` | a dict for a named list |
 | `rtf_text_tokens()` returns a data frame | returns a list of row dicts (`token`, `kind`, `when`, `description`, `example`) | no data-frame dependency in the core |
 | `assemble_rtf(toc = <data.frame or .xlsx / .csv>)` | `toc=<list of dicts, a pandas / polars DataFrame, or a .csv path>` | the spec file is a `.csv` here |
+| `rtf_document(font_lang = c(east_asian = "ja"))`, `options(rtfreporter.font_lang = )` | `rtf_document(font_lang={"east_asian": "ja"})`, `rtfreporter_options(font_lang=)` | a dict for a named vector.  R's fonts per script slot (`font = c(latin = , east_asian = )`) are not ported, so `font_lang` sets the document languages (`\deflang`, `\deflangfe`, `\adeflang`) and the latin language's `\fcharset` |
+| `rtf_config(font_lang = NA)` removes it | `rtf_config(font_lang=None)` removes it; not given leaves it | Python has no `NA`; as `rtf_config(watermark=None)` |
+| `generate_rtfreport(doc, file_path = "t.rtf")` | `file_path=` (and `rtf_document(file=)`) also takes a `pathlib.Path` | Python's path type |
+
+## R graphics devices (case 1: cannot be the same)
+
+EMF output (R's devEMF) and R's ragg / png devices are not supported in
+Python; figures are PNG.  `rtfplot()` and `rtf_figures()` keep R's
+`png_device` (only `"auto"`) and `render_format` (only `"png"`) for parity.
 
 ## Everything else matches R
 

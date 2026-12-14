@@ -108,7 +108,16 @@ def test_generate_rtfreport_no_overwrite(tmp_path):
     out = tmp_path / "e.rtf"
     out.write_text("existing")
     with pytest.raises(FileExistsError):
-        generate_rtfreport(rtf_tables(rtf_document(), {"A": [1]}), str(out))
+        generate_rtfreport(rtf_tables(rtf_document(), {"A": [1]}), str(out),
+                           overwrite=False)
+
+
+def test_generate_rtfreport_overwrites_by_default(tmp_path):
+    """R 0.9.0: ``overwrite = TRUE`` -- a report program is run again and again."""
+    out = tmp_path / "e.rtf"
+    out.write_text("existing")
+    generate_rtfreport(rtf_tables(rtf_document(), {"A": [1]}), str(out))
+    assert out.read_text().startswith("{\\rtf1")
 
 
 def test_rtf_figures_requires_document():
