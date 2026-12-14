@@ -1396,36 +1396,35 @@ def as_rtftables(
         A list of :class:`RtfTable` objects, one per page.  When a page carries
         a name (group value), it is stored on the table's ``name`` attribute.
     """
+    # every argument as given, for the list recursion below (R #1178)
+    given = {k: v for k, v in locals().items() if k not in ("x", "table_kwargs")}
     check_index(index)
+    is_list = isinstance(x, (list, tuple)) and not (x and isinstance(x[0], dict))
     if first_rows is not None:
         first_rows = _check_first_rows(first_rows, "as_rtftables")
-        if callable(split) or page_by is not None:
+        if not is_list and (callable(split) or page_by is not None):
             raise ValueError("`first_rows` paginates one table by rows or groups: "
                              "not with `page_by` or a custom `split`.")
     spec = _resolve_stub_spec(stub)
+    if is_list:
+        # A plain list of frames -> concatenate the conversions.  Every
+        # argument is handed on, so none can be left out of the recursion
+        # again (`first_rows`, `group_by`, `page_by`, `na` ... were; R #1178).
+        # `first_rows` is the row count of the FIRST page, so only the first
+        # element takes it (R #1182), and not where a single table stops on
+        # it -- with `page_by` or a custom `split` (R #1186).
+        out: list[RtfTable] = []
+        for i, item in enumerate(x):
+            args = {**given, "stub": spec,
+                    "first_rows": first_rows if i == 0 else None}
+            if args["first_rows"] is not None and (callable(split) or page_by is not None):
+                args["first_rows"] = None
+            out.extend(as_rtftables(item, **args, **table_kwargs))
+        return out
     if table_width_twips is not None:
         table_kwargs = {**table_kwargs, "table_width_twips": table_width_twips}
     if style is not None:
         table_kwargs = {**table_kwargs, "style": style}
-
-    if isinstance(x, (list, tuple)) and not (x and isinstance(x[0], dict)):
-        # A plain list of frames -> concatenate the conversions.
-        out: list[RtfTable] = []
-        for item in x:
-            out.extend(
-                as_rtftables(
-                    item, read_meta=read_meta, split=split, split_rows=split_rows,
-                    max_rows=max_rows, group_col=group_col, sort_by=sort_by,
-                    sort_desc=sort_desc, cont_label=cont_label,
-                    min_group_rows=min_group_rows, blank_rows=blank_rows,
-                    blank_row_first=blank_row_first, blank_row_end=blank_row_end,
-                    align_count_pct=align_count_pct,
-                    collapse_repeats=collapse_repeats, drop_cols=drop_cols,
-                    stub=spec, header_sep=header_sep, index=index,
-                    border=border, **table_kwargs,
-                )
-            )
-        return out
 
     # listing (R #241): lay the source out BEFORE anything else looks at it,
     # so the rest of the pipeline sees an ordinary body.  Its header, widths
