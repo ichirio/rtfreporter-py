@@ -518,7 +518,10 @@ write instead, and is removed in 0.9.0, as in R (0.8.2.9013 / 0.8.2.9014 /
   `footnotes_order` options) and written as `^{n}`: on body and stub cells (before
   a right-aligned value, with a no-break space), labels, spanners, titles and row
   groups, and at the head of each footnote line, the notes with no location
-  first.  A new `read_meta` token, `"footnote_marks"`, turns them off.  Two of R's
+  first.  They are read through R's `read_meta` token `"footnote_marks"`
+  (same name and place in the token list as R): on by default, since
+  `read_meta=True` reads every token, as in R; a token list without it gives
+  the bare texts.  Two of R's
   open bugs are kept as R prints them until R fixes them (rtfreporter#1160): a
   table with two stub columns gets no marks in its body, and `summary_rows()`
   rows are left out.  The output is byte-identical to R 0.9.0's (new goldens in
