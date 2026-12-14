@@ -2076,8 +2076,13 @@ produced; only the channels below are gated:</p>
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">as_rtftable</span><span class="p">(</span><span class="n">gt</span><span class="p">,</span> <span class="n">read_meta</span><span class="o">=</span><span class="p">[</span><span class="s2">"titles"</span><span class="p">,</span> <span class="s2">"styles"</span><span class="p">])</span> <span class="c1"># just these channels</span>
 </code></pre></div>
 <p>The tokens are <code>"col_header"</code>, <code>"alignment"</code>, <code>"spanning"</code>, <code>"widths"</code>,
-<code>"titles"</code>, <code>"footnotes"</code>, and <code>"styles"</code>
-(<code>rtfreporter.gt_adapter.GT_META_TOKENS</code>). An unknown token raises <code>ValueError</code>.</p>
+<code>"titles"</code>, <code>"footnotes"</code>, <code>"footnote_marks"</code>, and <code>"styles"</code>
+(<code>rtfreporter.gt_adapter.GT_META_TOKENS</code>), in R's order. An unknown token raises
+<code>ValueError</code>. <code>"footnote_marks"</code> writes gt's footnote marks (<code>^{1}</code>, numbered as
+gt numbers them) on the cells, labels and titles and at the head of each
+footnote line. As in R, the default <code>read_meta=True</code> includes it, so the marks
+are on by default; a token list without <code>"footnote_marks"</code> gives the bare
+footnote texts and unmarked cells.</p>
 <p>Because the <code>GT</code> adapter already reshapes the body, <code>stub_cols</code> / <code>drop_cols</code>
 are rejected for <code>GT</code> input (row groups and hidden columns are handled for you).
 Pagination (<code>split=</code>) and blank-row options still apply, and per-cell styles
