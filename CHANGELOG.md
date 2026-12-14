@@ -508,6 +508,24 @@ write instead, and is removed in 0.9.0, as in R (0.8.2.9013 / 0.8.2.9014 /
 
 ### Fixed
 
+- **great_tables input: several stub columns, and gt's footnote marks** (#68;
+  R 0.9.0 has both, R #1020).  `GT(rowname_col=["g", "id"])` printed only the
+  last stub column; every stub column now prints, in data order, under one
+  empty spanner cell, as R does.  gt's footnote marks were never written; they
+  are now numbered as gt numbers them (title, subtitle, stubhead, spanners,
+  labels, then the body row by row, stub first; one number per text; the
+  `footnotes_marks` / `footnotes_spec_ref` / `footnotes_spec_ftr` /
+  `footnotes_order` options) and written as `^{n}`: on body and stub cells (before
+  a right-aligned value, with a no-break space), labels, spanners, titles and row
+  groups, and at the head of each footnote line, the notes with no location
+  first.  A new `read_meta` token, `"footnote_marks"`, turns them off.  Two of R's
+  open bugs are kept as R prints them until R fixes them (rtfreporter#1160): a
+  table with two stub columns gets no marks in its body, and `summary_rows()`
+  rows are left out.  The output is byte-identical to R 0.9.0's (new goldens in
+  `tests/xcheck_golden/gt/`).
+  The uncovered columns of a gt spanner row are one empty cell per run, as R
+  fills them.
+
 - **An explicit section on the page an auto section starts** (R
   ichirio/rtfreporter#548, fixed in R 0.8.2.9017; #10).  With a running header
   (`rtf_section(doc, header=)`), an explicit `rtf_section(doc, page=n, ...)`

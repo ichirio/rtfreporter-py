@@ -80,3 +80,63 @@ def test_by_value_stub_keeps_gt_metadata_matches_r():
     pages = rr.as_rtftables(g, split="by_value", group_col="SOC",
                             stub=rr.stub_spec(["SOC", "PT"]))
     assert _rtf(pages) == _golden("by_value_stub")
+
+
+# -- gt's footnote marks and several stub columns (#68) ------------------------
+# R 0.9.0 wrote the goldens (data-raw/xcheck/gt_r.R, cases 7-10).
+
+MARKS_DF = pd.DataFrame({"g": ["A", "A", "B"], "id": ["a", "b", "c"],
+                         "x": [1, 2, 3], "y": [4, 5, 6]})
+
+
+def test_two_stub_columns_match_r():
+    """Both stub columns print, in data order (R's slots path)."""
+    pages = rr.as_rtftables(gt.GT(MARKS_DF, rowname_col=["g", "id"]))
+    assert pages[0].rows == [["A", "a", "1", "4"], ["A", "b", "2", "5"],
+                             ["B", "c", "3", "6"]]
+    assert _rtf(pages) == _golden("two_stub")
+
+
+def test_two_stub_marks_match_r():
+    """Labels and lines carry the marks; the two-stub body has none, as R
+    prints it (R's open bug rtfreporter#1160, kept until R fixes it)."""
+    g = (gt.GT(MARKS_DF, rowname_col=["g", "id"]).tab_header("T", "S")
+         .tab_spanner("Sp", columns=["x", "y"])
+         .tab_footnote("On x", loc.body(columns="x", rows=[1]))
+         .tab_footnote("On label", loc.column_labels(columns="x"))
+         .tab_footnote("On id", loc.stub(rows=[1]))
+         .tab_footnote("General"))
+    pages = rr.as_rtftables(g)
+    assert pages[0].footnotes == ["General", "^{1} On label", "^{2} On id", "^{3} On x"]
+    assert pages[0].rows[1] == ["A", "b", "2", "5"]
+    assert _rtf(pages) == _golden("two_stub_marks")
+
+
+def test_footnote_marks_match_r():
+    """gt's numbering: title, spanner, stub, body in reading order; one number
+    per text; a right-aligned cell's mark before its value."""
+    g = (gt.GT(MARKS_DF[["id", "x", "y"]], rowname_col="id").tab_header("T", "S")
+         .tab_spanner("Sp", columns=["x", "y"])
+         .tab_footnote("On y", loc.body(columns="y", rows=[2]))
+         .tab_footnote("On x", loc.body(columns="x", rows=[0]))
+         .tab_footnote("On a", loc.stub(rows=[0]))
+         .tab_footnote("On Sp", loc.spanner_labels(ids=["Sp"]))
+         .tab_footnote("On title", loc.title())
+         .tab_footnote("On x", loc.body(columns="y", rows=[1]))
+         .tab_footnote("General"))
+    t = rr.as_rtftables(g)[0]
+    assert t.rows == [["a^{3}", "^{4}\u00a01", "4"], ["b", "2", "^{4}\u00a05"],
+                      ["c", "3", "^{5}\u00a06"]]
+    assert t.titles == ["T^{1}", "S"]
+    assert t.footnotes == ["General", "^{1} On title", "^{2} On Sp", "^{3} On a",
+                           "^{4} On x", "^{5} On y"]
+    assert _rtf([t]) == _golden("one_stub_marks")
+
+
+def test_letter_marks_match_r():
+    g = (gt.GT(MARKS_DF[["id", "x"]]).opt_footnote_marks("letters")
+         .tab_footnote("First", loc.body(columns="x", rows=[1]))
+         .tab_footnote("Second", loc.column_labels(columns="id")))
+    pages = rr.as_rtftables(g)
+    assert pages[0].footnotes == ["^{a} Second", "^{b} First"]
+    assert _rtf(pages) == _golden("letter_marks")

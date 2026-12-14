@@ -1298,7 +1298,7 @@ def as_rtftables(
             read: ``True`` (all), ``False`` (none -- clean body only), or a list
             of :data:`~rtfreporter.gt_adapter.GT_META_TOKENS`
             (``"col_header"``, ``"alignment"``, ``"spanning"``, ``"widths"``,
-            ``"titles"``, ``"footnotes"``, ``"styles"``).  Ignored for
+            ``"titles"``, ``"footnotes"``, ``"footnote_marks"``, ``"styles"``).  Ignored for
             plain-frame input.
         split: ``"none"`` (default), ``"rows"``, ``"by_value"``,
             ``"group_safe"``, or ``"group_force"`` -- or a custom split

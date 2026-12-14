@@ -282,7 +282,7 @@ as_rtftable(gt, read_meta=["titles", "styles"]) # just these channels
 ```
 
 The tokens are `"col_header"`, `"alignment"`, `"spanning"`, `"widths"`,
-`"titles"`, `"footnotes"`, and `"styles"`
+`"titles"`, `"footnotes"`, `"footnote_marks"` (gt's marks, `^{1}`, numbered as gt numbers them), and `"styles"`
 (`rtfreporter.gt_adapter.GT_META_TOKENS`). An unknown token raises `ValueError`.
 
 Because the `GT` adapter already reshapes the body, `stub_cols` / `drop_cols`

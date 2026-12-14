@@ -291,8 +291,13 @@ def test_footnotes_and_source_notes(base_df):
         .tab_footnote("a note", locations=loc.body(columns="n", rows=[0]))
     )
     tbl = rr.as_rtftable(t)
-    assert "a note" in tbl.footnotes
-    assert "Source: ADSL" in tbl.footnotes
+    # gt's mark on the cell and on the line (#68), the source note after it
+    assert tbl.footnotes == ["^{1} a note", "Source: ADSL"]
+    assert tbl.rows[0][2] == "^{1}\u00a01"
+    # read_meta without "footnote_marks": the bare texts, no marks
+    plain = rr.as_rtftable(t, read_meta=["footnotes"])
+    assert plain.footnotes == ["a note", "Source: ADSL"]
+    assert plain.rows[0][2] == "1"
 
 
 # -- alignment & widths -------------------------------------------------------
