@@ -529,6 +529,14 @@ write instead, and is removed in 0.9.0, as in R (0.8.2.9013 / 0.8.2.9014 /
   The uncovered columns of a gt spanner row are one empty cell per run, as R
   fills them.
 
+- **`as_rtftables()` on a list of frames dropped `first_rows`** (R
+  ichirio/rtfreporter#1177, fixed in R next #1178, #1182, #1186; #66).  The
+  list recursion now hands every argument on to each element; `group_by`,
+  `page_by`, `count_blank_rows`, `cell_format`, `na`, `listing` and
+  `auto_width` were dropped too.  `first_rows` goes to the first element only,
+  and with `page_by` or a custom `split` a list drops it instead of stopping,
+  as R does.
+
 - **An explicit section on the page an auto section starts** (R
   ichirio/rtfreporter#548, fixed in R 0.8.2.9017; #10).  With a running header
   (`rtf_section(doc, header=)`), an explicit `rtf_section(doc, page=n, ...)`
