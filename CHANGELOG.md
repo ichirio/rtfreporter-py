@@ -98,6 +98,52 @@ The version is **0.5.0.dev0**.
   no fixed order in polars 2, so it gives none, and one column failing no longer
   drops the others' levels (#56); the rendered tables are unchanged.
 
+### Changed: R 0.9.0's argument names, order and defaults (#49)
+
+Every ported function now takes R v0.9.0's arguments, by name and in R's
+order (`tests/test_r_formals_parity.py` lists no gap).  **Breaking:**
+
+- `generate_rtfreport(doc, file_path=None, overwrite=True, program=None,
+  program_fallback=None, report=None)`: the first argument is `doc` again, as in
+  R; `report=` is kept as a superseded alias, last, as R keeps it (R #594).
+  **`overwrite` now defaults to `True`**, as in R: a report program is run
+  again and again, so an existing file is written over; pass `overwrite=False`
+  to stop when the file is there.  A non-bool `overwrite` is an error.
+- `rtf_document()` takes R's order, `font_table, color_table, page, watermark,
+  program, tokens, program_fallback, font_lang, style, file`, and
+  `rtf_config()` takes `doc, font_table, color_table, page, watermark,
+  font_lang, style`.  A call that passed `page` or `style` by position changes
+  meaning; by name it is unchanged.
+- `rtf_header()` / `rtf_footer()` take R's order: `rows, border, width_twips,
+  width, row_height_twips, font_size_half_points, font, markup,
+  cell_padding_left_twips, cell_padding_right_twips, cell_padding_top_twips,
+  cell_padding_bottom_twips, drop_empty_rows, color`.  A call by position past
+  `border` changes meaning.
+
+Added:
+
+- `rtf_document(file=)`: the RTF file the document is written to;
+  `generate_rtfreport(doc)` writes there when it is given no `file_path`.
+- `rtf_document(font_lang=)` / `rtf_config(font_lang=)` and the `font_lang`
+  option: a language per font slot (`{"east_asian": "ja"}`), written as R
+  writes it (`\deflang` / `\deflangfe` / `\adeflang` and the latin language's
+  `\fcharset`).  R's fonts per script slot are not ported.
+- `rtf_table_style(border_group=)`: a rule under the last row of each row group
+  that `as_rtftables(group_col=, group_by=)` finds, the groups found on the
+  whole body before it is cut into pages; a cell's own border goes over it and
+  `border_last_row` wins on a page's last row.  The output is byte-identical to
+  R's.
+- `rtf_figures(render_width=, render_height=, render_dpi=, png_device=,
+  render_format=)` draw its plot objects as `rtfplot()` does; a file path
+  ignores them.
+- `rtfplot(png_device=, render_format=)` and `rtf_figures()`'s: `None` /
+  `"auto"` and `"png"` draw as before; R's `"ragg"` / `"png"` devices and
+  `render_format="emf"` (devEMF) are an error, having no Python counterpart
+  (docs/r-differences.md, case 1).
+- `fmt_value_paren(rounding=)`: how a parenthetical of 100 or more is rounded
+  (`"r"` / `"sas"`; `None` reads the `rounding` option).  It used Python's
+  `round()` before.
+
 ### Changed: R 0.9.0's defaults and output
 
 Every xcheck golden is re-rendered by R v0.9.0 (0858f0d), and the port

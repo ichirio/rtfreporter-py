@@ -66,6 +66,26 @@ does the same job as its R counterpart:
 | `rtf_document(tokens = list(STUDY = ))`, `options(rtfreporter.tokens = )` | `rtf_document(tokens={"STUDY": ...})`, `rtfreporter_options(tokens=)` | a dict for a named list |
 | `rtf_text_tokens()` returns a data frame | returns a list of row dicts (`token`, `kind`, `when`, `description`, `example`) | no data-frame dependency in the core |
 | `assemble_rtf(toc = <data.frame or .xlsx / .csv>)` | `toc=<list of dicts, a pandas / polars DataFrame, or a .csv path>` | the spec file is a `.csv` here |
+| `rtf_document(font_lang = c(east_asian = "ja"))`, `options(rtfreporter.font_lang = )` | `rtf_document(font_lang={"east_asian": "ja"})`, `rtfreporter_options(font_lang=)` | a dict for a named vector.  R's fonts per script slot (`font = c(latin = , east_asian = )`) are not ported, so `font_lang` sets the document languages (`\deflang`, `\deflangfe`, `\adeflang`) and the latin language's `\fcharset` |
+| `rtf_config(font_lang = NA)` removes it | `rtf_config(font_lang=None)` removes it; not given leaves it | Python has no `NA`; as `rtf_config(watermark=None)` |
+| `generate_rtfreport(doc, file_path = "t.rtf")` | `file_path=` (and `rtf_document(file=)`) also takes a `pathlib.Path` | Python's path type |
+
+## R graphics devices (case 1: cannot be the same)
+
+`rtfplot()` and `rtf_figures()` take R's `png_device` and `render_format`
+by the same names, in the same place, but R's devices do not exist in Python:
+a plot here is drawn by its own library's PNG writer (matplotlib's Agg, which
+plotnine uses too).
+
+| R | Python |
+|---|---|
+| `png_device = NULL` (the `rtfreporter.png_device` option) or `"auto"` | `None` or `"auto"`: drawn by the plot library's PNG writer |
+| `png_device = "ragg"` (`ragg::agg_png()`) or `"png"` (`grDevices::png()`) | `ValueError`: an R graphics device with no Python counterpart |
+| `render_format = NULL` or `"png"` | `None` or `"png"`: a PNG, as in R |
+| `render_format = "emf"` (`devEMF::emf()`) | `ValueError`: matplotlib and plotnine write no EMF |
+
+Any other value is the error R gives, and either argument given with a file
+path is refused, as in R.  Tested in `tests/test_r_formals_gaps_49.py`.
 
 ## Everything else matches R
 

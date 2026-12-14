@@ -21,6 +21,7 @@ from . import gt_adapter
 from ._inputs import MULTI_SEP, check_index, read_input
 from ._run_tokens import _merge_page_values
 from .blank_rows import blank_rows_by_change
+from .borders import TableBorder
 from .table import HeaderRow, RtfTable, SpanCell, rtftable
 
 _DEFAULT_HEADER_SEPS = ("____", "___tlang_delim___")
@@ -1088,6 +1089,90 @@ def _page_by_runs(rows, by_idx, names=None):
             for k, idx in out.items()]
 
 
+def _group_ids(rows, g_idx, group_by):
+    """Per-row group ids (R ``.compute_group_info()$id``): ``"value"`` numbers
+    each run of equal cells (a missing cell is a run of its own, as R's
+    ``rle()`` reads ``NA``); ``"indent"`` / ``"filled"`` number the groups
+    their header rows open, ``None`` before the first header."""
+    gcol = g_idx if g_idx is not None else 0
+    raw = [r[gcol] if gcol < len(r) else None for r in rows]
+    values = [_as_text(v) for v in raw]
+    mode = _detect_group_mode(values) if group_by == "auto" else group_by
+    ids: list[int | None] = []
+    if mode == "value":
+        prev, gid = None, 0
+        for v, x in zip(raw, values, strict=True):
+            key = None if _na(v) else x
+            if not ids or key is None or key != prev:
+                gid += 1
+            ids.append(gid)
+            prev = key
+        return ids
+    gid = 0
+    for x in values:
+        if x != "" and (mode == "filled" or x[:1] not in _GROUP_INDENT_CHARS):
+            gid += 1
+        ids.append(gid or None)
+    return ids
+
+
+def _group_last_rows(rows, border_group, has_groups, g_idx, group_by, by_idx=None):
+    """Which body rows are the last row of a row group -- where ``border_group``
+    goes (R ``.group_last_rows()``).  Found on the whole (sorted, stubbed) body
+    before it is cut into pages, so a group a page break splits has its rule
+    under its real last row.  No group column or ``group_by`` said, a single
+    group, or no ``border_group``: none.  With ``page_by``, the groups are
+    found inside each page-key partition."""
+    n = len(rows)
+    out = [False] * n
+    if border_group is None or not has_groups or n < 2:
+        return out
+    parts = ([list(range(n))] if not by_idx
+             else [p[0] for p in _page_by_runs(rows, by_idx)])
+    for part in parts:
+        if len(part) < 2:
+            continue
+        try:
+            ids = _group_ids([rows[i] for i in part], g_idx, group_by)
+        except ValueError:
+            continue
+        if len({i for i in ids if i is not None}) < 2:
+            continue
+        for k, i in enumerate(part):
+            nxt = ids[k + 1] if k + 1 < len(ids) else None
+            if ids[k] is not None and (nxt is None or ids[k] != nxt):
+                out[i] = True
+    return out
+
+
+#: The key a carried cell style is marked with when its row ends a row group.
+_GROUP_LAST = "__group_last__"
+
+
+def _add_group_borders(page_styles, border_group, ncols, last_wins):
+    """Put ``border_group`` on the page's rows that end a group (R
+    ``.add_group_borders()``): the group's rule is the base and a cell's own
+    border goes over it; on the page's last row ``border_last_row`` wins when
+    there is one."""
+    from .borders import merge_border
+
+    out = []
+    last = len(page_styles) - 1
+    for k, cs in enumerate(page_styles):
+        if not isinstance(cs, dict) or _GROUP_LAST not in cs:
+            out.append(cs)
+            continue
+        cs = {key: v for key, v in cs.items() if key != _GROUP_LAST}
+        if not (last_wins and k == last):
+            cur = cs.get("border")
+            cs["border"] = [merge_border(border_group,
+                                         cur[j] if isinstance(cur, list) and j < len(cur)
+                                         else None)
+                            for j in range(ncols)]
+        out.append(cs or None)
+    return out
+
+
 def _order_and_name_pages(pages, grp, by, by_val=None):
     """Order and name the pages of a ``page_by`` split (R
     ``.order_and_name_pages()``): with a named inner split (``by_value``) the
@@ -1559,6 +1644,26 @@ def as_rtftables(
         elif align_count_pct:
             realign_count_pct_df(rows, column_names, na=na)
 
+    # border_group (R 0.9.0): the rule under each row group's last row.  The
+    # rows that end a group are found on the whole body, before it is cut
+    # into pages, and marked on the cell style each row carries, so the mark
+    # follows its row through the split; each page writes the rule (below).
+    border_group = getattr(style, "border_group", None)
+    grp_last = _group_last_rows(
+        rows, border_group,
+        has_groups=group_col is not None or group_by != "auto",
+        g_idx=group_idx, group_by=group_by,
+        by_idx=_resolve_indices(page_by, column_names) if page_by is not None else None)
+    group_rule = any(grp_last)
+    if group_rule:
+        if not carry_styles:
+            rows = [list(r) + [None] for r in rows]
+            carry_styles = True
+        rows = [list(r[:-1]) + [{**(r[-1] or {}), _GROUP_LAST: True}] if grp_last[i] else r
+                for i, r in enumerate(rows)]
+        last_wins = (getattr(style, "border_last_row", None)
+                     or (border.last_row if isinstance(border, TableBorder) else None)) is not None
+
     def paginate_part(part_rows, g_idx):
         def _column_page_value(page_rows, name):
             # A value split cuts the pages on its group column, so each page
@@ -1806,6 +1911,11 @@ def as_rtftables(
         # drop and loses the dropped ones (R .apply_col_drop()).
         if drop_idx:
             kwargs = _drop_positional_args(kwargs, column_names, drop_idx)
+        if group_rule and page_cell_styles is not None:
+            page_cell_styles = _add_group_borders(page_cell_styles, border_group,
+                                                  len(printed_names), last_wins)
+            if all(cs is None for cs in page_cell_styles):
+                page_cell_styles = None
         if page_cell_styles is not None and "cell_styles" not in kwargs:
             kwargs["cell_styles"] = page_cell_styles
 

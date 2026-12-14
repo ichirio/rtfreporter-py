@@ -155,17 +155,17 @@ _FOOTER_RULE = Border(top=BorderSide(style="single", width=15))
 def rtf_header(
     rows,
     border: Border | None = _UNSET,
-    row_height_twips: int | None = None,
-    cell_padding_left_twips: int | None = None,
-    cell_padding_right_twips: int | None = None,
     width_twips: int | None = None,
     width=None,
+    row_height_twips: int | None = None,
     font_size_half_points: int | None = None,
     font: str | None = None,
     markup=None,
-    drop_empty_rows: bool = False,
+    cell_padding_left_twips: int | None = None,
+    cell_padding_right_twips: int | None = None,
     cell_padding_top_twips: int | None = None,
     cell_padding_bottom_twips: int | None = None,
+    drop_empty_rows: bool = False,
     color: str | None = None,
 ) -> HeaderFooter:
     """Build a page-header band.
@@ -223,17 +223,17 @@ def rtf_header(
 def rtf_footer(
     rows,
     border: Border | None = _UNSET,
-    row_height_twips: int | None = None,
-    cell_padding_left_twips: int | None = None,
-    cell_padding_right_twips: int | None = None,
     width_twips: int | None = None,
     width=None,
+    row_height_twips: int | None = None,
     font_size_half_points: int | None = None,
     font: str | None = None,
     markup=None,
-    drop_empty_rows: bool = False,
+    cell_padding_left_twips: int | None = None,
+    cell_padding_right_twips: int | None = None,
     cell_padding_top_twips: int | None = None,
     cell_padding_bottom_twips: int | None = None,
+    drop_empty_rows: bool = False,
     color: str | None = None,
 ) -> HeaderFooter:
     """Build a page-footer band (same shape as :func:`rtf_header`)."""

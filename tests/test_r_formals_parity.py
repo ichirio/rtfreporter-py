@@ -27,55 +27,10 @@ LANGUAGE_DIFFS = {
     "rtf_section": {"missing": ["secinfo"], "extra": ["watermark"]},
 }
 
-_UMBRELLA = "no own issue; umbrella #3 (parity with R 0.9.0)"
-
 #: Gaps: {fn: {"missing": R-only names, "extra": Python-only names, "order_ok":
-#: the names both share come in R's order, "why": reason}}.
-KNOWN_GAPS = {
-    "fmt_value_paren": {
-        "missing": ["rounding"], "extra": [], "order_ok": True,
-        "why": "R 0.9.0 rounding= is not ported; " + _UMBRELLA,
-    },
-    "generate_rtfreport": {
-        "missing": ["doc"], "extra": [], "order_ok": False,
-        "why": "R's first argument doc is not ported (Python's first is "
-               "report, which is R's last); " + _UMBRELLA,
-    },
-    "rtf_config": {
-        "missing": ["font_lang"], "extra": [], "order_ok": False,
-        "why": "font_lang is not ported; the Python order of page/style/"
-               "color_table/font_table differs; " + _UMBRELLA,
-    },
-    "rtf_document": {
-        "missing": ["font_lang", "file"], "extra": [], "order_ok": False,
-        "why": "font_lang and file are not ported; the Python argument order "
-               "differs from R; " + _UMBRELLA,
-    },
-    "rtf_figures": {
-        "missing": ["render_width", "render_height", "render_dpi",
-                    "png_device", "render_format"],
-        "extra": [], "order_ok": True,
-        "why": "R's figure render options are not ported; " + _UMBRELLA,
-    },
-    "rtf_footer": {
-        "missing": [], "extra": [], "order_ok": False,
-        "why": "Python orders row_height_twips and the cell_padding_* "
-               "arguments before width_twips; " + _UMBRELLA,
-    },
-    "rtf_header": {
-        "missing": [], "extra": [], "order_ok": False,
-        "why": "same Python argument order as rtf_footer; " + _UMBRELLA,
-    },
-    "rtf_table_style": {
-        "missing": ["border_group"], "extra": [], "order_ok": True,
-        "why": "border_group is not ported; " + _UMBRELLA,
-    },
-    "rtfplot": {
-        "missing": ["png_device", "render_format"], "extra": [], "order_ok": True,
-        "why": "R graphics-device options; not ported (render_width, "
-               "render_height and render_dpi are); " + _UMBRELLA,
-    },
-}
+#: the names both share come in R's order, "why": reason}}.  The last ones
+#: closed in #49; a new one is listed here with its issue.
+KNOWN_GAPS: dict[str, dict] = {}
 
 
 def _r_formals() -> dict[str, list[str]]:
