@@ -1298,8 +1298,11 @@ def as_rtftables(
             read: ``True`` (all), ``False`` (none -- clean body only), or a list
             of :data:`~rtfreporter.gt_adapter.GT_META_TOKENS`
             (``"col_header"``, ``"alignment"``, ``"spanning"``, ``"widths"``,
-            ``"titles"``, ``"footnotes"``, ``"styles"``).  Ignored for
-            plain-frame input.
+            ``"titles"``, ``"footnotes"``, ``"footnote_marks"``, ``"styles"``,
+            R's names and order).  ``True`` includes ``"footnote_marks"``, so
+            gt's footnote marks (``^{1}``) are on by default, as in R; a list
+            without it gives the bare footnote texts.  Ignored for plain-frame
+            input.
         split: ``"none"`` (default), ``"rows"``, ``"by_value"``,
             ``"group_safe"``, or ``"group_force"`` -- or a custom split
             **callable** (the R ``split=<function>`` hook, see

@@ -291,8 +291,13 @@ def test_footnotes_and_source_notes(base_df):
         .tab_footnote("a note", locations=loc.body(columns="n", rows=[0]))
     )
     tbl = rr.as_rtftable(t)
-    assert "a note" in tbl.footnotes
-    assert "Source: ADSL" in tbl.footnotes
+    # gt's mark on the cell and on the line (#68), the source note after it
+    assert tbl.footnotes == ["^{1} a note", "Source: ADSL"]
+    assert tbl.rows[0][2] == "^{1}\u00a01"
+    # read_meta without "footnote_marks": the bare texts, no marks
+    plain = rr.as_rtftable(t, read_meta=["footnotes"])
+    assert plain.footnotes == ["a note", "Source: ADSL"]
+    assert plain.rows[0][2] == "1"
 
 
 # -- alignment & widths -------------------------------------------------------
@@ -398,3 +403,28 @@ def test_gt_to_result_direct(base_df):
     res = gt_to_result(GT(base_df), read_meta=True)
     assert res.rows and res.column_names
     assert isinstance(res.col_header[-1], HeaderRow)
+
+
+# -- footnote_marks token (#68; R .GT_META_TOKENS, R/gt_adapter.R:35-36) ------
+
+def test_meta_tokens_match_r_order():
+    from rtfreporter.gt_adapter import GT_META_TOKENS
+
+    assert GT_META_TOKENS == ("col_header", "alignment", "spanning", "widths",
+                              "titles", "footnotes", "footnote_marks", "styles")
+
+
+def test_footnote_marks_on_by_default(base_df):
+    t = GT(base_df).tab_footnote("a note", locations=loc.body(columns="n", rows=[0]))
+    tbl = rr.as_rtftable(t)  # read_meta=True, as R's default
+    assert tbl.footnotes == ["^{1} a note"]
+    assert tbl.rows[0][2] == "^{1} 1"
+
+
+def test_footnote_marks_off_without_token(base_df):
+    t = GT(base_df).tab_footnote("a note", locations=loc.body(columns="n", rows=[0]))
+    tokens = ["col_header", "alignment", "spanning", "widths", "titles",
+              "footnotes", "styles"]
+    tbl = rr.as_rtftable(t, read_meta=tokens)
+    assert tbl.footnotes == ["a note"]
+    assert tbl.rows[0][2] == "1"

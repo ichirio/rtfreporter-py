@@ -508,6 +508,27 @@ write instead, and is removed in 0.9.0, as in R (0.8.2.9013 / 0.8.2.9014 /
 
 ### Fixed
 
+- **great_tables input: several stub columns, and gt's footnote marks** (#68;
+  R 0.9.0 has both, R #1020).  `GT(rowname_col=["g", "id"])` printed only the
+  last stub column; every stub column now prints, in data order, under one
+  empty spanner cell, as R does.  gt's footnote marks were never written; they
+  are now numbered as gt numbers them (title, subtitle, stubhead, spanners,
+  labels, then the body row by row, stub first; one number per text; the
+  `footnotes_marks` / `footnotes_spec_ref` / `footnotes_spec_ftr` /
+  `footnotes_order` options) and written as `^{n}`: on body and stub cells (before
+  a right-aligned value, with a no-break space), labels, spanners, titles and row
+  groups, and at the head of each footnote line, the notes with no location
+  first.  They are read through R's `read_meta` token `"footnote_marks"`
+  (same name and place in the token list as R): on by default, since
+  `read_meta=True` reads every token, as in R; a token list without it gives
+  the bare texts.  Two of R's
+  open bugs are kept as R prints them until R fixes them (rtfreporter#1160): a
+  table with two stub columns gets no marks in its body, and `summary_rows()`
+  rows are left out.  The output is byte-identical to R 0.9.0's (new goldens in
+  `tests/xcheck_golden/gt/`).
+  The uncovered columns of a gt spanner row are one empty cell per run, as R
+  fills them.
+
 - **`as_rtftables()` on a list of frames dropped `first_rows`** (R
   ichirio/rtfreporter#1177, fixed in R next #1178, #1182, #1186; #66).  The
   list recursion now hands every argument on to each element; `group_by`,

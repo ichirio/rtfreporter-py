@@ -282,8 +282,13 @@ as_rtftable(gt, read_meta=["titles", "styles"]) # just these channels
 ```
 
 The tokens are `"col_header"`, `"alignment"`, `"spanning"`, `"widths"`,
-`"titles"`, `"footnotes"`, and `"styles"`
-(`rtfreporter.gt_adapter.GT_META_TOKENS`). An unknown token raises `ValueError`.
+`"titles"`, `"footnotes"`, `"footnote_marks"`, and `"styles"`
+(`rtfreporter.gt_adapter.GT_META_TOKENS`), in R's order. An unknown token raises
+`ValueError`. `"footnote_marks"` writes gt's footnote marks (`^{1}`, numbered as
+gt numbers them) on the cells, labels and titles and at the head of each
+footnote line. As in R, the default `read_meta=True` includes it, so the marks
+are on by default; a token list without `"footnote_marks"` gives the bare
+footnote texts and unmarked cells.
 
 Because the `GT` adapter already reshapes the body, `stub_cols` / `drop_cols`
 are rejected for `GT` input (row groups and hidden columns are handled for you).

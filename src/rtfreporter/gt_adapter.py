@@ -12,7 +12,9 @@ object into the pieces :func:`~rtfreporter.rtftable` consumes:
   text colour and cell borders) mapped onto the table model's ``cell_styles``
   and header channels,
 * **title + subtitle** into the title block and **footnotes + source notes**
-  into the footnote block,
+  into the footnote block, with gt's **footnote marks** (``^{1}``) on the
+  cells, labels, spanners, titles and footnote lines, numbered as gt numbers
+  them,
 * best-effort **summary / grand-summary rows** where the installed
   great_tables version exposes them.
 
@@ -47,6 +49,7 @@ GT_META_TOKENS = (
     "widths",
     "titles",
     "footnotes",
+    "footnote_marks",
     "styles",
 )
 
@@ -449,11 +452,14 @@ class _Boxh:
     default_vars: list[str]
     align: dict[str, str | None]
     width: dict[str, Any]
+    #: Every stub column, in boxhead order (``rowname_col=["g", "id"]``).
+    stub_vars: list[str] | None = None
 
 
 def _read_boxhead(gt) -> _Boxh:
     boxhead = _slot(gt, "_boxhead") or []
     group_var = stub_var = None
+    stub_vars: list[str] = []
     default_vars: list[str] = []
     align: dict[str, str | None] = {}
     width: dict[str, Any] = {}
@@ -464,12 +470,14 @@ def _read_boxhead(gt) -> _Boxh:
         width[var] = getattr(col, "column_width", None)
         if tname == "row_group" and group_var is None:
             group_var = var
-        elif tname == "stub" and stub_var is None:
-            stub_var = var
+        elif tname == "stub":
+            stub_vars.append(var)
+            if stub_var is None:
+                stub_var = var
         elif tname == "default":
             default_vars.append(var)
         # "hidden" columns are dropped.
-    return _Boxh(group_var, stub_var, default_vars, align, width)
+    return _Boxh(group_var, stub_var, default_vars, align, width, stub_vars)
 
 
 def _stub_rows(gt):
@@ -498,6 +506,263 @@ def _stub_rows(gt):
                 f"the installed great_tables ({_gt_version()}): {type(e).__name__}: {e}"
             ) from e
     return rows_meta, group_order
+
+
+# ============================================================================
+#  Footnote marks (R .gt_footnote_marks())
+# ============================================================================
+#
+#  gt numbers its footnote marks when it renders the table: the places a
+#  footnote is attached are put in reading order -- title, subtitle, stubhead,
+#  spanners (top level first), column labels, then the body (row by row in
+#  render order, stub first) -- each distinct footnote text takes the next
+#  number in that order, and the number goes through the ``footnotes_marks``
+#  option (numbers, letters, symbols).  A place with several footnotes carries
+#  the marks joined by ",".  The footer prints each (mark, text) once, the
+#  notes with no location first (``footnotes_order``: "marks_last", the
+#  default; "marks_first"; "preserve_order").  read_meta token:
+#  "footnote_marks".
+
+#: great_tables location class -> (gt's locname, gt's locnum).
+_FOOTNOTE_LOCS = {
+    "LocTitle": ("title", 1.0),
+    "LocSubTitle": ("subtitle", 2.0),
+    "LocStubhead": ("stubhead", 2.5),
+    "LocSpannerLabels": ("columns_groups", 3.0),
+    "LocColumnLabels": ("columns_columns", 4.0),
+    "LocBody": ("data", 5.0),
+    "LocStub": ("stub", 5.0),
+    "LocRowGroups": ("row_groups", 5.0),
+    "LocSummary": ("summary_cells", 5.0),
+    "LocSummaryStub": ("summary_cells", 5.0),
+    "LocGrandSummary": ("grand_summary_cells", 6.0),
+    "LocGrandSummaryStub": ("grand_summary_cells", 6.0),
+}
+
+#: "standard" / "extended" footnote mark sets (gt's).
+_MARK_SYMBOLS = ["*", "\u2020", "\u2021", "\u00a7", "\u2016", "\u00b6"]
+
+
+def _gt_option(gt, name, default):
+    opts = _slot(gt, "_options")
+    opt = getattr(opts, name, None) if opts is not None else None
+    v = getattr(opt, "value", None) if opt is not None else None
+    return default if v is None or (isinstance(v, (list, tuple, str)) and not len(v)) else v
+
+
+def _mark_symbols(ids: list[int], marks) -> list[str]:
+    """Footnote numbers -> marks by the ``footnotes_marks`` option; past the
+    end of a set the marks double ("**", "aa") (R .gt_mark_symbols())."""
+    if marks == "numbers":
+        return [str(i) for i in ids]
+    if marks == "LETTERS":
+        sym = [chr(c) for c in range(ord("A"), ord("Z") + 1)]
+    elif marks == "letters":
+        sym = [chr(c) for c in range(ord("a"), ord("z") + 1)]
+    elif marks == "standard":
+        sym = _MARK_SYMBOLS[:4]
+    elif marks == "extended":
+        sym = _MARK_SYMBOLS
+    else:
+        sym = [str(m) for m in (marks if isinstance(marks, (list, tuple)) else [marks])]
+    return [sym[(i - 1) % len(sym)] * ((i - 1) // len(sym) + 1) for i in ids]
+
+
+def _mark_spec(mark: str, spec) -> str:
+    """A mark dressed as the ``footnotes_spec_ref`` / ``_ftr`` option asks, as
+    ``^{mark}`` superscript markup when the spec has "^" (R .gt_mark_spec())."""
+    spec = spec if isinstance(spec, str) else "^i"
+    if "." in spec:
+        mark = mark + "."
+    if "(" in spec:
+        mark = "(" + mark
+    if "[" in spec:
+        mark = "[" + mark
+    if ")" in spec:
+        mark = mark + ")"
+    if "]" in spec:
+        mark = mark + "]"
+    return "^{" + mark + "}" if "^" in spec else mark
+
+
+def _add_mark(label: str, mark: str | None) -> str:
+    """``label`` with gt's footnote mark(s) after it (R .gt_add_mark())."""
+    return label + mark if mark else label
+
+
+def _put_mark(text: str, mark) -> str:
+    """A body cell with its mark: ``(mark, "left")`` goes before the text and a
+    no-break space, as gt places a mark on a right-aligned cell (R reads it
+    so); else after it."""
+    if not mark:
+        return text
+    m, side = mark
+    return f"{m}\u00a0{text}" if side == "left" else f"{text}{m}"
+
+
+def _footnote_text(texts) -> str | None:
+    if texts is None:
+        return None
+    parts = [_flatten_label(t) for t in (texts if isinstance(texts, (list, tuple)) else [texts])]
+    parts = [t for t in parts if t]
+    return " ".join(parts) if parts else None
+
+
+def _gt_footnote_marks(gt, bx: _Boxh, rows_meta, group_order) -> dict | None:
+    """gt's footnote marks: ``label`` (by column var), ``spanner`` (by
+    spanner id), ``stubhead`` / ``title`` / ``subtitle`` (a mark or None),
+    ``group`` (by row-group id), ``body`` (by ``(data row, var)``, ``""`` for
+    the stub: ``(mark, side)``) and ``lines`` (the footnote lines, each
+    ``"^{mark} text"`` or the bare text of a note with no location, in gt's
+    order).  ``None`` when the table has no footnotes (R .gt_footnote_marks())."""
+    fns = list(_slot(gt, "_footnotes") or [])
+    if not fns:
+        return None
+    default_vars = list(bx.default_vars)
+    stub_vars = list(bx.stub_vars or [])
+    heading = _slot(gt, "_heading")
+    has_title = bool(_flatten_label(getattr(heading, "title", None))) if heading else False
+    has_sub = bool(_flatten_label(getattr(heading, "subtitle", None))) if heading else False
+
+    # body rows in render order: a group's rows together, in the groups' order
+    if group_order:
+        order = sorted(range(len(rows_meta)),
+                       key=lambda k: (group_order.index(rows_meta[k][1])
+                                      if rows_meta[k][1] in group_order else len(group_order), k))
+    else:
+        order = list(range(len(rows_meta)))
+    pos = {rows_meta[k][0]: n + 1 for n, k in enumerate(order)}
+    group_rows: dict = {}
+    for data_idx, gid, _r, _i in rows_meta:
+        group_rows.setdefault(gid, []).append(pos[data_idx])
+    spanners = {str(getattr(sp, "spanner_id", "")): sp for sp in (_slot(gt, "_spanners") or [])}
+
+    recs = []  # (idx, loc, locnum, rownum, colnum, text, col, grp, rowkey, placement)
+    for i, f in enumerate(fns):
+        cls = type(getattr(f, "locname", None)).__name__
+        if getattr(f, "locname", None) is None:
+            loc, locnum = "none", 0.0
+        elif cls in _FOOTNOTE_LOCS:
+            loc, locnum = _FOOTNOTE_LOCS[cls]
+        else:
+            continue
+        text = _footnote_text(getattr(f, "footnotes", None))
+        col = getattr(f, "colname", None)
+        grp = getattr(f, "grpname", None)
+        rn = getattr(f, "rownum", None)
+        if text is None:
+            continue
+        if loc in ("data", "columns_columns") and col not in default_vars:
+            continue
+        if col is not None and col not in default_vars + stub_vars:
+            continue
+        if (loc == "title" and not has_title) or (loc == "subtitle" and not has_sub):
+            continue
+        if loc == "row_groups" and grp not in group_rows:
+            continue
+        rownum = colnum = None
+        if loc in ("data", "stub"):
+            rownum = pos.get(rn) if rn is not None else None
+            if loc == "data":
+                colnum = default_vars.index(col) + 1
+            elif col is None or col not in stub_vars:
+                colnum = 0
+            else:
+                colnum = -(len(stub_vars) - stub_vars.index(col))
+        elif loc == "row_groups":
+            rownum, colnum = min(group_rows[grp]) - 0.1, 1
+        elif loc == "summary_cells":
+            rows = group_rows.get(grp) or [0]
+            rownum = (rn or 0) / 100 + max(rows)
+            colnum = default_vars.index(col) + 1 if col in default_vars else 0
+        elif locnum == 6.0:
+            rownum = rn
+            colnum = default_vars.index(col) + 1 if col in default_vars else 0
+        elif loc == "columns_columns":
+            rownum, colnum = -1, default_vars.index(col) + 1
+        elif loc == "columns_groups":
+            sp = spanners.get(str(grp))
+            vis = [default_vars.index(v) + 1 for v in (getattr(sp, "vars", None) or [])
+                   if v in default_vars] if sp is not None else []
+            if not vis:
+                continue
+            rownum = -(float(getattr(sp, "spanner_level", 0)) + 1)
+            colnum = min(vis)
+        stage = {"data": 1, "stub": 1, "row_groups": 2, "summary_cells": 3,
+                 "columns_columns": 5, "columns_groups": 6}.get(loc, 4 if locnum == 6.0 else 0)
+        placement = getattr(getattr(f, "placement", None), "name", None) or "auto"
+        recs.append({"i": i, "loc": loc, "locnum": locnum, "rownum": rownum,
+                     "colnum": colnum, "text": text, "col": col, "grp": grp, "rn": rn,
+                     "stage": stage, "placement": placement})
+    if not recs:
+        return None
+
+    def na_last(v):
+        return (v is None, 0 if v is None else v)
+
+    # gt's working order before it sorts (its numbering order under
+    # "preserve_order"), then its reading order
+    recs.sort(key=lambda r: (r["stage"], r["i"]))
+    order_opt = _gt_option(gt, "footnotes_order", "marks_last")
+    if order_opt != "preserve_order":
+        recs = [r for _, r in sorted(
+            enumerate(recs), key=lambda e: (e[1]["locnum"], na_last(e[1]["rownum"]),
+                                            na_last(e[1]["colnum"]), e[0]))]
+    placed = [r for r in recs if r["loc"] != "none"]
+    texts = list(dict.fromkeys(r["text"] for r in placed))
+    syms = _mark_symbols([texts.index(r["text"]) + 1 for r in placed],
+                         _gt_option(gt, "footnotes_marks", "numbers"))
+    for r, m in zip(placed, syms, strict=True):
+        r["mark"] = m
+    ref = _gt_option(gt, "footnotes_spec_ref", "^i")
+
+    def joined(at, key):
+        out: dict = {}
+        for r in placed:
+            if r["loc"] == at:
+                out.setdefault(r[key], []).append(r["mark"])
+        return {k: _mark_spec(",".join(sorted(v)), ref) for k, v in out.items()}
+
+    def one(at):
+        m = joined(at, "loc")
+        return m.get(at)
+
+    # the body: a cell's marks, by id, joined; before a right-aligned cell's
+    # text (gt's "auto" placement), else after it
+    cell: dict = {}
+    for r in placed:
+        if r["loc"] not in ("data", "stub") or r["rn"] is None:
+            continue
+        key = (r["rn"], r["col"] if r["loc"] == "data" else "")
+        cell.setdefault(key, {"ids": [], "placement": r["placement"]})["ids"].append(
+            texts.index(r["text"]) + 1)
+    body = {}
+    for key, v in cell.items():
+        ids = sorted(set(v["ids"]))
+        m = ",".join(_mark_symbols(ids, _gt_option(gt, "footnotes_marks", "numbers")))
+        side = v["placement"]
+        if side not in ("left", "right"):
+            var = key[1] if key[1] else bx.stub_var
+            side = "left" if bx.align.get(var) == "right" else "right"
+        body[key] = (_mark_spec(m, ref), side)
+
+    none = [r for r in recs if r["loc"] == "none"]
+    rows = (sorted(recs, key=lambda r: r["i"]) if order_opt == "preserve_order"
+            else placed + none if order_opt == "marks_first" else none + placed)
+    ftr = _gt_option(gt, "footnotes_spec_ftr", "^i")
+    lines, seen = [], set()
+    for r in rows:
+        k = (r.get("mark"), r["text"])
+        if k in seen:
+            continue
+        seen.add(k)
+        lines.append(r["text"] if r.get("mark") is None
+                     else f"{_mark_spec(r['mark'], ftr)} {r['text']}")
+    return {"label": joined("columns_columns", "col"),
+            "spanner": {str(k): v for k, v in joined("columns_groups", "grp").items()},
+            "stubhead": one("stubhead"), "title": one("title"),
+            "subtitle": one("subtitle"), "group": joined("row_groups", "grp"),
+            "body": body, "lines": lines}
 
 
 # ============================================================================
@@ -538,14 +803,33 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
     if not rows_meta:
         rows_meta = [(i, None, None, 0) for i in range(n_data)]
 
+    # Several stub columns (``rowname_col=["g", "id"]``): each is a column of
+    # its own, its values as in the data, the rows in data order -- as R
+    # reads one (its slots path, R .gt_body_from_slots()), so with no row-group
+    # headings.  great_tables keeps only the last stub column as the rowname.
+    stub_vars = list(bx.stub_vars or [])
+    multi_stub = len(stub_vars) > 1
+    if multi_stub:
+        group_order = []
+        rows_meta = [(i, None, None, 0) for i in range(n_data)]
+
     has_groups = bool(group_order)
     has_stub = bx.stub_var is not None or has_groups
-    stub_off = 1 if has_stub else 0
+    stub_off = len(stub_vars) if multi_stub else (1 if has_stub else 0)
 
     default_vars = bx.default_vars
     stub_name = bx.stub_var or ("__group__" if has_groups else "__stub__")
-    column_names = ([stub_name] if has_stub else []) + list(default_vars)
+    stub_names = list(stub_vars) if multi_stub else ([stub_name] if has_stub else [])
+    column_names = stub_names + list(default_vars)
     ncols = len(column_names)
+
+    # gt's footnote marks, numbered as gt numbers them (R .gt_footnote_marks())
+    fmarks = _gt_footnote_marks(gt, bx, rows_meta, group_order) \
+        if "footnote_marks" in tokens else None
+    # The marks in the body: by (data row, column var), "" for the stub.  Not
+    # with several stub columns: R reads that body from the data, which has
+    # no marks (R's open bug, rtfreporter#1160: kept as R prints it).
+    body_marks = fmarks["body"] if fmarks is not None and not multi_stub else {}
 
     # ---- reshape the body: interleave group labels, indent stub rows --------
     out_rows: list[list[Any]] = []
@@ -553,14 +837,20 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
 
     def _emit_data_row(data_idx, rowname, indent_levels):
         cells = []
-        if has_stub:
+        if multi_stub:
+            for v in stub_vars:
+                col = disp.get(v, [])
+                cells.append(col[data_idx] if data_idx < len(col) else "")
+        elif has_stub:
             text = "" if rowname is None else str(rowname)
+            text = _put_mark(text, body_marks.get((data_idx, "")))
             if indent_levels > 0:
                 text = " " * (indent_levels * stub_indent) + text
             cells.append(text)
         for v in default_vars:
             col = disp.get(v, [])
-            cells.append(col[data_idx] if data_idx < len(col) else "")
+            text = col[data_idx] if data_idx < len(col) else ""
+            cells.append(_put_mark(text, body_marks.get((data_idx, v))))
         data_to_out[data_idx] = len(out_rows)
         out_rows.append(cells)
 
@@ -573,7 +863,9 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
             if gid not in by_group or gid in seen:
                 continue
             seen.add(gid)
-            out_rows.append([_flatten_label(gid)] + [None] * len(default_vars))
+            label = _add_mark(_flatten_label(gid),
+                              (fmarks or {}).get("group", {}).get(gid))
+            out_rows.append([label] + [None] * len(default_vars))
             for (data_idx, rowname, indent) in by_group[gid]:
                 _emit_data_row(data_idx, rowname, 1 + indent)
     else:
@@ -581,16 +873,28 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
             _emit_data_row(data_idx, rowname, indent)
 
     # ---- summary / grand-summary rows (best effort) -------------------------
-    _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub)
+    if not multi_stub:  # R's slots path reads the data only
+        _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub)
 
     # ---- column labels ------------------------------------------------------
     labels = list(column_names)
     if "col_header" in tokens:
         if has_stub:
-            labels[0] = _flatten_label(_slot(gt, "_stubhead")) or ""
+            # the stubhead over the first stub column, or one label each when
+            # it has one per stub column (R .gt_stubhead_labels())
+            sh = _slot(gt, "_stubhead")
+            if isinstance(sh, (list, tuple)) and len(sh) == stub_off and stub_off > 1:
+                for k in range(stub_off):
+                    labels[k] = _flatten_label(sh[k])
+            else:
+                labels[0] = _flatten_label(sh) or ""
+                for k in range(1, stub_off):
+                    labels[k] = ""
+            labels[0] = _add_mark(labels[0], (fmarks or {}).get("stubhead"))
         for j, v in enumerate(default_vars):
             lab = _boxhead_label(gt, v)
-            labels[stub_off + j] = lab if lab is not None else v
+            labels[stub_off + j] = _add_mark(lab if lab is not None else v,
+                                             (fmarks or {}).get("label", {}).get(v))
 
     # ---- per-cell styles ----------------------------------------------------
     sty = _styles_by_location(gt) if "styles" in tokens else None
@@ -599,7 +903,8 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
     header_rows: list[HeaderRow] = []
     if "spanning" in tokens:
         header_rows.extend(
-            _spanner_rows(gt, default_vars, stub_off, ncols, sty)
+            _spanner_rows(gt, default_vars, stub_off, ncols, sty,
+                          (fmarks or {}).get("spanner", {}))
         )
 
     # ---- col_spec: alignment + label text styling ---------------------------
@@ -607,6 +912,8 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
     if "alignment" in tokens:
         for j in range(ncols):
             var = column_names[j] if not (has_stub and j == 0) else bx.stub_var
+            if multi_stub and j < stub_off:
+                var = stub_vars[j]
             a = bx.align.get(var) if var is not None else None
             if a not in ("left", "center", "right"):
                 a = "left"
@@ -630,12 +937,12 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
     column_widths_twips = None
     if "widths" in tokens:
         col_rel_width, column_widths_twips = _parse_widths(
-            bx, column_names, has_stub
+            bx, column_names, has_stub and not multi_stub
         )
 
     # ---- titles / footnotes -------------------------------------------------
-    titles = _extract_titles(gt) if "titles" in tokens else None
-    footnotes = _extract_footnotes(gt) if "footnotes" in tokens else None
+    titles = _extract_titles(gt, fmarks) if "titles" in tokens else None
+    footnotes = _extract_footnotes(gt, fmarks) if "footnotes" in tokens else None
 
     return GTResult(
         column_names=column_names,
@@ -658,7 +965,7 @@ def _boxhead_label(gt, var) -> str | None:
     return None
 
 
-def _spanner_rows(gt, default_vars, stub_off, ncols, sty) -> list[HeaderRow]:
+def _spanner_rows(gt, default_vars, stub_off, ncols, sty, marks=None) -> list[HeaderRow]:
     spanners = _slot(gt, "_spanners") or []
     if not spanners:
         return []
@@ -677,6 +984,7 @@ def _spanner_rows(gt, default_vars, stub_off, ncols, sty) -> list[HeaderRow]:
             if any(idxs[k + 1] - idxs[k] != 1 for k in range(len(idxs) - 1)):
                 continue  # non-contiguous under the visible columns; skip
             label = _flatten_label(getattr(sp, "spanner_label", "") or "")
+            label = _add_mark(label, (marks or {}).get(str(getattr(sp, "spanner_id", ""))))
             # gt centres a spanner unless tab_style(cell_text(align=)) says
             # otherwise, so the cell is centred, not left to take its first
             # column's header alignment (R #1023).
@@ -691,9 +999,18 @@ def _spanner_rows(gt, default_vars, stub_off, ncols, sty) -> list[HeaderRow]:
         covered = set()
         for c in cells:
             covered.update(range(c.start, c.end + 1))
-        for j in range(ncols):
-            if j not in covered:
-                cells.append(SpanCell(start=j, end=j, label=""))
+        # the columns no spanner covers: one empty cell per run of them, as
+        # R's col_header fills a spanning row (two stub columns: one cell)
+        j = 0
+        while j < ncols:
+            if j in covered:
+                j += 1
+                continue
+            k = j
+            while k + 1 < ncols and k + 1 not in covered:
+                k += 1
+            cells.append(SpanCell(start=j, end=k, label=""))
+            j = k + 1
         cells.sort(key=lambda c: c.start)
         rows.append(HeaderRow(kind="spanning", spans=cells))
     return rows
@@ -858,7 +1175,7 @@ def _parse_one_width(w):
     return ("unknown", 0.0)
 
 
-def _extract_titles(gt) -> list[str] | None:
+def _extract_titles(gt, fmarks=None) -> list[str] | None:
     heading = _slot(gt, "_heading")
     if heading is None:
         return None
@@ -866,13 +1183,14 @@ def _extract_titles(gt) -> list[str] | None:
     for field in ("title", "subtitle", "preheader"):
         v = _flatten_label(getattr(heading, field, None))
         if v:
-            lines.append(v)
+            lines.append(_add_mark(v, (fmarks or {}).get(field)))
     return lines or None
 
 
-def _extract_footnotes(gt) -> list[str] | None:
+def _extract_footnotes(gt, fmarks=None) -> list[str] | None:
     out: list[str] = []
-    for fn in _slot(gt, "_footnotes") or []:
+    # with the marks, each line starts with its mark, in gt's order
+    for fn in ([] if fmarks is not None else _slot(gt, "_footnotes") or []):
         texts = getattr(fn, "footnotes", None)
         if not texts:
             continue
@@ -880,6 +1198,8 @@ def _extract_footnotes(gt) -> list[str] | None:
             v = _flatten_label(t)
             if v:
                 out.append(v)
+    if fmarks is not None:
+        out.extend(fmarks["lines"])
     for note in _slot(gt, "_source_notes") or []:
         v = _flatten_label(note)
         if v:
