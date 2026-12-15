@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 
 from . import _commands as C
+from ._rtext import r_as_character
 
 # Markup token vocabulary.
 _MARKUP_TOKENS = frozenset({"script", "relational"})
@@ -173,7 +174,7 @@ def format_cell_text(value: object, markup: frozenset[str] | str | None = "scrip
     if value is None:
         return ""
     tokens = markup if isinstance(markup, frozenset) else resolve_markup(markup)
-    text = str(value)
+    text = r_as_character(value)
     relational = "relational" in tokens
     script = "script" in tokens
 

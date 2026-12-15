@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
+from ._rtext import match_arg
 from ._run_tokens import RENDER_TOKENS
 from .adapters import _collapse_repeats, _resolve_indices
 from .table import (
@@ -76,8 +77,7 @@ def add_header_row(x, row, position: str = "top"):
         position: ``"top"`` (default) prepends above the existing header rows;
             ``"bottom"`` appends below.
     """
-    if position not in ("top", "bottom"):
-        raise ValueError('`position` must be "top" or "bottom".')
+    position = match_arg(position, ("top", "bottom"), "position")
 
     def one(tbl: RtfTable) -> RtfTable:
         new_rows = _normalize_col_header([row], tbl.ncols, tbl.column_names)
@@ -493,8 +493,7 @@ def rtf_header_source(x, level: str = "explicit", snippet: bool = True,
     Returns:
         The source, as one string (``print()`` it to see the line breaks).
     """
-    if level not in ("explicit", "default", "all"):
-        raise ValueError('`level` must be one of "explicit", "default", "all".')
+    level = match_arg(level, ("explicit", "default", "all"), "level")
     tbl = x[0] if isinstance(x, (list, tuple)) and x else x
     if not isinstance(tbl, RtfTable):
         raise TypeError("`rtf_header_source()` expects an RtfTable or a list of RtfTable "

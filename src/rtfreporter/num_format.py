@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 
+from ._rtext import as_vector, is_na, match_arg
 from .config import _opt
 
 _EPS = 2.220446049250313e-16
@@ -118,12 +119,18 @@ def round_num(x, digits: int = 0, rounding: str | None = None):
     def one(v):
         if v is None:
             return None
+        if is_na(v) and not isinstance(v, float):
+            return v  # pd.NA / pd.NaT: R's NA passes through
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             raise TypeError(f"`round_num()` rounds numeric input; got {type(v).__name__}.")
         return rnd(float(v), d)
 
-    if isinstance(x, (list, tuple)):
-        return [one(v) for v in x]
+    if isinstance(x, (list, tuple)) or (
+        (hasattr(x, "tolist") or hasattr(x, "to_list")) and getattr(x, "ndim", 1) != 0
+    ):
+        return [one(v) for v in as_vector(x)]
+    if getattr(x, "ndim", None) == 0:  # a numpy scalar
+        return one(x.item())
     return one(x)
 
 
@@ -189,9 +196,7 @@ def _as_values(x) -> tuple[list, bool]:
 
 
 def _check_small(small: str) -> str:
-    if small not in ("signif", "fixed"):
-        raise ValueError('`small` must be "signif" or "fixed".')
-    return small
+    return match_arg(small, ("signif", "fixed"), "small")
 
 
 def fmt_signif(x, digits: int = 3, rounding: str | None = None,

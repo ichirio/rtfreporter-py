@@ -11,9 +11,11 @@ replacing it, which is where layering happens (R #348).
 
 from __future__ import annotations
 
+import re
 import warnings
 from dataclasses import replace
 
+from ._rtext import is_logical
 from .borders import (
     TABLE_BORDER_ZONES,
     Border,
@@ -25,7 +27,8 @@ from .table import HeaderRow, RtfTable, SpanCell
 
 _BODY_FIELDS = ("align", "bold", "italic", "underline", "indent_twips", "color",
                 "background", "border")
-_HEADER_FIELDS = ("header_align", "header_bold", "header_italic", "header_background")
+_HEADER_FIELDS = ("header_align", "header_bold", "header_italic", "header_background",
+                  "header_color")
 
 
 def _col_indices(tbl: RtfTable, cols) -> list[int]:
@@ -52,40 +55,116 @@ def _check_border(b, verb: str) -> None:
         raise TypeError(f"`{verb}(border=)` must be None or an rtf_border() object.")
 
 
-def style_cols(x: RtfTable, cols=None, **fields) -> RtfTable:
-    """Return a copy with per-column *body* and/or *header* fields updated.
+def _map_pages(x, fun, verb: str, **kw):
+    """The list half of a style verb (R ``.style_map_pages()``): every element
+    must be a table, and the verb is mapped over the pages."""
+    for k, p in enumerate(x):
+        if not isinstance(p, RtfTable):
+            raise TypeError(
+                f"`{verb}()` on a list expects every element to be an rtftable (as "
+                f"returned by as_rtftables()); element {k + 1} is "
+                f"'{type(p).__name__}'.")
+    return [fun(p, **kw) for p in x]
+
+
+_HEX6 = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def _check_color(v, arg: str, verb: str) -> str:
+    """A text colour: one ``"#RRGGBB"`` (R ``.style_check_color()``)."""
+    if not isinstance(v, str) or not _HEX6.match(v):
+        raise ValueError(f'`{verb}({arg} = )` must be NULL or a 6-digit hex colour '
+                         'such as "#7F7F7F".')
+    return v
+
+
+def _fill_color(v, arg: str, verb: str):
+    """A fill colour (R ``.style_fill_color()``): an unknown one is not drawn
+    and warns; ``""`` and NaN are not drawn, silently.  Returns ``None`` when
+    nothing is to be set."""
+    if isinstance(v, float) and v != v:
+        return v
+    if isinstance(v, str) and v == "":
+        return v
+    if not isinstance(v, str) or not _HEX6.match(v):
+        shown = f'"{v}"' if isinstance(v, str) else "this value"
+        warnings.warn(f'`{verb}({arg} = )`: {shown} is not a 6-digit hex colour such '
+                      'as "#7F7F7F", so it is not drawn.', stacklevel=3)
+        return None
+    return v
+
+
+def style_cols(x, cols=None, align=None, bold=None, italic=None, underline=None,
+               indent_twips=None, color=None, background=None, border=None,
+               header_align=None, header_bold=None, header_italic=None,
+               header_background=None, header_color=None):
+    """Return a copy with per-column *body* and/or *header* styling updated
+    (R ``style_cols()``).
 
     Args:
-        x: The source table.
+        x: An :class:`RtfTable`, or a list of pages (each page is styled).
         cols: Column index/name, a list of them, or ``None`` for every column.
-        **fields: Any of the body fields (``align``, ``bold``, ``italic``,
-            ``underline``, ``indent_twips``, ``color``, ``background`` -- the
-            cell fill, ``border``) or header fields (``header_align``,
-            ``header_bold``, ``header_italic``, ``header_background``).  A
-            ``border`` merges side by side onto the column's existing one.
+        align: Body alignment, ``"left"``, ``"center"`` or ``"right"``.
+        bold, italic, underline: Body text decoration, ``True`` / ``False``.
+        indent_twips: Left indent (twips) of the column's body cells.
+        color: Body text colour, ``"#RRGGBB"``.
+        background: Body cell fill, ``"#RRGGBB"``.  Anything else is not drawn
+            and warns.
+        border: An :func:`~rtfreporter.rtf_border`, merged side by side onto
+            the column's existing one.
+        header_align, header_bold, header_italic: Header-label styling for the
+            selected columns.
+        header_background: Fill colour of the selected columns' **header**
+            cells, ``"#RRGGBB"``, kept apart from ``background``.
+        header_color: Text colour of the selected columns' **header** labels,
+            ``"#RRGGBB"``, kept apart from ``color``.
     """
-    unknown = set(fields) - set(_BODY_FIELDS) - set(_HEADER_FIELDS)
-    if unknown:
-        raise ValueError(f"Unknown style field(s): {sorted(unknown)}.")
-    _check_border(fields.get("border"), "style_cols")
+    kw = dict(cols=cols, align=align, bold=bold, italic=italic, underline=underline,
+              indent_twips=indent_twips, color=color, background=background,
+              border=border, header_align=header_align, header_bold=header_bold,
+              header_italic=header_italic, header_background=header_background,
+              header_color=header_color)
+    if isinstance(x, (list, tuple)):
+        return _map_pages(x, style_cols, "style_cols", **kw)
+    cols_idx = _col_indices(x, cols)
+    if align is not None:
+        _check_align(align, "style_cols")
+    if header_align is not None:
+        _check_align(header_align, "style_cols", "header_align")
+    if border is not None and not isinstance(border, Border):
+        raise TypeError("`style_cols(border = )` must be an rtf_border() object.")
+    for arg in ("bold", "italic", "underline", "header_bold", "header_italic"):
+        if kw[arg] is not None:
+            _check_flag(kw[arg], arg, "style_cols")
+    for arg in ("color", "header_color"):
+        if kw[arg] is not None:
+            _check_color(kw[arg], arg, "style_cols")
+    for arg in ("background", "header_background"):
+        if kw[arg] is not None:
+            kw[arg] = _fill_color(kw[arg], arg, "style_cols")
     out = x.copy()
-    for idx in _col_indices(x, cols):
-        new = {k: v for k, v in fields.items() if v is not None}
+    for idx in cols_idx:
+        new = {k: v for k, v in kw.items() if k != "cols" and v is not None}
+        if "indent_twips" in new:
+            new["indent_twips"] = int(new["indent_twips"])
         if "border" in new:
             new["border"] = merge_border(out.col_spec[idx].border, new["border"])
         out.col_spec[idx] = replace(out.col_spec[idx], **new)
+    if out.col_header:
+        out.col_header = _sync_promoted(out.col_header, cols_idx, header_align,
+                                        header_bold, header_italic)
     return out
 
 
 def _check_flag(v, arg: str, verb: str):
-    if not isinstance(v, bool):
-        raise ValueError(f"`{verb}({arg}=)` must be True or False.")
-    return v
+    if not is_logical(v):
+        raise ValueError(f"`{verb}({arg} = )` must be TRUE or FALSE.")
+    return bool(v)
 
 
-def _check_align(a, verb: str):
+def _check_align(a, verb: str, arg: str = "align"):
     if a not in ("left", "center", "right"):
-        raise ValueError(f'`{verb}(align=)` must be "left", "center", or "right".')
+        raise ValueError(f'`{verb}({arg} = )` must be "left", "center", or "right".')
     return a
 
 
@@ -336,7 +415,7 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
 
 
 def style_zone(
-    x: RtfTable,
+    x,
     header: Border | None = None,
     spanning: Border | None = None,
     body: Border | None = None,
@@ -356,11 +435,14 @@ def style_zone(
         "header": header, "spanning": spanning, "body": body,
         "first_row": first_row, "last_row": last_row,
     }
+    if isinstance(x, (list, tuple)):
+        return _map_pages(x, style_zone, "style_zone", **zones)
     zones = {z: b for z, b in zones.items() if b is not None}
     if not zones:
         return x
-    for b in zones.values():
-        _check_border(b, "style_zone")
+    for z, b in zones.items():
+        if not isinstance(b, Border):
+            raise TypeError(f"`style_zone({z} = )` must be an rtf_border() object.")
     warn_old_edge_reading(TableBorder(**zones), ncols=x.ncols, nrows=x.nrows)
     out = x.copy()
     base = out.border or TableBorder()

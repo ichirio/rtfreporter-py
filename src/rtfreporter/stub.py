@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ._rtext import match_arg
 from .pagination import Frame
 
 _NBSP = " "
@@ -80,8 +81,7 @@ def stub_cols(
     from .adapters import _resolve_indices
     from .table import _coerce_data
 
-    if layout not in ("merged", "columns"):
-        raise ValueError('`layout` must be "merged" or "columns".')
+    layout = match_arg(layout, ("merged", "columns"), "layout")
     if not isinstance(label_span, bool):
         raise ValueError("`label_span` must be True or False.")
     if layout == "columns":
@@ -212,7 +212,6 @@ def stub_spec(vars, label: str | None = None, indent: int = 4,
     """
     if vars is None:
         raise ValueError("`vars` is required: the hierarchy columns, parent first.")
-    if layout not in ("merged", "columns"):
-        raise ValueError('`layout` must be "merged" or "columns".')
+    layout = match_arg(layout, ("merged", "columns"), "layout")
     return StubSpec(vars=vars, label=label, indent=indent, group_summary=group_summary,
                     layout=layout, label_span=label_span)

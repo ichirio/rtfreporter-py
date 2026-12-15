@@ -68,6 +68,8 @@ class ColSpec:
         background: Body-cell fill colour (hex string) or ``None``.
         header_background: The column's header-cell fill colour, kept apart
             from ``background`` so a shaded header needs no shaded body.
+        header_color: The column's header-label text colour, kept apart from
+            ``color`` so a coloured header does not colour the body.
     """
 
     align: str | None = None
@@ -82,6 +84,7 @@ class ColSpec:
     header_italic: bool = False
     background: str | None = None
     header_background: str | None = None
+    header_color: str | None = None
 
 
 @dataclass
@@ -582,6 +585,7 @@ def _validate_spec_fields(entry: dict) -> dict:
         "header_italic",
         "background",
         "header_background",
+        "header_color",
     }
     unknown = set(entry) - allowed
     if unknown:

@@ -26,6 +26,7 @@ import re
 from dataclasses import dataclass
 
 from ._escape import rtf_unicode_decode, rtf_unicode_escape
+from ._rtext import match_arg
 from .config import _UNSET, _resolve
 
 # -- TOC entries (the internal list a table of contents becomes) -------------
@@ -820,8 +821,7 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
             input_files = [r["file"] for r in toc]
     if output_file is None:
         raise TypeError("assemble_rtf() needs `output_file`.")
-    if toc_leader not in ("dot", "none"):
-        raise ValueError('`toc_leader` must be "dot" or "none".')
+    toc_leader = match_arg(toc_leader, ("dot", "none"), "toc_leader")
     _check_toc_title(toc_title)
     toc_style = _toc_style(_resolve(toc_style, "toc_style"))
     input_files = list(input_files) if input_files is not None else []

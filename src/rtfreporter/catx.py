@@ -7,23 +7,13 @@ printed as a doubled separator.
 
 from __future__ import annotations
 
-import math
+from ._rtext import r_as_character
 
 
 def _as_text(v) -> str:
     """A value as R's ``as.character()`` writes it: missing is ``""``, a
     whole number has no decimals, others use up to 15 significant digits."""
-    if v is None or (isinstance(v, float) and math.isnan(v)):
-        return ""
-    if isinstance(v, bool):
-        return "TRUE" if v else "FALSE"
-    if isinstance(v, float):
-        if math.isinf(v):
-            return "Inf" if v > 0 else "-Inf"
-        if v.is_integer() and abs(v) < 1e15:
-            return str(int(v))
-        return f"{v:.15g}"
-    return str(v)
+    return r_as_character(v)
 
 
 def catx(sep: str, *args) -> list[str]:
