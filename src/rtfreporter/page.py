@@ -55,16 +55,15 @@ class Page:
         mr = C.in_to_twips(self.margin_right_in)
         mt = C.in_to_twips(self.margin_top_in)
         mb = C.in_to_twips(self.margin_bottom_in)
-        header_dist = (
-            C.in_to_twips(self.header_dist_in)
-            if self.header_dist_in is not None
-            else max(0, mt)
-        )
-        footer_dist = (
-            C.in_to_twips(self.footer_dist_in)
-            if self.footer_dist_in is not None
-            else max(0, mb)
-        )
+        # the page's own distance, else the option, else from the margin (R)
+        from .config import _opt
+
+        hd = self.header_dist_in if self.header_dist_in is not None \
+            else _opt("page.header_dist_in")
+        fd = self.footer_dist_in if self.footer_dist_in is not None \
+            else _opt("page.footer_dist_in")
+        header_dist = C.in_to_twips(hd) if hd is not None else max(0, mt)
+        footer_dist = C.in_to_twips(fd) if fd is not None else max(0, mb)
         return {
             "orientation": orientation,
             "width_twips": width_twips,

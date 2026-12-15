@@ -28,6 +28,10 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     "page.margin_bottom_in": 0.75,
     "page.margin_left_in": 0.75,
     "page.margin_right_in": 0.75,
+    # the header / footer band distance from the page edge; None = from the
+    # margin (R: rtfreporter.page.header_dist_in / .footer_dist_in)
+    "page.header_dist_in": None,
+    "page.footer_dist_in": None,
     "font": "Courier New",
     "font_size_half_points": 18,
     "row_height_twips": None,
@@ -38,6 +42,10 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     "markup": "script",
     "title_format": "text",
     "footnote_format": "table",
+    # the title / footnote block width when rtf_style() gives none: "content",
+    # "page", a fraction or twips; None = "content" (R: rtfreporter.title_width)
+    "title_width": None,
+    "footnote_width": None,
     "figure.default_dpi": 96,
     # One rounding rule for the whole package (R #476): "r" = half to even,
     # "sas" = half away from zero with SAS's fuzz.  See round_num().
@@ -61,6 +69,9 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     # a dict such as {"east_asian": "ja"}; a document's rtf_document(font_lang=)
     # wins.
     "font_lang": None,
+    # print(RtfTable) draws its rules with ASCII "-" instead of box-drawing
+    # characters (R: rtfreporter.print_ascii)
+    "print_ascii": False,
 }
 
 # Session overrides.  Empty by default; set via ``rtfreporter_options(**kw)``.
