@@ -168,6 +168,41 @@ def _check_align(a, verb: str, arg: str = "align"):
     return a
 
 
+def _body_frame(tbl: RtfTable):
+    """The table's body as a frame for a ``rows=`` function: a pandas
+    DataFrame when pandas is installed, else a dict of column lists."""
+    try:
+        import pandas as pd
+    except ImportError:  # pragma: no cover - depends on the install
+        return {c: [r[j] if j < len(r) else None for r in tbl.rows]
+                for j, c in enumerate(tbl.column_names)}
+    df = pd.DataFrame([list(r) for r in tbl.rows], columns=range(tbl.ncols))
+    df.columns = list(tbl.column_names)
+    return df
+
+
+def _frame_rows(tbl: RtfTable, fn, verb: str) -> list[int] | None:
+    """R's form of ``rows=``: a function called once with the whole body,
+    returning one bool per row (a missing value is not picked, as R's
+    ``NA``).  ``None`` when ``fn`` is not one -- it fails on the frame or
+    returns a single value -- so it is then called per row."""
+    n = tbl.nrows
+    try:
+        v = fn(_body_frame(tbl))
+    except Exception:
+        return None
+    if hasattr(v, "tolist") and not isinstance(v, (bool, str)):
+        v = v.tolist()
+    if not isinstance(v, (list, tuple)):
+        return None
+    if not all(x is None or isinstance(x, bool) or x != x for x in v):
+        return None
+    if len(v) != n:
+        raise ValueError(f"`{verb}(rows=)` predicate must return a list of bools of length "
+                         f"the number of body rows ({n}); got one of length {len(v)}.")
+    return [i for i, x in enumerate(v) if x is True]
+
+
 def _resolve_rows(tbl: RtfTable, rows, verb: str) -> list[int]:
     """``rows`` of :func:`style_body`: ``None`` = every body row; 0-based
     positions; a list of bools over the rows; or a predicate called with each
@@ -176,6 +211,9 @@ def _resolve_rows(tbl: RtfTable, rows, verb: str) -> list[int]:
     if rows is None:
         return list(range(n))
     if callable(rows):
+        hit = _frame_rows(tbl, rows, verb)
+        if hit is not None:
+            return hit
         out = []
         for i, r in enumerate(tbl.rows):
             v = rows(dict(zip(tbl.column_names, r, strict=False)))
@@ -210,10 +248,15 @@ def style_body(x, rows=None, cols=None, bold=None, italic=None, underline=None,
     Args:
         x: An :class:`RtfTable`, or a list of pages.
         rows: ``None`` (every body row), 0-based row positions, a list of bools
-            over the rows, or a predicate called with each row as a dict
-            ``{column: value}``, e.g. ``lambda r: r["Statistic"] == "Mean"``.
-            On a list of pages only ``None`` or a predicate: row positions are
-            ambiguous across pages.
+            over the rows, or a function.  A function is R's: called once
+            with the whole body (a pandas DataFrame; a dict of column lists
+            without pandas), it returns one bool per row, e.g.
+            ``lambda d: d["Statistic"] == "Mean"``.  When it fails on the
+            frame or returns a single bool, it is a predicate instead, called
+            with each row as a dict ``{column: value}`` --
+            ``lambda r: r["Statistic"].startswith("Mean")``.  On a list of
+            pages only ``None`` or a function: row positions are ambiguous
+            across pages.
         cols: Column index / name, a list of them, or ``None`` for every column.
         bold, italic, underline: Text decoration.
         indent_twips: Left indent added to the cell.

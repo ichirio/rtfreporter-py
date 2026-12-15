@@ -239,7 +239,8 @@ def rtf_header(
     """Build a page-header band.
 
     Args:
-        rows: A list of rows.  Each row is a str (centered), a dict with ``l``
+        rows: A list of rows, or one row on its own (R's single named
+            vector).  Each row is a str (centered), a dict with ``l``
             / ``c`` / ``r`` keys, or a short sequence.
         border: Optional :class:`~rtfreporter.borders.Border`, the whole
             band's: ``top`` above the first row, ``inside_h`` between rows,
@@ -274,7 +275,7 @@ def rtf_header(
                      cell_padding_bottom_twips)
     border_default = border is _UNSET
     return HeaderFooter(
-        rows=list(rows),
+        rows=[rows] if isinstance(rows, (str, dict)) else list(rows),
         border=None if border_default else border,
         border_default=border_default,
         row_height_twips=row_height_twips,
@@ -315,7 +316,7 @@ def rtf_footer(
                      cell_padding_bottom_twips)
     border_default = border is _UNSET
     return HeaderFooter(
-        rows=list(rows),
+        rows=[rows] if isinstance(rows, (str, dict)) else list(rows),
         border=_FOOTER_RULE if border_default else border,
         border_default=border_default,
         row_height_twips=row_height_twips,
