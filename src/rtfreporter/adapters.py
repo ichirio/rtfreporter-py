@@ -1006,8 +1006,11 @@ def _compute_group_keys(rows, group_idx, group_by: str):
     For the header-based modes the key is the header's own text, so it doubles
     as the page name for ``split="by_value"``.
     """
+    if not rows:
+        return []
     if group_idx is None:
-        return [None] * len(rows)
+        # no group column: the first one, as R reads it
+        group_idx = 0
     values = [_as_text(row[group_idx]) for row in rows]
     mode = _detect_group_mode(values) if group_by == "auto" else group_by
     if mode == "value":
