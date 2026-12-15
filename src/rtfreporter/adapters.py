@@ -871,18 +871,22 @@ def _row_is_blank(row, ignore=()) -> bool:
 
 def _materialize_blank_markers(rows, sep_pos, exp_pos):
     """Insert a :class:`_BlankMarker` before each 0-based row position (``n`` =
-    after the last row).  Position 0 is left to ``blank_row_first``, as in R."""
+    after the last row).  Position 0 is the body's own (R #1028): a marker
+    before the first row takes a row of page 1; the page-edge furniture is
+    ``blank_row_first`` / ``blank_row_end``'s."""
     n = len(rows)
-    code = {p: _MARK_SEP for p in sep_pos if 1 <= p <= n}
+    if n == 0:
+        return list(rows), False
+    code = {p: _MARK_SEP for p in sep_pos if 0 <= p <= n}
     for p in exp_pos:
-        if 1 <= p <= n and p not in code:
+        if 0 <= p <= n and p not in code:
             code[p] = _MARK_EXPLICIT
     if not code:
         return list(rows), False
     out: list = []
     for i in range(n + 1):
         if i in code:
-            template = rows[i - 1]
+            template = rows[max(i - 1, 0)]
             mk = _BlankMarker(_continuation_row(template, -1, ""))
             mk.code = code[i]
             out.append(mk)
@@ -891,12 +895,15 @@ def _materialize_blank_markers(rows, sep_pos, exp_pos):
     return out, True
 
 
-def _collapse_blank_markers(page_rows, blank_row_first, blank_row_end):
+def _collapse_blank_markers(page_rows, blank_row_first, blank_row_end, top_explicit=True):
     """Drop a page's markers and return ``(data_rows, blank_positions)``.
 
     A marker's position is the number of data rows above it.  A separator may
     only sit BETWEEN rows (R #332); a named position is honoured wherever it
-    lands.  The page edges are ``blank_row_first`` / ``blank_row_end``.
+    lands, except at the top of a later page (``top_explicit=False``): it is
+    the whole body's, a blank after the previous page's last row, and is not
+    carried over (R #1028).  The page edges are ``blank_row_first`` /
+    ``blank_row_end``.
     """
     data: list = []
     sep: list[int] = []
@@ -907,6 +914,8 @@ def _collapse_blank_markers(page_rows, blank_row_first, blank_row_end):
         else:
             data.append(r)
     n = len(data)
+    if not top_explicit:
+        exp = [p for p in exp if p > 0]
     pos = set(_trim_page_edges(sep, n)) | set(exp)
     if blank_row_first:
         pos.add(0)
@@ -1221,6 +1230,45 @@ def _split_blank_positions(spec, column_names, rows):
     return sorted(sep), sorted(exp - sep)
 
 
+def _split_body_positions(blank_rows):
+    """Split a ``blank_rows`` spec into ``(rest, positions)``: the integer
+    positions and :data:`BEFORE_FIRST` / :data:`AFTER_LAST`, which count rows
+    of the whole body, not of each page (R #1028), and the rest -- the
+    separator rules, resolved per page.  ``rest`` is ``None`` when empty."""
+    from .blank_rows import _BlankRowSentinel
+
+    def is_pos(item):
+        if isinstance(item, (list, tuple, set)):
+            return bool(item) and all(is_pos(x) for x in item)
+        return isinstance(item, (int, _BlankRowSentinel)) and not isinstance(item, bool)
+
+    if blank_rows is None or isinstance(blank_rows, str):
+        return blank_rows, []
+    items = list(blank_rows) if isinstance(blank_rows, (list, tuple)) else [blank_rows]
+    if is_pos(items):
+        return None, items
+    pos = [x for x in items if is_pos(x)]
+    rest = [x for x in items if not is_pos(x)]
+    return (rest or None), pos
+
+
+def _body_blanks_local(pos, rows_in_body) -> list[int]:
+    """The whole body's blank positions ``pos`` (0 = before body row 0, ``k``
+    = after body row ``k - 1``) on a page or partition whose rows are the body
+    rows ``rows_in_body`` (0-based; ``None`` for a row the split added, a
+    continuation row): a blank after a body row goes after that row where it
+    lands, 0 before the body's first row (R ``.body_blanks_local()``)."""
+    if not pos or not rows_in_body:
+        return []
+    at = {b: i for i, b in enumerate(rows_in_body) if b is not None}
+    out = set()
+    for p in pos:
+        k = at.get(0) if p == 0 else at.get(p - 1)
+        if k is not None:
+            out.add(k if p == 0 else k + 1)
+    return sorted(out)
+
+
 def _expand_between_groups(blank_rows, group_idx, group_by="auto"):
     """Expand the ``"between_groups"`` shorthand into a change-based spec.
 
@@ -1376,9 +1424,13 @@ def as_rtftables(
             :func:`~rtfreporter.rtftable`.
         style: A shared table style forwarded to :func:`~rtfreporter.rtftable`.
         cont_label: Continuation marker appended to a group that spills over.
-        blank_rows: Blank-row spec applied per page (int positions or a
-            :mod:`~rtfreporter.blank_rows` spec).  If ``None`` and ``group_col``
-            is set, blanks are inserted where the group value changes.
+        blank_rows: Blank rows: int positions (``i``: after data row ``i``),
+            ``BEFORE_FIRST`` / ``AFTER_LAST``, or a
+            :mod:`~rtfreporter.blank_rows` spec.  The positions count rows of
+            the whole body, not of each page: each blank is placed once, on
+            the page its row lands on (at its foot when the row ends it).  The
+            separator rules (``"between_groups"``, ``blank_rows_by_change()``)
+            are applied per page.
         blank_row_first, blank_row_end: Add a blank row at the top/bottom of
             each page.
         collapse_repeats: Column(s) whose repeated consecutive values are
@@ -1666,7 +1718,17 @@ def as_rtftables(
         last_wins = (getattr(style, "border_last_row", None)
                      or (border.last_row if isinstance(border, TableBorder) else None)) is not None
 
-    def paginate_part(part_rows, g_idx):
+    # An explicit position in `blank_rows` counts rows of the WHOLE body, not
+    # of each page (R #1028): resolved here, once, and carried to the pages by
+    # the body rows they follow; only the separator rules are resolved per
+    # page.  A blank after a page's last row stays at that page's foot.
+    from .table import _resolve_blank_rows
+
+    blank_rows, pos_items = _split_body_positions(blank_rows)
+    body_pos = (sorted(set(_resolve_blank_rows(pos_items, column_names, rows)))
+                if pos_items else [])
+
+    def paginate_part(part_rows, g_idx, part_pos=()):
         def _column_page_value(page_rows, name):
             # A value split cuts the pages on its group column, so each page
             # knows its value by the column's name (R ``.column_page_value()``):
@@ -1701,9 +1763,14 @@ def as_rtftables(
         # a marker row BEFORE the split, so it counts toward `max_rows`; each
         # page turns its markers back into blank positions (R #362).
         materialised = False
+        # each row's place in this body, so a page finds the body's explicit
+        # positions on it (a continuation row, added by the split, has none)
+        row_place = {id(r): i for i, r in enumerate(part_rows)}
         if count_blank_rows:
             spec = _expand_between_groups(blank_rows, g_idx, split_mode)
             sep_pos, exp_pos = _split_blank_positions(spec, column_names, part_rows)
+            # the explicit positions are the whole body's, 0 included (R #1028)
+            exp_pos = sorted(set(exp_pos) | set(part_pos))
             part_rows, materialised = _materialize_blank_markers(part_rows, sep_pos, exp_pos)
 
         group_keys = _compute_group_keys(part_rows, g_idx, split_mode)
@@ -1761,15 +1828,37 @@ def as_rtftables(
                     count_blank_rows and blank_row_first,
                     count_blank_rows and blank_row_end, ignore,
                     collapse_record, column_names, blank_repeat=collapse_idx)
+        # A page the cut left holding counted blanks and nothing else is not a
+        # page: its blanks had no room where they belong (R #1028).
+        if materialised and len(part_pages) > 1:
+            only_blank = [bool(r) and all(isinstance(x, _BlankMarker) for x in r)
+                          for r, _ in part_pages]
+            if any(only_blank) and not all(only_blank):
+                part_pages = [pg for pg, ob in zip(part_pages, only_blank, strict=True)
+                              if not ob]
         # Per-page blank spec: R inserts NO blank rows unless `blank_rows` asks
         # for them -- setting `group_col` alone must not add separators.
         pblank = _expand_between_groups(blank_rows, g_idx, group_by)
+
+        def page_blank(r):
+            # the body's explicit positions that land on this page, as the
+            # page's own (BEFORE_FIRST, or after its 0-based row k)
+            if materialised or not part_pos:
+                return pblank
+            local = _body_blanks_local(part_pos, [row_place.get(id(x)) for x in r])
+            if not local:
+                return pblank
+            from .blank_rows import BEFORE_FIRST
+
+            extra = [BEFORE_FIRST if q == 0 else q - 1 for q in local]
+            return extra if pblank is None else [pblank, *extra]
+
         # (the last element: which page of its table it is, 1, 2, ...)
-        return [(r, nm, materialised, pblank, None, None, k, _column_page_value(r, nm))
+        return [(r, nm, materialised, page_blank(r), None, None, k, _column_page_value(r, nm))
                 for k, (r, nm) in enumerate(part_pages, start=1)]
 
     if page_by is None:
-        pages = paginate_part(rows, group_idx)
+        pages = paginate_part(rows, group_idx, body_pos)
     else:
         # page_by: the OUTER level (R .paginate_by_page()).  Each partition goes
         # through the same split; the group column defaults to the first column
@@ -1781,7 +1870,9 @@ def as_rtftables(
         collected, grp, by = [], [], []
         by_val = []
         for part_idx, label, vals in _page_by_runs(rows, by_idx, column_names):
-            for page in paginate_part([rows[i] for i in part_idx], g_idx):
+            # the whole body's positions, sliced into the partition's own
+            part_pos = _body_blanks_local(body_pos, part_idx)
+            for page in paginate_part([rows[i] for i in part_idx], g_idx, part_pos):
                 collected.append(page)
                 grp.append(page[1] if page[1] else None)
                 by.append(label)
@@ -1839,7 +1930,7 @@ def as_rtftables(
         if materialised:
             # The blanks were counted by the split: read them off the markers.
             page_rows, blank_positions = _collapse_blank_markers(
-                page_rows, blank_row_first, blank_row_end)
+                page_rows, blank_row_first, blank_row_end, top_explicit=page_index == 1)
         else:
             # Resolve blank positions on the FULL page body (index-stable even
             # when the grouping column is later dropped) into plain positions.

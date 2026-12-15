@@ -77,6 +77,15 @@ EMF output (R's devEMF) and R's ragg / png devices are not supported in
 Python; figures are PNG.  `rtfplot()` and `rtf_figures()` keep R's
 `png_device` (only `"auto"`) and `render_format` (only `"png"`) for parity.
 
+## Page values from R-only sources (case 1: cannot be the same)
+
+In R a `{<column>}` token can also take its page's value from the source
+object: a tfrmt `page_plan` note on a `gt_group` member, or an rtables page's
+`page_titles`.  Python has no `gt_group` (great_tables has no multi-table
+container) and no rtables, so these sources do not exist here.  Page values
+come from what the port does have: `split="by_value"` with `group_col`,
+`page_by`, and the `by_value` + stub path (#39).
+
 ## Everything else matches R
 
 The module-level functions (`rtf_document`, `rtf_tables`, `rtf_header`,

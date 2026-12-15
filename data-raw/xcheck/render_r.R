@@ -76,6 +76,10 @@ for (case in cases) {
     a$blank_rows <- blank_rows_by_change(unlist(a$blank_rows_by_change))
     a$blank_rows_by_change <- NULL
   }
+  # blank_rows positions, [0, 3, -1]: one numeric vector
+  if (is.list(a$blank_rows) && all(vapply(a$blank_rows, is.numeric, logical(1L)))) {
+    a$blank_rows <- unlist(a$blank_rows)
+  }
   for (nm in c("sort_by", "drop_cols", "collapse_repeats", "page_by",
                "col_rel_width", "col_header", "row_title")) {
     if (!is.null(a[[nm]])) a[[nm]] <- unlist(a[[nm]], use.names = FALSE)

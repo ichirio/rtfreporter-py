@@ -4260,6 +4260,294 @@
           "bottom": "double"
         }
       }
+    },
+    {
+      "id": "blank_rows_whole_body",
+      "why": "R #1028: blank_rows positions count rows of the whole body, not of each page; each blank once, on the page its row lands on, at the foot when the row ends the page.",
+      "data": {
+        "P": [
+          "x",
+          "x",
+          "x",
+          "y",
+          "y",
+          "y"
+        ],
+        "G": [
+          "a",
+          "a",
+          "b",
+          "b",
+          "c",
+          "c"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "as_rtftables": {
+        "blank_rows": {
+          "r": [
+            0,
+            2
+          ],
+          "py": [
+            "BEFORE_FIRST",
+            1
+          ]
+        },
+        "split": "group_force",
+        "group_col": "G",
+        "max_rows": 2
+      }
+    },
+    {
+      "id": "blank_rows_whole_body_page_by",
+      "why": "R #1028: blank_rows positions count rows of the whole body, not of each page; page_by slices them into each partition (0 in the first, -1 in the last).",
+      "data": {
+        "P": [
+          "x",
+          "x",
+          "x",
+          "y",
+          "y",
+          "y"
+        ],
+        "G": [
+          "a",
+          "a",
+          "b",
+          "b",
+          "c",
+          "c"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "as_rtftables": {
+        "blank_rows": {
+          "r": [
+            0,
+            3,
+            -1
+          ],
+          "py": [
+            "BEFORE_FIRST",
+            2,
+            "AFTER_LAST"
+          ]
+        },
+        "page_by": "P",
+        "split": "group_force",
+        "group_col": "G",
+        "max_rows": 2
+      }
+    },
+    {
+      "id": "blank_rows_whole_body_counted",
+      "why": "R #1028: blank_rows positions count rows of the whole body, not of each page; under count_blank_rows, 0 takes a row of page 1 and a page of blanks alone is dropped.",
+      "data": {
+        "P": [
+          "x",
+          "x",
+          "x",
+          "y",
+          "y",
+          "y"
+        ],
+        "G": [
+          "a",
+          "a",
+          "b",
+          "b",
+          "c",
+          "c"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "as_rtftables": {
+        "blank_rows": {
+          "r": [
+            0
+          ],
+          "py": [
+            "BEFORE_FIRST"
+          ]
+        },
+        "split": "group_safe",
+        "group_col": "G",
+        "max_rows": 2,
+        "count_blank_rows": true
+      }
+    },
+    {
+      "id": "blank_rows_whole_body_counted_page_by",
+      "why": "R #1028: blank_rows positions count rows of the whole body, not of each page; counted, with page_by.",
+      "data": {
+        "P": [
+          "x",
+          "x",
+          "x",
+          "y",
+          "y",
+          "y"
+        ],
+        "G": [
+          "a",
+          "a",
+          "b",
+          "b",
+          "c",
+          "c"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "as_rtftables": {
+        "blank_rows": {
+          "r": [
+            0,
+            3,
+            -1
+          ],
+          "py": [
+            "BEFORE_FIRST",
+            2,
+            "AFTER_LAST"
+          ]
+        },
+        "page_by": "P",
+        "split": "group_force",
+        "group_col": "G",
+        "max_rows": 3,
+        "count_blank_rows": true
+      }
+    },
+    {
+      "id": "blank_rows_whole_body_first_rows",
+      "why": "R #1028: blank_rows positions count rows of the whole body, not of each page; with first_rows, counted, a position the cut leaves at a later page's top is not carried over.",
+      "data": {
+        "P": [
+          "x",
+          "x",
+          "x",
+          "y",
+          "y",
+          "y"
+        ],
+        "G": [
+          "a",
+          "a",
+          "b",
+          "b",
+          "c",
+          "c"
+        ],
+        "V": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "as_rtftables": {
+        "blank_rows": {
+          "r": [
+            0,
+            2
+          ],
+          "py": [
+            "BEFORE_FIRST",
+            1
+          ]
+        },
+        "split": "group_safe",
+        "group_col": "G",
+        "max_rows": 3,
+        "first_rows": 2,
+        "count_blank_rows": true
+      }
+    },
+    {
+      "id": "blank_rows_by_value_stub",
+      "why": "split='by_value' with a stub: each value's page is a body of its own, so blank_rows positions count its rows (R #1028 per group).",
+      "data": {
+        "Param": [
+          "Age",
+          "Age",
+          "Age",
+          "Sex",
+          "Sex"
+        ],
+        "Group": [
+          "Stat",
+          "Stat",
+          "Stat",
+          "Cat",
+          "Cat"
+        ],
+        "Stat": [
+          "n",
+          "Mean",
+          "SD",
+          "M",
+          "F"
+        ],
+        "Val": [
+          "10",
+          "50",
+          "5",
+          "4",
+          "6"
+        ]
+      },
+      "as_rtftables": {
+        "blank_rows": {
+          "r": [
+            0,
+            2
+          ],
+          "py": [
+            "BEFORE_FIRST",
+            1
+          ]
+        },
+        "split": "by_value",
+        "group_col": "Param",
+        "stub": {
+          "vars": [
+            "Group",
+            "Stat"
+          ]
+        },
+        "max_rows": 2
+      }
     }
   ]
 }
