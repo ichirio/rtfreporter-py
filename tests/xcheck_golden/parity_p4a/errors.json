@@ -1,0 +1,5 @@
+{
+  "page_heading_twice": "rtf_tables(): `{PAGE_HEADING}` is in 2 rows of one title block: give it once, where the page's heading goes.",
+  "page_heading_with_text": "rtf_tables(): `{PAGE_HEADING}` is a title row of its own, the place of the page's heading: it cannot share a row with other text, nor sit in a multi-line string (row 1 is \"Table {PAGE_HEADING}\").",
+  "page_heading_titles_twice": "rtf_titles(): `{PAGE_HEADING}` is in 2 rows of one title block: give it once, where the page's heading goes."
+}

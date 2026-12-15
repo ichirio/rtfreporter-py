@@ -45,7 +45,14 @@ class _DefaultStr(_Default, str):
 
 
 class _DefaultFalse(_Default, int):
-    pass
+    """R's ``FALSE`` default: falsy, and shown as ``False`` in the signature
+    and ``help()`` (an int underneath only so an explicit ``False`` can be
+    told from the default)."""
+
+    def __repr__(self) -> str:
+        return "False"
+
+    __str__ = __repr__
 
 
 _DEFAULT_LEFT = _DefaultStr("left")

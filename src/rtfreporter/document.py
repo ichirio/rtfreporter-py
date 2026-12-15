@@ -790,9 +790,17 @@ def rtf_tables(
     Args:
         doc: The :class:`RtfDocument` to add to.
         tables: A single table input (an :class:`~rtfreporter.RtfTable`, dict of
-            columns, or DataFrame) or a list/tuple of them (one page each).
-        titles, footnotes: A parallel list (one per table) or a single block
-            applied to every table.
+            columns, or DataFrame) or a list/tuple of them (one page each).  A
+            dict whose values are tables (or lists of pages, or DataFrames) is
+            R's named list, ``{"A": t1, "B": t2}``: a value of one page is
+            named by its key, which ``auto_title`` / ``auto_section`` print;
+            one of several pages keeps its pages' own names.
+        titles: A parallel list (one per table) or a single block applied to
+            every table.  A title row whose whole text is ``"{PAGE_HEADING}"`` is where
+            ``auto_title`` puts the page's name (the row keeps its own align,
+            bold, ...); a page with no name loses the row.
+        footnotes: As ``titles``: a parallel list (one per table) or a single
+            block applied to every table.
         auto_section: When ``True``, a section opens where the page **name
             changes**; its header is the running header plus a row carrying the
             name.  A page name is a heading, so a run of pages sharing one (the
@@ -868,7 +876,11 @@ def rtf_tables(
         group = [1] * len(items)
         in_group = list(range(1, len(items) + 1))
     else:
-        items = [t if isinstance(t, RtfTable) else rtftable(t) for t in _as_table_list(tables)]
+        if _is_named_contents(tables):
+            items = _named_contents(tables)
+        else:
+            items = [t if isinstance(t, RtfTable) else rtftable(t)
+                     for t in _as_table_list(tables)]
         # An item that is a later page of its table (as_rtftables() marked it)
         # goes on the table before it; any other begins a table of its own.
         group, in_group = [], []
@@ -898,15 +910,23 @@ def rtf_tables(
                 open_label = str(label)
                 sections[i] = {"label": open_label, "align": section_label_align}
     for i, tbl in enumerate(items):
+        _title_check_marker(tlist[i] if tlist[i] is not None
+                            else getattr(tbl, "titles", None), "rtf_tables()")
+    for i, tbl in enumerate(items):
         # auto_title: the page name as the LAST row of its title block, after
-        # the titles given or carried by the table.
+        # the titles given or carried by the table -- or at the block's
+        # {PAGE_HEADING} row, where it has one.
         label = getattr(tbl, "name", None)
         title = tlist[i]
         if auto_title and label:
             if title is None:
                 title = getattr(tbl, "titles", None)
-            rows = [] if title is None else ([title] if isinstance(title, str) else list(title))
-            tlist[i] = rows + [{"text": str(label), "align": title_label_align}]
+            tlist[i] = _title_place_heading(
+                title, {"text": str(label), "align": title_label_align, "heading": True},
+                "rtf_tables()")
+    # a {PAGE_HEADING} row no heading took (auto_title off, an unnamed
+    # page) is dropped: it never prints
+    tlist = [_title_drop_marker(t) for t in tlist]
     # cont_title: a line under the title of a table's later pages, which
     # rtf_layout() adds -- those of first_rows and of the table's own
     # pagination alike
@@ -1036,7 +1056,17 @@ def rtf_titles(
     n = len(doc._pages)
     if n == 0:
         raise ValueError("Cannot set titles before any content has been added.")
-    blocks = _broadcast_blocks(titles, n, require_list=True)
+    blocks = list(_broadcast_blocks(titles, n, require_list=True))
+    # a page's heading (auto_title's row) stays, under the titles given --
+    # at the block's {PAGE_HEADING} row, where it has one; a page with none
+    # loses that row
+    for i in range(n):
+        _title_check_marker(blocks[i])
+        old = doc._pages[i].get("title")
+        kept = [r for r in _block_rows(old) if isinstance(r, dict) and r.get("heading")]
+        for r in kept:
+            blocks[i] = _title_place_heading(blocks[i], r)
+        blocks[i] = _title_drop_marker(blocks[i])
     st = element_style(font_size_half_points, row_height_twips, markup, align,
                        verb="rtf_titles", font=font)
     if border is not None:
@@ -1115,7 +1145,9 @@ def rtf_section(
         doc: The :class:`RtfDocument`.
         page: 1-based first *page number* of the section (``None`` = the next
             page to be added).  Page numbers are 1-based (they are page numbers,
-            not zero-based indices).
+            not zero-based indices).  A list starts several sections at once
+            (R's page vector): ``header`` / ``footer`` / ``watermark`` are then
+            a list with one per page, or one value for every section.
         header, footer: Bands built with :func:`~rtfreporter.rtf_header` /
             :func:`~rtfreporter.rtf_footer`.  ``None`` inherits the previous
             section's band.
@@ -1125,6 +1157,23 @@ def rtf_section(
     """
     if not isinstance(doc, RtfDocument):
         raise TypeError("`doc` must be an RtfDocument.")
+    if isinstance(page, (list, tuple)):
+        # several sections at once (R's page vector with a secinfo list): a
+        # band list has one band per page; a single band goes on each
+        n = len(page)
+
+        def each(v, nm):
+            if isinstance(v, (list, tuple)):
+                if len(v) != n:
+                    raise ValueError(f"Length of page ({n}) must match length of {nm} "
+                                     f"({len(v)}).")
+                return list(v)
+            return [v] * n
+
+        hs, fs, ws = each(header, "header"), each(footer, "footer"), each(watermark, "watermark")
+        for p, h, f, w in zip(page, hs, fs, ws, strict=True):
+            doc = doc._add_section(header=h, footer=f, from_page=p, watermark=w)
+        return doc
     return doc._add_section(header=header, footer=footer, from_page=page,
                            watermark=watermark)
 
@@ -1217,6 +1266,37 @@ def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = N
                     program_fallback=program_fallback)
 
 
+def _is_content(v) -> bool:
+    """A page, or what one is made from, as a value of a named contents dict
+    -- never a column of values (a dict of columns is one table)."""
+    if isinstance(v, RtfTable) or hasattr(v, "columns"):
+        return True
+    return isinstance(v, (list, tuple)) and bool(v) and all(isinstance(p, RtfTable) for p in v)
+
+
+def _is_named_contents(tables) -> bool:
+    """R's named list of pages, ``list(A = t1, B = t2)``: a dict whose values
+    are tables (or lists of pages, or data frames), not columns."""
+    return isinstance(tables, dict) and bool(tables) and all(
+        _is_content(v) for v in tables.values())
+
+
+def _named_contents(tables: dict) -> list:
+    """The pages of a named contents dict.  A value of one page is named by
+    its key (``""``: no name); a value of several keeps its pages' own names
+    (R ``.rtf_content.list()``)."""
+    out = []
+    for key, v in tables.items():
+        pages = list(v) if isinstance(v, (list, tuple)) else [v]
+        pages = [p if isinstance(p, RtfTable) else rtftable(p) for p in pages]
+        if len(pages) == 1:
+            p = pages[0].copy()
+            p.name = str(key) if key not in (None, "") else None
+            pages = [p]
+        out.extend(pages)
+    return out
+
+
 def _as_table_list(tables) -> list:
     """A single table input -> ``[table]``; a list/tuple of tables -> as-is."""
     if isinstance(tables, RtfTable):
@@ -1229,6 +1309,78 @@ def _as_table_list(tables) -> list:
             return [tables]
         return list(tables)
     return [tables]
+
+
+# -- the {PAGE_HEADING} title row (R .title_check_marker() and friends) ------
+
+#: The row of a title block that says where the page's heading goes: its
+#: whole text is this.  Not a render-time token: the heading is put there
+#: when the document is composed.
+PAGE_HEADING_TOKEN = "{PAGE_HEADING}"
+
+
+def _block_rows(block) -> list:
+    if block is None:
+        return []
+    if isinstance(block, (str, dict)):
+        return [block]
+    return list(block)
+
+
+def _title_row_text(r):
+    if isinstance(r, dict):
+        r = r.get("text")
+    return r if isinstance(r, str) else None
+
+
+def _title_check_marker(block, where: str = "rtf_titles()") -> list[int]:
+    """The rows of a block that are the marker; an error for a marker that is
+    not its row's whole text, and for two in one block (R's messages)."""
+    rows = _block_rows(block)
+    hit = []
+    for k, r in enumerate(rows):
+        txt = _title_row_text(r)
+        if txt is None or PAGE_HEADING_TOKEN not in txt:
+            continue
+        if txt == PAGE_HEADING_TOKEN:
+            hit.append(k)
+        else:
+            shown = txt.replace("\n", "\\n")
+            raise ValueError(
+                f"{where}: `{PAGE_HEADING_TOKEN}` is a title row of its own, the place of "
+                "the page's heading: it cannot share a row with other text, nor sit in a "
+                f'multi-line string (row {k + 1} is "{shown}").')
+    if len(hit) > 1:
+        raise ValueError(f"{where}: `{PAGE_HEADING_TOKEN}` is in {len(hit)} rows of one "
+                         "title block: give it once, where the page's heading goes.")
+    return hit
+
+
+def _title_place_heading(block, row: dict, where: str = "rtf_titles()"):
+    """``block`` with the page's heading ``row`` at its marker row (which
+    keeps its own align, bold, ...), else as its last row."""
+    k = _title_check_marker(block, where)
+    rows = _block_rows(block)
+    if not k:
+        return rows + [row]
+    mk = rows[k[0]]
+    mk = dict(mk) if isinstance(mk, dict) else {"align": row.get("align")}
+    if mk.get("align") is None:
+        mk["align"] = row.get("align")
+    mk["text"] = row["text"]
+    mk["heading"] = True
+    rows[k[0]] = mk
+    return rows
+
+
+def _title_drop_marker(block):
+    """``block`` without its marker row: no heading took it, so it never prints."""
+    k = _title_check_marker(block)
+    if not k:
+        return block
+    rows = _block_rows(block)
+    del rows[k[0]]
+    return rows
 
 
 def _broadcast_blocks(blocks, n: int, require_list: bool = False):
@@ -1296,6 +1448,17 @@ def _resolve_sections(report: _Report) -> list[dict]:
 def _generate(report: _Report) -> str:
     geo = report.page.geometry()
     fmt = report.doc_defaults
+    # per-element widths (#291): the style's, else the option's; None keeps
+    # each block's default, "content" (R)
+    from .config import _opt as _get_opt
+    from .element_style import check_block_width
+
+    doc_title_width = check_block_width(
+        fmt.title_width if fmt.title_width is not None else _get_opt("title_width"),
+        "title_width")
+    doc_footnote_width = check_block_width(
+        fmt.footnote_width if fmt.footnote_width is not None else _get_opt("footnote_width"),
+        "footnote_width")
     writable = geo["width_twips"] - geo["margin_left_twips"] - geo["margin_right_twips"]
     header_dist = geo["header_dist_twips"]
     footer_dist = geo["footer_dist_twips"]
@@ -1459,8 +1622,8 @@ def _generate(report: _Report) -> str:
                     title_st = _segment_block_style(report.title_style, seg.get("title_border"))
                     footnote_st = _segment_block_style(report.footnote_style,
                                                        seg.get("footnote_border"))
-                    title_w = resolve_block_width(fmt.title_width, content_w, writable)
-                    footnote_w = resolve_block_width(fmt.footnote_width, content_w, writable)
+                    title_w = resolve_block_width(doc_title_width, content_w, writable)
+                    footnote_w = resolve_block_width(doc_footnote_width, content_w, writable)
 
                     # Title.
                     if title_format == "text":
