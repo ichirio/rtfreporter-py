@@ -55,6 +55,61 @@ def _normalize_row(row) -> dict:
     raise TypeError("Each header/footer row must be a str, dict, or sequence.")
 
 
+#: What a band row given as a dict with ``columns`` may carry beside them
+#: (R ``list(columns = , row_height_twips = , color = , border = , bold = ,
+#: italic = , underline = )``).
+_ROW_STYLE_KEYS = ("row_height_twips", "color", "border", "bold", "italic", "underline")
+_EMPHASIS = ("bold", "italic", "underline")
+
+
+def is_styled_row(row) -> bool:
+    """A row given as ``{"columns": {...}, ...}``: cells plus its own style."""
+    return isinstance(row, dict) and "columns" in row
+
+
+def row_cells(row) -> dict:
+    """A row's cells (``l`` / ``c`` / ``r``), whichever form it was given in."""
+    return row["columns"] if is_styled_row(row) else row
+
+
+def check_hf_row_border(x, fn: str, i: int):
+    """A band (or footnote) row's own border: ``None`` or a :class:`Border`."""
+    if x is None or isinstance(x, Border):
+        return x
+    raise ValueError(f"`{fn}()` row {i}'s `border` must be None or an rtf_border() object.")
+
+
+def check_hf_row_emphasis(r: dict, fn: str, i: int) -> None:
+    """A row's ``bold`` / ``italic`` / ``underline``: each left out or one bool."""
+    for f in _EMPHASIS:
+        x = r.get(f)
+        if x is not None and not isinstance(x, bool):
+            raise ValueError(f"`{fn}()` row {i}'s `{f}` must be True or False.")
+
+
+def _styled_row(row: dict, fn: str, i: int) -> dict:
+    """Check and normalise a row given as ``{"columns": ..., ...}`` (R
+    ``.check_hf_row_names()``): its height, colour, border and emphasis."""
+    from .element_style import check_row_height
+
+    out = {"columns": _normalize_row(row["columns"])}
+    h = check_row_height(row.get("row_height_twips"),
+                         f"{fn}()` row {i}'s `row_height_twips")
+    if h is not None:
+        out["row_height_twips"] = h
+    col = check_hf_color(row.get("color"), f"{fn}()` row {i}'s `color")
+    if col is not None:
+        out["color"] = col
+    b = check_hf_row_border(row.get("border"), fn, i)
+    if b is not None:
+        out["border"] = b
+    check_hf_row_emphasis(row, fn, i)
+    for f in _EMPHASIS:
+        if row.get(f) is not None:
+            out[f] = row[f]
+    return out
+
+
 def check_hf_color(x, arg: str) -> str | None:
     """A band's text colour: ``None``, or one ``#RRGGBB`` (upper-cased)."""
     if x is None:
@@ -87,7 +142,7 @@ class HeaderFooter:
     #: the document setting.
     width: object = None
     font_size_half_points: int | None = None
-    font: str | None = None
+    font: str | dict | None = None
     markup: object = None
     #: Leave out a row whose tokens of one's own are all empty (R #571).
     drop_empty_rows: bool = False
@@ -108,8 +163,9 @@ class HeaderFooter:
             check_row_height,
         )
 
-        self.rows = [_normalize_row(r) for r in self.rows]
         verb = "rtf_footer" if self.is_footer else "rtf_header"
+        self.rows = [_styled_row(r, verb, i) if is_styled_row(r) else _normalize_row(r)
+                     for i, r in enumerate(self.rows, start=1)]
         self.width = check_block_width(self.width, f"{verb}(width)")
         self.font_size_half_points = check_font_size(
             self.font_size_half_points, f"{verb}(font_size_half_points)"
@@ -134,7 +190,7 @@ def hf_row_empty(row: dict, tokens) -> bool:
     (``"<{POPULATION}>"``).  A row with no token, or one of rtfreporter's own
     (``{PAGE}``) or an unknown one, is never empty (R ``.hf_row_empty()``)."""
     tokens = tokens or {}
-    txt = " ".join(str(v) for v in row.values() if v is not None)
+    txt = " ".join(str(v) for v in row_cells(row).values() if v is not None)
     found = _TOKEN_IN_ROW.findall(txt)
     if not found:
         return False
@@ -171,7 +227,7 @@ def rtf_header(
     width=None,
     row_height_twips: int | None = None,
     font_size_half_points: int | None = None,
-    font: str | None = None,
+    font: str | dict | None = None,
     markup=None,
     cell_padding_left_twips: int | None = None,
     cell_padding_right_twips: int | None = None,
@@ -197,7 +253,7 @@ def rtf_header(
         font_size_half_points, markup: Style for this band, overriding the
             document default.  A size given without ``row_height_twips``
             recomputes the height from that size.
-        font: Per-band font family.
+        font: Per-band font family, or a dict of them per script slot (``{"latin": ..., "east_asian": ...}``).
         drop_empty_rows: ``True``: a row whose tokens of one's own
             (``rtf_document(tokens=)``, ``rtfreporter_options(tokens=)``) are
             all empty when the file is written, and which says nothing else
@@ -244,7 +300,7 @@ def rtf_footer(
     width=None,
     row_height_twips: int | None = None,
     font_size_half_points: int | None = None,
-    font: str | None = None,
+    font: str | dict | None = None,
     markup=None,
     cell_padding_left_twips: int | None = None,
     cell_padding_right_twips: int | None = None,

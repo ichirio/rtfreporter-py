@@ -268,8 +268,10 @@ def uses_static_page_token(header_footer) -> bool:
     if not rows:
         return False
     pattern = re.compile(r"(?:^|[^A-Z_])\{PAGE\}")
+    from .header_footer import row_cells
+
     for row in rows:
-        for cell in row.values():
+        for cell in row_cells(row).values():
             if cell is None:
                 continue
             if pattern.search(str(cell)):
@@ -286,5 +288,7 @@ def hf_column_tokens(header_footer, cols) -> list[str]:
     rows = getattr(header_footer, "rows", None)
     if not rows or not cols:
         return []
-    txt = [str(cell) for row in rows for cell in row.values() if cell is not None]
+    from .header_footer import row_cells
+
+    txt = [str(cell) for row in rows for cell in row_cells(row).values() if cell is not None]
     return [c for c in cols if any("{" + c + "}" in t for t in txt)]

@@ -17,6 +17,7 @@ from typing import Literal
 from . import _commands as C
 from . import render as R
 from ._escape import hf_column_tokens, resolve_markup
+from ._fonts import FONT_LANGS as _FONT_LANGS
 from ._run_tokens import page_values_context
 from .element_style import element_style, resolve_block_width
 from .figure import Figure, rtfplot
@@ -39,9 +40,12 @@ from .table import RtfTable, rtftable
 _NOT_GIVEN = object()
 
 
-def _font_names(font_table) -> list[str] | None:
-    """A font table -- a list of family names, or of ``{"name": ...}`` dicts
-    as R writes it -- as a list of names, first = the document default."""
+def _font_names(font_table) -> list | None:
+    """A font table -- a list of fonts, each a family name, a dict of them per
+    script slot, or a ``{"name": ...}`` dict as R writes it -- as a list of
+    fonts, first = the document default (R ``.font_specs()``)."""
+    from ._fonts import FONT_SLOTS, check_font
+
     if font_table is None:
         return None
     if isinstance(font_table, str):
@@ -53,26 +57,15 @@ def _font_names(font_table) -> list[str] | None:
             '[{"name": "Arial"}].')
     names = []
     for f in font_table:
-        name = f.get("name") if isinstance(f, dict) else f
-        if not isinstance(name, str):
+        if isinstance(f, dict) and "name" in f and not set(f) & set(FONT_SLOTS):
+            f = f.get("name")
+        if not isinstance(f, (str, dict)):
             raise ValueError("`font_table` must be a list of font family names.")
-        if name:
-            names.append(name)
+        if f == "":
+            continue
+        names.append(check_font(f, "font_table"))
     return names or None
 
-
-#: The languages a font slot can be tagged with (R ``.FONT_LANGS``): the font
-#: table charset its fonts are declared with, and the Windows LCID of the
-#: language control words.
-_FONT_LANGS = {
-    "ja": (128, 1041),
-    "zh-Hans": (134, 2052),
-    "zh-Hant": (136, 1028),
-    "ko": (129, 1042),
-    "ar": (178, 1025),
-    "he": (177, 1037),
-    "en": (0, 1033),
-}
 
 #: The slots ``font_lang`` tags (R ``.FONT_SLOTS`` without ``hansi``, which
 #: takes the ``latin`` language).
@@ -101,40 +94,25 @@ def _check_font_lang(x, arg: str = "font_lang") -> dict[str, str] | None:
     return {s: x[s] for s in _FONT_LANG_SLOTS if s in x}
 
 
-def _font_lang_header(font_lang: dict[str, str] | None) -> str:
-    r"""The RTF header with the document languages ``font_lang`` names (R
-    ``.font_header_rtf()`` for a document whose fonts name no slots):
-    ``\deflang`` takes the latin language, ``\deflangfe`` / ``\adeflang`` the
-    east_asian / complex ones.  An untagged document's header is unchanged."""
-    head = C.RTF_HEADER_OPEN
-    if not font_lang:
-        return head
-    if "latin" in font_lang:
-        lcid = _FONT_LANGS[font_lang["latin"]][1]
-        head = head.replace(r"\deflang1033", rf"\deflang{lcid}", 1)
-    extra = ""
-    if "east_asian" in font_lang:
-        extra += rf"\deflangfe{_FONT_LANGS[font_lang['east_asian']][1]}"
-    if "complex" in font_lang:
-        extra += rf"\adeflang{_FONT_LANGS[font_lang['complex']][1]}"
-    return head.replace(r"\uc1", extra + r"\uc1", 1) if extra else head
+def _collect_fonts(report) -> list:
+    """Every font an element asks for, in R's order (``.collect_report_fonts()``):
+    the title and footnote blocks', each page's first content's, the
+    sections' bands', then a page's later contents' (``page_break=False``)."""
+    def tf(ct):
+        return ct.font if isinstance(ct, RtfTable) else None
 
-
-def _collect_fonts(report) -> list[str]:
-    """Every family the document needs: the declared table first (its first
-    entry is the default), then any family an element asked for (R
-    ``.collect_fonts()`` / ``.collect_report_fonts()``)."""
-    declared = list(report.font_table) if report.font_table else [report.doc_defaults.font]
     wanted = [report.title_style.get("font"), report.footnote_style.get("font")]
     for page in report.pages:
-        for seg in page["segments"]:
-            ct = seg.get("content")
-            if isinstance(ct, RtfTable):
-                wanted.append(ct.font)
+        segs = page["segments"]
+        if segs:
+            wanted.append(tf(segs[0].get("content")))
     for sec in report.sections:
         for band in (sec.get("header"), sec.get("footer")):
             wanted.append(getattr(band, "font", None))
-    return list(dict.fromkeys(declared + [f for f in wanted if f]))
+    for page in report.pages:
+        for seg in page["segments"][1:]:
+            wanted.append(tf(seg.get("content")))
+    return [f for f in wanted if f]
 
 
 @dataclass
@@ -1024,7 +1002,7 @@ def rtf_titles(
     font_size_half_points: int | None = None,
     row_height_twips: int | None = None,
     markup=None,
-    font: str | None = None,
+    font: str | dict | None = None,
     align: str | None = None,
     border=None,
 ) -> RtfDocument:
@@ -1040,7 +1018,9 @@ def rtf_titles(
             the height from that size; an explicit height always wins.
             ``align`` sets the block's default row alignment; a per-row
             ``align`` still beats it.
-        font: Font family for the block; declared in the font table as needed.
+        font: Font family for the block, or a dict of them per script slot
+            (``{"latin": ..., "east_asian": ...}``); declared in the font
+            table as needed.
         border: ``None`` (default) for no rule, or an
             :class:`~rtfreporter.Border` for the title block as a whole:
             ``top`` above the first row, ``bottom`` below the last,
@@ -1085,7 +1065,7 @@ def rtf_footnotes(
     font_size_half_points: int | None = None,
     row_height_twips: int | None = None,
     markup=None,
-    font: str | None = None,
+    font: str | dict | None = None,
     align: str | None = None,
     border=None,
 ) -> RtfDocument:
@@ -1108,7 +1088,9 @@ def rtf_footnotes(
             last row, e.g. ``border=rtf_border(top=True)``.
         font_size_half_points, row_height_twips, markup, align: Style for the
             block, overriding the document default (see :func:`rtf_titles`).
-        font: Font family for the block; declared in the font table as needed.
+        font: Font family for the block, or a dict of them per script slot
+            (``{"latin": ..., "east_asian": ...}``); declared in the font
+            table as needed.
     """
     from .borders import Border
 
@@ -1468,25 +1450,22 @@ def _generate(report: _Report) -> str:
     color_table_str = R.build_color_table_rtf(doc_colors)
     color_index_map = R.build_color_index_map(doc_colors)
 
-    # Fonts: the declared table plus any an element asked for (R #293).
-    doc_fonts = _collect_fonts(report)
-    font_index_map = {name: i for i, name in enumerate(doc_fonts)}
-
-    # font_lang (R 0.9.0): the document languages in the header, and the latin
-    # language's charset on every font entry (no font here names a slot).
+    # Fonts (R #293, fonts per script slot): the declared table plus any an
+    # element asked for, each entry a family under its slot's charset
+    # (font_lang); the map carries the run words a default names.
+    from . import _fonts as F
     from .config import _opt
 
     font_lang = _check_font_lang(
         report.font_lang if report.font_lang is not None else _opt("font_lang"))
-    charset = _FONT_LANGS[font_lang["latin"]][0] if font_lang and "latin" in font_lang else 0
+    specs = list(report.font_table) if report.font_table else [report.doc_defaults.font]
+    doc_fonts = F.collect_fonts(specs, _collect_fonts(report), font_lang)
+    font_index_map = F.font_map(doc_fonts, specs[0], font_lang)
 
     orientation_cmd = r"\landscape" if geo["orientation"] == "landscape" else ""
     lines: list[str] = [
-        _font_lang_header(font_lang),
-        "{\\fonttbl" + "".join(
-            f"{{\\f{i}\\fnil\\fcharset{charset} {_esc(name)};}}"
-            for i, name in enumerate(doc_fonts)
-        ) + "}",
+        F.header_rtf(C.RTF_HEADER_OPEN, font_index_map),
+        F.font_table_rtf(doc_fonts, font_index_map.charsets["east_asian"]),
         color_table_str,
         C.PAGE_SETTINGS_TEMPLATE.format(
             width_twips=geo["width_twips"],

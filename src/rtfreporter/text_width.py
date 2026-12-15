@@ -37,13 +37,14 @@ def _max_line_nchar(value) -> int:
 
 def _font_key(font: str | None) -> str:
     """The width-table key of ``font``; ``None`` is the package font option."""
+    from ._fonts import latin
     from .config import _opt
 
-    f = font or _opt("font") or "courier_new"
+    f = latin(font) or _opt("font") or "courier_new"
     return f.strip().lower()
 
 
-def text_width_in(text, font: str | None = None, font_size_half_points: int = 18) -> list[float]:
+def text_width_in(text, font: str | dict | None = None, font_size_half_points: int = 18) -> list[float]:
     """Estimate the display width, in inches, of one or more strings.
 
     Reliable for Courier New (monospace); an average-width approximation for
@@ -63,13 +64,30 @@ def text_width_in(text, font: str | None = None, font_size_half_points: int = 18
     items = [text] if isinstance(text, str) or text is None else list(text)
     size_pt = float(font_size_half_points) / 2
     char_w = _char_width_in(_font_key(font), size_pt)
-    return [len("" if t is None else str(t)) * char_w for t in items]
+    # a font with an east_asian slot sets CJK twice as wide as its Latin
+    # letters, so a wide character counts as two (R .text_columns())
+    from ._fonts import ea_wide_count, is_slotted
+
+    f = font if font is not None else _opt_font()
+    wide = is_slotted(f) and "east_asian" in f
+
+    def cols(t):
+        t = "" if t is None else str(t)
+        return len(t) + (ea_wide_count(t) if wide else 0)
+
+    return [cols(t) * char_w for t in items]
+
+
+def _opt_font():
+    from .config import _opt
+
+    return _opt("font")
 
 
 def auto_col_widths(
     data,
     col_header=None,
-    font: str | None = None,
+    font: str | dict | None = None,
     font_size_half_points: int = 18,
     table_width_twips: int | None = None,
     min_col_width_twips: int = 720,

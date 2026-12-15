@@ -734,7 +734,7 @@ def _resolve_blank_rows(blank_rows, column_names, rows) -> list[int]:
     return sorted(p for p in positions if 0 <= p <= nrows)
 
 
-@dataclass
+@dataclass(repr=False)
 class RtfTable:
     """A rendered-ready clinical table model.
 
@@ -757,7 +757,7 @@ class RtfTable:
     row_height_twips: int | None = None
     #: Per-table typography (R #299); None inherits the document's.
     font_size_half_points: int | None = None
-    font: str | None = None
+    font: str | dict | None = None
     row_height_exact: bool = False
     header_row_height_twips: int | None = None
     blank_row_height_twips: int | None = None
@@ -817,6 +817,42 @@ class RtfTable:
             col_spec=[replace(s) for s in self.col_spec],
             blank_rows=list(self.blank_rows),
         )
+
+    # -- print / format / summary / plot (R's S3 methods) ---------------------
+
+    def format(self, n=10) -> list[str]:
+        """The table as console lines -- the column headers (spanning ones
+        too), the first ``n`` rows under each column's alignment and rules
+        where the border zones are set (R ``format.rtftable()``).  ``n`` may
+        be ``float("inf")`` for every row."""
+        from ._print import format_lines
+
+        return format_lines(self, n)
+
+    def __str__(self) -> str:
+        """What ``print()`` shows (R ``print.rtftable()``): the lines of
+        :meth:`format`, then the metadata block of :meth:`summary`."""
+        from ._print import print_text
+
+        return print_text(self).rstrip("\n")
+
+    __repr__ = __str__
+
+    def summary(self) -> str:
+        """The metadata block on its own (R ``summary.rtftable()``):
+        dimensions, column labels, row-title columns, border and width mode,
+        and the title / footnote counts."""
+        from ._print import meta_lines
+
+        return "\n".join(meta_lines(self))
+
+    def plot(self, width: float = 8, ax=None):
+        """A wireframe of the layout (R ``plot.rtftable()``): the header and
+        data bands, column guides at their relative widths and the header /
+        last-row rules.  Needs matplotlib; returns the Axes."""
+        from ._print import plot_table
+
+        return plot_table(self, width=width, ax=ax)
 
     # -- R's piped verbs as methods (#64) -------------------------------------
     # Each calls the function of the same name with this table first and
