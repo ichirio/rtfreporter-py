@@ -247,7 +247,7 @@ tbl = as_rtftable(gt)
 | hidden columns (`cols_hide`) | dropped |
 | `cols_label` | column-header labels |
 | `tab_spanner` (**multiple / nested levels**) | stacked spanning header rows |
-| row groups (`groupname_col`) | full-width group-label rows with children indented into a leading stub (same convention as `stub_cols`) |
+| row groups (`groupname_col`) | full-width group-label rows with children indented by two no-break spaces into a leading stub, as in R |
 | `rowname_col` | the leading stub column |
 | per-column alignment | `ColSpec.align` |
 | `cols_width` (all `px`, or all `%`) | `column_widths_twips` / `col_rel_width` |
@@ -255,7 +255,7 @@ tbl = as_rtftable(gt)
 | `tab_style(style.borders(...))` — solid/double/dashed/dotted/hidden, px×15 / pt×20 twips | per-cell / per-header `Border` |
 | `tab_header` title + subtitle | the title block |
 | `tab_footnote` + `tab_source_note` text | the footnote block |
-| grand-summary rows (where exposed) | best-effort labelled rows |
+| `summary_rows()` / `grand_summary_rows()` | rows as gt prints them (label, formatted values, marks): at the end of each group / of the table, or at the top with `side="top"` |
 
 Border colour handling mirrors the R package: **black is omitted** (the RTF
 default), and a **transparent or zero-alpha (`#RRGGBB00`) border yields *no*
@@ -266,8 +266,8 @@ and carrying them through would print spurious black lines.
 
 Cell **fills**, fonts and font sizes, Markdown, and great_tables' own *theme*
 borders (`tab_options`) have no RTF counterpart and are ignored. In-cell
-footnote **marks** (the superscript reference beside a value) are not injected;
-the footnote *text* is still collected into the footnote block.
+footnote **marks** are carried as `^{n}` (the `"footnote_marks"` token), on
+one-stub and several-stub tables alike.
 
 ### Choosing what to read: `read_meta`
 

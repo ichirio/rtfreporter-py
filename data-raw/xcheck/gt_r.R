@@ -75,7 +75,7 @@ write_doc(as_rtftables(g4, split = "by_value", group_col = "SOC",
 # 7-10. gt's footnote marks and several stub columns (rtfreporter-py #68):
 # the marks on the cells, labels, spanners and titles, numbered as gt does,
 # and the footnote lines' ^{n}.  With two stub columns R reads the body from
-# the data, with no marks in it (R's open bug, rtfreporter#1160).
+# the data and puts gt's marks on its stub and body cells (rtfreporter#1160).
 df7 <- data.frame(g = c("A", "A", "B"), id = c("a", "b", "c"),
                   x = c(1, 2, 3), y = c(4, 5, 6), stringsAsFactors = FALSE)
 write_doc(as_rtftables(gt(df7, rowname_col = c("g", "id"))), "two_stub")
@@ -102,5 +102,15 @@ g10 <- gt(df9[, c("id", "x")]) |> opt_footnote_marks("letters") |>
   tab_footnote("First", cells_body(columns = x, rows = 2)) |>
   tab_footnote("Second", cells_column_labels(id))
 write_doc(as_rtftables(g10), "letter_marks")
+
+# 11. summary_rows() and grand_summary_rows(): printed where gt prints them,
+# at the end of each group and of the table (rtfreporter#1160)
+df11 <- data.frame(id = c("a", "b", "c"), x = c(1L, 2L, 3L), y = c(4L, 5L, 6L),
+                   grp = c("G1", "G1", "G2"), stringsAsFactors = FALSE)
+g11 <- gt(df11, rowname_col = "id", groupname_col = "grp") |>
+  summary_rows(groups = everything(), fns = list(Total = ~sum(.)),
+               fmt = ~ fmt_integer(.)) |>
+  grand_summary_rows(fns = list(All = ~sum(.)), fmt = ~ fmt_integer(.))
+write_doc(as_rtftables(g11), "summary_rows")
 
 cat("wrote", out_dir, "\n")

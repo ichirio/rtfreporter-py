@@ -508,6 +508,20 @@ write instead, and is removed in 0.9.0, as in R (0.8.2.9013 / 0.8.2.9014 /
 
 ### Fixed
 
+- **great_tables input: two-stub footnote marks and summary rows**, as R now
+  prints them (rtfreporter#1160, fixed in R by rtfreporter#1187 / #1189).  A
+  table with two stub columns gets gt's marks on its stub and body cells
+  (after a stub cell's text -- every stub column for `loc.stub(rows=)`, as gt
+  resolves it -- and before a right-aligned value with a no-break space).
+  `summary_rows()` rows were left out and `grand_summary_rows()` rows were
+  appended from great_tables' internals; both are now read from gt's own
+  HTML (label, formatted values, marks) and put where gt puts them: at the
+  end of each group (its top with `side="top"`), and at the end (or the
+  top) of the table.  A row group's rows, summary rows included, are now
+  indented by two no-break spaces, as R does, instead of four spaces.  The
+  output is byte-identical to R's (`two_stub_marks` rewritten and
+  `summary_rows` new in `tests/xcheck_golden/gt/`).
+
 - **great_tables input: several stub columns, and gt's footnote marks** (#68;
   R 0.9.0 has both, R #1020).  `GT(rowname_col=["g", "id"])` printed only the
   last stub column; every stub column now prints, in data order, under one

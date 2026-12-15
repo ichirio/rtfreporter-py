@@ -155,8 +155,9 @@ def test_row_groups_as_indented_stub(base_df):
     t = GT(base_df, rowname_col="lbl", groupname_col="grp")
     tbl = rr.as_rtftable(t)
     stub = [r[0] for r in tbl.rows]
-    # Group label rows are un-indented; children indented by stub_indent (4).
-    assert stub == ["A", "    x", "    y", "B", "    z"]
+    # Group label rows are un-indented; children by two no-break spaces (R).
+    nb = "\u00a0\u00a0"
+    assert stub == ["A", nb + "x", nb + "y", "B", nb + "z"]
     # Group-label rows blank their non-stub cells.
     assert tbl.rows[0][1:] == [None, None]
 
@@ -166,7 +167,8 @@ def test_row_groups_preserve_group_order():
     t = GT(df, rowname_col="lbl", groupname_col="grp")
     tbl = rr.as_rtftable(t)
     stub = [r[0] for r in tbl.rows]
-    assert stub == ["B", "    w", "    y", "A", "    x"]
+    nb = "\u00a0\u00a0"
+    assert stub == ["B", nb + "w", nb + "y", "A", nb + "x"]
 
 
 # -- tab_style: text ----------------------------------------------------------
@@ -340,7 +342,8 @@ def test_read_meta_false_clean_body_only(base_df):
     )
     tbl = rr.as_rtftable(t, read_meta=False)
     # Body still reshaped (groups -> indented stub), but no metadata channels.
-    assert [r[0] for r in tbl.rows] == ["A", "    x", "    y", "B", "    z"]
+    nb = "\u00a0\u00a0"
+    assert [r[0] for r in tbl.rows] == ["A", nb + "x", nb + "y", "B", nb + "z"]
     assert tbl.titles is None
     assert tbl.cell_styles is None
     assert all(h.kind == "labels" for h in tbl.col_header)

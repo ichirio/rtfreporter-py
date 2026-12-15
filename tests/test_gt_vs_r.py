@@ -98,8 +98,9 @@ def test_two_stub_columns_match_r():
 
 
 def test_two_stub_marks_match_r():
-    """Labels and lines carry the marks; the two-stub body has none, as R
-    prints it (R's open bug rtfreporter#1160, kept until R fixes it)."""
+    """Labels, lines and the two-stub body carry the marks (rtfreporter#1160):
+    after a stub cell's text -- every stub column for ``loc.stub(rows=)``, as
+    gt resolves it -- and before a right-aligned value."""
     g = (gt.GT(MARKS_DF, rowname_col=["g", "id"]).tab_header("T", "S")
          .tab_spanner("Sp", columns=["x", "y"])
          .tab_footnote("On x", loc.body(columns="x", rows=[1]))
@@ -108,8 +109,26 @@ def test_two_stub_marks_match_r():
          .tab_footnote("General"))
     pages = rr.as_rtftables(g)
     assert pages[0].footnotes == ["General", "^{1} On label", "^{2} On id", "^{3} On x"]
-    assert pages[0].rows[1] == ["A", "b", "2", "5"]
+    assert pages[0].rows[1] == ["A^{2}", "b^{2}", "^{3}\u00a02", "5"]
     assert _rtf(pages) == _golden("two_stub_marks")
+
+
+def test_summary_rows_match_r():
+    """summary_rows() at the end of each group, grand_summary_rows() at the end
+    of the table, as gt prints them (rtfreporter#1160)."""
+    from great_tables import vals
+
+    df = pd.DataFrame({"id": ["a", "b", "c"], "x": [1, 2, 3], "y": [4, 5, 6],
+                       "grp": ["G1", "G1", "G2"]})
+    g = (gt.GT(df, rowname_col="id", groupname_col="grp")
+         .summary_rows(fns={"Total": lambda d: d.sum(numeric_only=True)},
+                       fmt=vals.fmt_integer)
+         .grand_summary_rows(fns={"All": lambda d: d.sum(numeric_only=True)},
+                             fmt=vals.fmt_integer))
+    pages = rr.as_rtftables(g)
+    assert [r[0].strip("\u00a0") for r in pages[0].rows] == [
+        "G1", "a", "b", "Total", "G2", "c", "Total", "All"]
+    assert _rtf(pages) == _golden("summary_rows")
 
 
 def test_footnote_marks_match_r():
