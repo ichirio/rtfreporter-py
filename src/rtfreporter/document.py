@@ -186,6 +186,12 @@ class RtfDocument:
         #: The declared fonts, first = the document default (R ``font_table``);
         #: ``None`` declares the ``font`` option's family alone.
         self.font_table = _font_names(font_table)
+        if self.font_table is None:
+            # the font option is the default then: checked as R checks it
+            from ._fonts import check_font
+            from .config import _opt
+
+            check_font(_opt("font"), "rtfreporter_options(font)")
         #: A language per font slot, ``{"east_asian": "ja"}`` (R ``font_lang``);
         #: ``None`` takes the ``font_lang`` option.
         self.font_lang = _check_font_lang(font_lang)
@@ -1560,7 +1566,7 @@ def _generate(report: _Report) -> str:
             # font is said at the band's start: a reader may not carry \deff
             # into a header or footer (LibreOffice draws one in its own default
             # font); a band's own font still comes after, on its cells.
-            band_f = "\\f0"
+            band_f = getattr(font_index_map, "default_cmd", "") or "\\f0"
             if header_rtf or watermark_rtf:
                 lines.append(C.HEADER_WRAPPER.format(
                     content=watermark_rtf + band_f + fs_cmd + "".join(header_rtf)))

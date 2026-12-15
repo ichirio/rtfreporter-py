@@ -40,7 +40,7 @@ def _font_key(font: str | None) -> str:
     from ._fonts import latin
     from .config import _opt
 
-    f = latin(font) or _opt("font") or "courier_new"
+    f = latin(font) or latin(_opt("font")) or "courier_new"
     return f.strip().lower()
 
 

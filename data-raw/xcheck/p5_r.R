@@ -146,4 +146,84 @@ local({
   assemble_rtf(c(n1, n2), file.path(d, "book_nototal.rtf"), overwrite = TRUE)
 })
 
+# ---- font-slots -----------------------------------------------------------------
+local({
+  nm <- "font_slots"
+  ja <- c(latin = "Times New Roman", east_asian = "MS Mincho")
+  ja_df <- data.frame(a = c("Age", "年齢"), b = c("1", "2"), stringsAsFactors = FALSE)
+  base_doc <- function(font = NULL, tfont = NULL, hfont = NULL, wm = NULL, tf = "table") {
+    df <- data.frame(a = c("x", "日本語"), b = c("1", "café"),
+                     stringsAsFactors = FALSE)
+    rtf_document(watermark = wm, style = rtf_style(title_format = tf)) |>
+      rtf_section(page = 1, secinfo = list(
+        header = rtf_header(rows = list(c(l = "HDR 日", r = "Page {PAGE}")), font = hfont),
+        footer = rtf_footer(rows = list(c(l = "FTR")), font = hfont))) |>
+      rtf_tables(rtftable(df, border = "tfl", font = font, col_rel_width = c(1, 1))) |>
+      rtf_titles(list("Title 表"), font = tfont) |>
+      rtf_footnotes(list("Foot"), font = tfont)
+  }
+  put(nm, "default", base_doc())
+  put(nm, "single_strings", base_doc(font = "Arial", tfont = "Calibri", hfont = "Times New Roman",
+                                     wm = rtf_watermark("DRAFT", font = "Arial"), tf = "text"))
+  local({
+    old <- options(rtfreporter.font = "Arial"); on.exit(options(old))
+    put(nm, "option_arial", base_doc(font = "Times New Roman"))
+  })
+  put(nm, "named_ja", rtf_document(font_lang = c(east_asian = "ja")) |>
+        rtf_tables(rtftable(ja_df, border = "tfl", font = ja)))
+  put(nm, "named_ansi", rtf_document() |> rtf_tables(rtftable(ja_df, border = "tfl", font = ja)))
+  for (lg in c("ja", "zh-Hans", "zh-Hant", "ko")) {
+    put(nm, paste0("lang_", lg), rtf_document(font_lang = c(east_asian = lg)) |>
+          rtf_tables(rtftable(ja_df, font = ja)))
+  }
+  put(nm, "lang_he", rtf_document(font_lang = c(complex = "he")) |>
+        rtf_tables(rtftable(ja_df, font = c(latin = "Arial", complex = "David"))))
+  put(nm, "two_charsets", rtf_document(font_lang = c(east_asian = "ja")) |>
+        rtf_tables(rtftable(ja_df, font = c(latin = "MS Gothic", east_asian = "MS Gothic"))))
+  for (tf in c("text", "table")) {
+    put(nm, paste0("title_", tf), rtf_document(font_lang = c(east_asian = "ja"),
+                                              style = rtf_style(title_format = tf)) |>
+          rtf_tables(rtftable(ja_df, border = "tfl")) |>
+          rtf_titles(list("表 14.1"), font = ja))
+  }
+  put(nm, "footnote", rtf_document(font_lang = c(east_asian = "ja")) |>
+        rtf_tables(rtftable(ja_df, border = "tfl")) |>
+        rtf_footnotes(list("注 note"), font = ja))
+  put(nm, "bands", rtf_document(font_lang = c(east_asian = "ja")) |>
+        rtf_section(page = 1, secinfo = list(
+          header = rtf_header(rows = list(c(l = "ヘッダ")), font = ja),
+          footer = rtf_footer(rows = list(c(l = "フッタ")), font = ja))) |>
+        rtf_tables(rtftable(ja_df, border = "tfl")))
+  put(nm, "missing_slot", rtf_document(font_table = list(list(name = c(
+        latin = "Courier New", east_asian = "MS Gothic")))) |>
+        rtf_tables(rtftable(ja_df, border = "tfl", font = "Arial")))
+  put(nm, "hansi", rtf_document() |>
+        rtf_tables(rtftable(ja_df, font = c(latin = "Arial", hansi = "Tahoma"))))
+  put(nm, "all_langs", rtf_document(font_lang = c(latin = "en", east_asian = "ja",
+                                                  complex = "ar")) |>
+        rtf_tables(rtftable(ja_df, font = c(latin = "Arial", east_asian = "MS Gothic",
+                                            complex = "Arial Unicode"))))
+  put(nm, "slotted_default", rtf_document(font_table = list(list(name = ja)),
+                                          font_lang = c(east_asian = "ja")) |>
+        rtf_section(page = 1, secinfo = list(
+          header = rtf_header(rows = list(c(l = "ヘッダ"))))) |>
+        rtf_tables(rtftable(ja_df, border = "tfl")))
+  local({
+    old <- options(rtfreporter.font = ja, rtfreporter.font_lang = c(east_asian = "ja"))
+    on.exit(options(old))
+    put(nm, "options", rtf_document() |> rtf_tables(rtftable(ja_df)))
+  })
+  d <- rtf_document() |> rtf_tables(rtftable(ja_df, font = ja))
+  put(nm, "config_ko", rtf_config(d, font_lang = c(east_asian = "ko")))
+  put(nm, "watermark", rtf_document(watermark = rtf_watermark("社外秘", font = ja)) |>
+        rtf_tables(rtftable(ja_df)))
+  one <- text_width_in("0", font = "Courier")
+  mixed <- "日本語abcＡ"
+  put_json(nm, "widths", list(
+    one = one, mixed = text_width_in(mixed, font = "Courier"),
+    mixed_ea = text_width_in(mixed, font = c(latin = "Courier", east_asian = "MS Gothic")),
+    mixed_cx = text_width_in(mixed, font = c(latin = "Courier", complex = "Arial")),
+    wide = rtfreporter:::.ea_wide_count(c("abc", "あア가", "é", NA))))
+})
+
 cat("wrote", root, "\n")
