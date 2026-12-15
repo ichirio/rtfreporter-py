@@ -65,7 +65,8 @@ def test_col_cell_by_name_pair():
 
 def test_col_cell_single_name():
     t = rtftable({"X": [1], "Y": [2]}, col_header=[[col_cell("Y", "why")], ["X", "Y"]])
-    sp = t.col_header[0].spans[0]
+    gap, sp = t.col_header[0].spans  # column X uncovered: an empty cell (R)
+    assert (gap.start, gap.end, gap.label) == (0, 0, "")
     assert (sp.start, sp.end, sp.label) == (1, 1, "why")
 
 

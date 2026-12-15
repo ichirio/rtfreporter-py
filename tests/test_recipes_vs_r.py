@@ -81,31 +81,15 @@ def test_pk_recipe_matches_r(tmp_path):
     assert _rendered(doc, tmp_path) == _golden("pk")
 
 
-def test_lb_recipe_matches_r(tmp_path):
-    lb = {
-        "PARAM": ["Alanine Aminotransferase (U/L)"] * 3
-        + ["Aspartate Aminotransferase (U/L)"] * 3,
-        "Baseline": ["Low", "Normal", "High"] * 2,
-        "A_Low": ["3", "1", "0", "2", "0", "0"],
-        "A_Normal": ["2", "45", "2", "3", "47", "1"],
-        "A_High": ["0", "3", "4", "0", "2", "5"],
-        "B_Low": ["2", "2", "0", "4", "1", "0"],
-        "B_Normal": ["1", "44", "3", "0", "43", "2"],
-        "B_High": ["0", "2", "4", "0", "3", "5"],
-    }
-    pages = rr.as_rtftables(lb, page_by="PARAM", drop_cols="PARAM", border="tfl")
-    pages = rr.set_col_header(
-        pages,
-        [rr.col_cell(("A_Low", "A_High"), "Drug A\nN=60"),
-         rr.col_cell(("B_Low", "B_High"), "Drug B\nN=58")],
-        ["Baseline"] + ["Low", "Normal", "High"] * 2,
-    )
-    doc = rr.rtf_document(page=rr.rtf_page(orientation="landscape"))
-    doc = rr.rtf_section(doc, header=rr.rtf_header(rows=[{"l": "Parameter: {PARAM}"}]))
-    doc = rr.rtf_tables(doc, pages,
-                        titles=[["Table 14.3.4.1",
-                                 "Shift from Baseline to Worst Post-baseline Category",
-                                 "<Safety Analysis Set>"]])
-    doc = rr.rtf_footnotes(doc, "Low / Normal / High: the site's reference range categories.",
-                           border=rr.rtf_border(top=True))
-    assert _rendered(doc, tmp_path) == _golden("lb")
+def test_lb_recipe_matches_r(tmp_path, monkeypatch):
+    # the docs' own LB block, run as a reader runs it
+    import re
+
+    md = (Path(__file__).resolve().parent.parent / "docs" / "recipes.md").read_text(
+        encoding="utf-8")
+    body = md.split("## 4. LB -- laboratory shift\n", 1)[1].split("\n## ", 1)[0]
+    code = re.findall(r"```python\n(.*?)```", body, re.S)[0]
+    monkeypatch.chdir(tmp_path)
+    exec("from rtfreporter import *\n" + code, {})
+    got = (tmp_path / "t-14-3-4-1.rtf").read_text(encoding="ascii").replace("\r\n", "\n")
+    assert got == _golden("lb")

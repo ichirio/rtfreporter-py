@@ -137,7 +137,7 @@ def test_rtf_header_source_round_trips_by_name():
                     for r in back.col_header] == [[(c.start, c.end, c.label, c.bold, c.border)
                                                     for c in r.spans or []]
                                                    for r in t.col_header]
-            assert back.col_header[0].spans[0].align == "right"
+            assert back.col_header[0].spans[1].align == "right"
         assert [c.header_align for c in back.col_spec] == ["left", "right", "right", "right"]
         assert back.border.header == t.border.header
     assert '"g 2": "High"' in src  # a non-identifier name is just a dict key
