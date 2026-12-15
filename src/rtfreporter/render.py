@@ -839,25 +839,35 @@ def render_header_footer(
         _first_not_none(hf.cell_padding_top_twips, doc_pad_t, 0),
         _first_not_none(hf.cell_padding_bottom_twips, doc_pad_b, 0),
     )
-    # the band's text colour (R #42)
-    color_idx = (color_index_map.get(hf.color.upper())
-                 if hf.color and color_index_map is not None else None)
 
     # The band's border is the whole zone's, resolved over the rows written
     # (after drop_empty_rows): top above the first, bottom below the last,
     # inside_h between rows, left / right / inside_v on each row's cells
     # (R .block_row_borders()).
-    row_borders = _block_row_borders(hf.border, [None] * len(rows))
+    # A row given as a dict with ``columns`` may carry its own border, whose
+    # sides win, and its own height, colour and emphasis.
+    from .header_footer import is_styled_row, row_cells
+
+    row_borders = _block_row_borders(
+        hf.border, [r.get("border") if is_styled_row(r) else None for r in rows])
 
     out_rows = []
     for row_idx, row in enumerate(rows):
-        cols_display, aligns = _hf_row_columns(row)
+        styled = is_styled_row(row)
+        row_rh = row.get("row_height_twips") if styled else None
+        row_rh_str = (rh_str if row_rh is None
+                      else C.ROW_HEIGHT_TEMPLATE.format(row_height_twips=int(row_rh)))
+        row_color = (row.get("color") if styled else None) or hf.color
+        color_idx = (color_index_map.get(row_color.upper())
+                     if row_color and color_index_map is not None else None)
+        emph = [bool(styled and row.get(f)) for f in ("bold", "italic", "underline")]
+        cols_display, aligns = _hf_row_columns(row_cells(row))
         n_cols = len(cols_display)
         cell_w = width // n_cols
         cellx = _cumsum([cell_w] * n_cols)
         # the last cell ends at the band's edge, whatever the division leaves
         cellx[-1] = int(width)
-        parts = [C.ROW_START, rh_str]
+        parts = [C.ROW_START, row_rh_str]
         for j, cx in enumerate(cellx):
             border_cmds = build_border_commands(
                 cell_edge_border(row_borders[row_idx], j, n_cols), color_index_map)
@@ -869,6 +879,14 @@ def render_header_footer(
             at = _ALIGN_CMD.get(aligns[i], r"\ql")
             txt = render_tokens(cols_display[i], current_page=current_page,
                                 total_pages=total_pages, markup=hf_markup)
+            # decorations inside-out, as a title cell's
+            if txt:
+                if emph[2]:
+                    txt = f"\\ul {txt}\\ulnone "
+                if emph[1]:
+                    txt = f"\\i {txt}\\i0 "
+                if emph[0]:
+                    txt = f"\\b {txt}\\b0 "
             if color_idx is not None and txt:
                 txt = f"\\cf{int(color_idx)} {txt}\\cf1 "
             parts.append(f"{at}\\li{int(pad_l)}\\ri{int(pad_r)}{hf_fs} {txt}\\cell")
@@ -1089,21 +1107,39 @@ def build_color_index_map(hex_colors: list[str]) -> dict:
 
 
 def collect_report_colors(report) -> list[str]:
+    from .header_footer import is_styled_row
+
     cols: list[str] = []
     if report.color_table:
         cols.extend(report.color_table)
     for sec in report.sections:
         for hf in (normalize_hf(sec.get("header")), normalize_hf(sec.get("footer"))):
-            if hf and hf.color:
-                cols.append(hf.color)  # the band's text colour, before its border's
-            if hf and hf.border:
+            if not hf:
+                continue
+            # the text colours (the band's, its rows'), then the band's border
+            # colours, then its rows' own borders' (R .hf_colors())
+            styled = [r for r in hf.rows if is_styled_row(r)]
+            cols.extend(c for c in [hf.color, *(r.get("color") for r in styled)] if c)
+            if hf.border:
                 cols.extend(collect_border_colors(hf.border))
+            for r in styled:
+                if r.get("border") is not None:
+                    cols.extend(collect_border_colors(r["border"]))
+    # each page's first content, title and footnote; then, last, a page's
+    # later segments (R: the table stays the one it was unless they add one)
+    def seg_colors(seg):
+        ct = seg.get("content")
+        if isinstance(ct, RtfTable):
+            cols.extend(_table_colors(ct))
+        cols.extend(text_block_colors(seg.get("title"), is_footer=False))
+        cols.extend(text_block_colors(seg.get("footnote"), is_footer=True))
+
     for page in report.pages:
-        for seg in page["segments"]:
-            ct = seg.get("content")
-            if isinstance(ct, RtfTable):
-                cols.extend(_table_colors(ct))
-            cols.extend(text_block_colors(seg.get("title"), is_footer=False))
+        if page["segments"]:
+            seg_colors(page["segments"][0])
+    for page in report.pages:
+        for seg in page["segments"][1:]:
+            seg_colors(seg)
     ti_border = (getattr(report, "title_style", None) or {}).get("border")
     if ti_border is not None:
         cols.extend(collect_border_colors(ti_border))
