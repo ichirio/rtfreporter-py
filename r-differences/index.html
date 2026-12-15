@@ -1779,6 +1779,11 @@ does the same job as its R counterpart:</p>
 <td><code>file_path=</code> (and <code>rtf_document(file=)</code>) also takes a <code>pathlib.Path</code></td>
 <td>Python's path type</td>
 </tr>
+<tr>
+<td><code>doc \|&gt; rtf_tables(t) \|&gt; generate_rtfreport()</code>, <code>tbl \|&gt; style_zone(...)</code></td>
+<td>also <code>doc.rtf_tables(t).generate_rtfreport()</code>, <code>tbl.style_zone(...)</code>: a method of the same name on <code>RtfDocument</code> (<code>rtf_titles</code>, <code>rtf_footnotes</code>, <code>rtf_tables</code>, <code>rtf_figures</code>, <code>rtf_section</code>, <code>rtf_layout</code>, <code>rtf_config</code>, <code>rtf_text_tokens</code>, <code>generate_rtfreport</code>) and <code>RtfTable</code> (<code>set_col_header</code>, <code>add_header_row</code>, <code>collapse_repeats</code>, <code>paginate_cols</code>, <code>set_decimal_split</code>, <code>style_body</code>, <code>style_cols</code>, <code>style_header</code>, <code>style_zone</code>, <code>header_map</code>, <code>rtf_columns</code>, <code>rtf_header_source</code>), which calls the function with the object first</td>
+<td>case (2): Python has no pipe operator, and nesting the calls reads inside out (#64)</td>
+</tr>
 </tbody>
 </table>
 <h2 id="r-graphics-devices-case-1-cannot-be-the-same">R graphics devices (case 1: cannot be the same)<a class="headerlink" href="#r-graphics-devices-case-1-cannot-be-the-same" title="Permanent link">&para;</a></h2>
