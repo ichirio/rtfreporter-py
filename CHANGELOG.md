@@ -118,6 +118,12 @@ The version is **0.5.0.dev0**.
 
   `RtfTable.copy()` stays (case 1).  Docs, examples and tests use R's names.
 
+- Docs: the home page, Get started and the README lead with `as_rtftables()` /
+  `rtfplot()` (frames, table objects and plots straight to RTF), say why so
+  little code is needed (no conversion code, ready-made cell formatting, built-in
+  formats, styles and layouts), list the inputs, and use R's function names in
+  their examples, with fictional data and one non-clinical example (#29).
+
 - `as_rtftables(blank_rows=)`: an integer position (and `BEFORE_FIRST` /
   `AFTER_LAST`) counts rows of the whole body, not of each page, as in R 0.9.0
   (R #1028).  Each blank is placed once, on the page its row lands on, at that

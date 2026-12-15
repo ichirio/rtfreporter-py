@@ -2,20 +2,29 @@
 
 **A Python toolkit for clinical RTF Tables, Listings and Figures (TLFs).**
 
-`rtfreporter` composes a Rich Text Format (RTF) document — the format regulators
-and medical writers still expect — directly from tabular data, with **no
-third-party RTF engine**. It is a faithful, Pythonic port of the R package
-[`rtfreporter`](https://github.com/ichirio/rtfreporter).
+Most data frames, table objects and plots become a paginated RTF report through
+**`as_rtftables()`** and **`rtfplot()`**, in a few lines. `rtfreporter` takes
+care of the clinical layout: column headers repeated on every page, groups
+continued with `(Cont.)`, footnotes, column paging for wide tables, and a
+layout that stays the same from run to run. It writes the RTF itself, with no
+third-party RTF engine, and is a port of the R package
+[`rtfreporter`](https://ichirio.github.io/rtfreporter/): same function names,
+same arguments, same output.
 
-- Build tables with multi-row **spanning column headers**, per-column
-  formatting, and the clinical **TFL border** convention.
-- Turn a **pandas** / **polars** DataFrame or a **great_tables** `GT` object
-  into paginated pages with one call (`as_rtftables`).
-- Running **headers / footers** with automatic page-number fields
-  (`{AUTO_PAGE}`, `{AUTO_TOTAL_PAGES}`).
-- **Titles / footnotes**, blank separator rows, `(Cont.)` continuation markers.
-- Embed **PNG / JPEG figures** at their native DPI.
-- A fluent, chainable document builder plus a plain functional layer.
+## Why so little code
+
+1. **No conversion code.** `as_rtftables()` reads almost any object, so there
+   is no code to write to convert it: pandas and polars frames, great_tables
+   `GT` objects, and the frames tableone, statsmodels and lifelines return.
+   `rtfplot()` does the same for plots.
+2. **Cell formatting is ready-made.** Functions such as `fmt_count_pct()`,
+   `fmt_value_paren()`, `fmt_round()`, `fmt_signif()` and `round_num()` (with
+   SAS or R rounding) come with the package. If your specification matches
+   them, you do not write them yourself.
+3. **Common formats, styles and layouts are built in.** The TFL table style and
+   `rtf_style()`, default column widths, decimal alignment
+   (`set_decimal_split()`), pagination with repeated headers and continued
+   titles, and column paging (`paginate_cols()`) are there to use as they are.
 
 ## Install
 
@@ -23,6 +32,35 @@ third-party RTF engine**. It is a faithful, Pythonic port of the R package
 pip install rtfreporter          # core (no hard dependencies)
 pip install "rtfreporter[all]"   # + pandas, polars, great_tables
 ```
+
+## Quickstart
+
+```python
+import pandas as pd
+from rtfreporter import (as_rtftables, generate_rtfreport, rtf_document,
+                         rtf_footer, rtf_header, rtf_section, rtf_tables)
+
+# fictional summary statistics
+dm = pd.DataFrame({
+    "Parameter": ["Age (years)", "", "", "Sex, n (%)", ""],
+    "Statistic": ["n", "Mean (SD)", "Median", "Female", "Male"],
+    "Placebo":   ["40", "54.3 (8.1)", "55.0", "22 (55.0)", "18 (45.0)"],
+    "Drug A":    ["41", "52.8 (9.4)", "52.0", "19 (46.3)", "22 (53.7)"],
+})
+
+doc = rtf_document()
+doc = rtf_tables(doc, as_rtftables(dm),
+                 titles=[["Table 14.1.1", "Demographic Characteristics"]],
+                 footnotes=[["Fictional data."]])
+doc = rtf_section(doc, header=rtf_header([{"l": "Study XYZ-001",
+                                           "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
+                  footer=rtf_footer([{"c": "CONFIDENTIAL"}]))
+generate_rtfreport(doc, "t_dm.rtf")
+```
+
+A great_tables `GT`, a polars frame or a matplotlib / seaborn / plotnine plot
+goes in the same way; see
+[Get started](https://ichirio.github.io/rtfreporter-py/getting-started/).
 
 ## Sample data and showcase
 
@@ -39,42 +77,6 @@ python examples/showcase_ae.py   # Adverse events by SOC / preferred term
 derived from the CDISC pilot study), vendored so the examples run with no R and
 no network -- see `examples/data/README.md` for provenance. Prefer generated
 data? `examples/adam_synthetic.py` is a seeded drop-in with the same columns.
-
-## Quickstart
-
-```python
-from rtfreporter import RtfDocument, header, footer
-
-doc = (
-    RtfDocument()
-    .add_section(
-        header=rtf_header([{"l": "Protocol XYZ", "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
-        footer=rtf_footer([{"c": "CONFIDENTIAL"}]),
-    )
-    .add_table(
-        {"Subject": ["001", "002", "003"], "Age": [34, 45, 28], "Sex": ["M", "F", "M"]},
-        title=["Table 14.1", "", "Demographic Characteristics"],
-        footnote=["Source: ADSL"],
-    )
-)
-
-doc.save("demographics.rtf")
-```
-
-From a DataFrame with automatic pagination:
-
-```python
-import pandas as pd
-from rtfreporter import RtfDocument, as_rtftables
-
-df = pd.DataFrame({"Arm": ["A"] * 40 + ["B"] * 40, "Subject": range(80)})
-pages = as_rtftables(df, split="group_force", group_col="Arm", max_rows=25)
-
-doc = RtfDocument()
-for page in pages:
-    doc.add_table(page, title=["Listing 16.1"])
-doc.save("listing.rtf")
-```
 
 ## Documentation
 

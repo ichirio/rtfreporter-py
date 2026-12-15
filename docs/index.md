@@ -4,22 +4,68 @@
 
 **A Python toolkit for clinical RTF Tables, Listings and Figures (TLFs).**
 
-`rtfreporter` composes a Rich Text Format (RTF) document — the format regulators
-and medical writers still expect — directly from tabular data, with **no
-third-party RTF engine**. It is a faithful port of the R package
+Most data frames, table objects and plots become a paginated RTF report through
+**`as_rtftables()`** and **`rtfplot()`**, in a few lines. `rtfreporter` takes
+care of the clinical layout: column headers repeated on every page, groups
+continued with `(Cont.)`, footnotes, column paging for wide tables, and a
+layout that stays the same from run to run. It writes the RTF itself, with no
+third-party RTF engine, and is a port of the R package
 [`rtfreporter`](https://ichirio.github.io/rtfreporter/): same function names,
 same arguments, same output.
 
-- Multi-row **spanning column headers**, per-column formatting, and the clinical
-  **TFL border** convention.
-- Turn a **pandas** / **polars** DataFrame or a **great_tables** `GT` object into
-  paginated pages with one call (`as_rtftables`).
-- Running **headers and footers** with live page-number fields
-  (`{AUTO_PAGE}`, `{AUTO_TOTAL_PAGES}`).
-- **Titles and footnotes**, blank separator rows, `(Cont.)` continuation markers.
-- Embed **PNG / JPEG figures** at their native DPI.
-- **Assemble** several rendered reports into one deliverable with a table of
-  contents.
+## Quickstart
+
+```python
+import pandas as pd
+from rtfreporter import (as_rtftables, generate_rtfreport, rtf_document,
+                         rtf_footer, rtf_header, rtf_section, rtf_tables)
+
+# fictional summary statistics
+dm = pd.DataFrame({
+    "Parameter": ["Age (years)", "", "", "Sex, n (%)", ""],
+    "Statistic": ["n", "Mean (SD)", "Median", "Female", "Male"],
+    "Placebo":   ["40", "54.3 (8.1)", "55.0", "22 (55.0)", "18 (45.0)"],
+    "Drug A":    ["41", "52.8 (9.4)", "52.0", "19 (46.3)", "22 (53.7)"],
+})
+
+doc = rtf_document()
+doc = rtf_tables(doc, as_rtftables(dm),
+                 titles=[["Table 14.1.1", "Demographic Characteristics"]],
+                 footnotes=[["Fictional data."]])
+doc = rtf_section(doc, header=rtf_header([{"l": "Study XYZ-001",
+                                           "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
+                  footer=rtf_footer([{"c": "CONFIDENTIAL"}]))
+generate_rtfreport(doc, "t_dm.rtf")
+```
+
+A great_tables `GT`, a polars frame or a matplotlib / seaborn / plotnine plot
+goes in the same way; see [Get started](getting-started.md).
+
+## Why so little code
+
+1. **No conversion code.** `as_rtftables()` reads almost any object, so there
+   is no code to write to convert it: pandas and polars frames, great_tables
+   `GT` objects, and the frames tableone, statsmodels and lifelines return.
+   `rtfplot()` does the same for plots.
+2. **Cell formatting is ready-made.** Functions such as `fmt_count_pct()`,
+   `fmt_value_paren()`, `fmt_round()`, `fmt_signif()` and `round_num()` (with
+   SAS or R rounding) come with the package. If your specification matches
+   them, you do not write them yourself.
+3. **Common formats, styles and layouts are built in.** The TFL table style and
+   `rtf_style()`, default column widths, decimal alignment
+   (`set_decimal_split()`), pagination with repeated headers and continued
+   titles, and column paging (`paginate_cols()`) are there to use as they are.
+
+## What goes in
+
+| Input | How |
+|---|---|
+| pandas / polars `DataFrame` or `Series`, a dict of columns, a list of row dicts | `as_rtftables(x)` directly |
+| great_tables `GT` (spanners, styles, row groups, footnotes) | `as_rtftables(gt)` directly |
+| tableone, statsmodels, lifelines results | take the frame they hold (`t1.tableone`, `fit.summary2().tables[1]`, `cph.summary`), then `as_rtftables()` |
+| matplotlib `Figure` / `Axes`, seaborn, plotnine | `rtfplot(fig)`, or straight into `rtf_figures()` |
+
+See [Importing tables](importing-tables.md) and [Figures](figures.md).
 
 ## Install
 
@@ -27,32 +73,6 @@ same arguments, same output.
 pip install rtfreporter          # core (no hard dependencies)
 pip install "rtfreporter[all]"   # + pandas, polars, great_tables
 ```
-
-## Quickstart
-
-```python
-from rtfreporter import RtfDocument, rtf_header, rtf_footer
-
-doc = (
-    RtfDocument()
-    .add_section(
-        header=rtf_header([
-            {"l": "Protocol XYZ", "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"},
-        ]),
-        footer=rtf_footer([{"c": "CONFIDENTIAL"}]),
-    )
-    .add_table(
-        {"Subject": ["001", "002", "003"], "Age": [34, 45, 28], "Sex": ["M", "F", "M"]},
-        title=["Table 14.1", "", "Demographic Characteristics"],
-        footnote=["Source: ADSL"],
-    )
-)
-
-doc.save("demographics.rtf")
-```
-
-The same report written in the R package's functional style works too — see the
-[Document API guide](document-api.md).
 
 ## Built on the R package
 
