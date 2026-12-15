@@ -751,6 +751,83 @@ class RtfTable:
             blank_rows=list(self.blank_rows),
         )
 
+    # -- R's piped verbs as methods (#64) -------------------------------------
+    # Each calls the function of the same name with this table first and
+    # returns what it returns, so ``tbl.set_col_header(...).style_zone(...)``
+    # chains as R's ``tbl |> set_col_header(...) |> style_zone(...)`` does.
+
+    def set_col_header(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.set_col_header` (``self`` is ``x``)."""
+        from .post_hoc import set_col_header
+
+        return set_col_header(self, *args, **kwargs)
+
+    def add_header_row(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.add_header_row` (``self`` is ``x``)."""
+        from .post_hoc import add_header_row
+
+        return add_header_row(self, *args, **kwargs)
+
+    def collapse_repeats(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.collapse_repeats` (``self`` is ``x``)."""
+        from .post_hoc import collapse_repeats
+
+        return collapse_repeats(self, *args, **kwargs)
+
+    def paginate_cols(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.paginate_cols` (``self`` is ``x``)."""
+        from .paginate_cols import paginate_cols
+
+        return paginate_cols(self, *args, **kwargs)
+
+    def set_decimal_split(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.set_decimal_split` (``self`` is ``x``)."""
+        from .style_verbs import set_decimal_split
+
+        return set_decimal_split(self, *args, **kwargs)
+
+    def style_body(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.style_body` (``self`` is ``x``)."""
+        from .style_verbs import style_body
+
+        return style_body(self, *args, **kwargs)
+
+    def style_cols(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.style_cols` (``self`` is ``x``)."""
+        from .style_verbs import style_cols
+
+        return style_cols(self, *args, **kwargs)
+
+    def style_header(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.style_header` (``self`` is ``x``)."""
+        from .style_verbs import style_header
+
+        return style_header(self, *args, **kwargs)
+
+    def style_zone(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.style_zone` (``self`` is ``x``)."""
+        from .style_verbs import style_zone
+
+        return style_zone(self, *args, **kwargs)
+
+    def header_map(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.header_map` (``self`` is ``x``)."""
+        from .post_hoc import header_map
+
+        return header_map(self, *args, **kwargs)
+
+    def rtf_columns(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.rtf_columns` (``self`` is ``x``)."""
+        from .post_hoc import rtf_columns
+
+        return rtf_columns(self, *args, **kwargs)
+
+    def rtf_header_source(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.rtf_header_source` (``self`` is ``x``)."""
+        from .post_hoc import rtf_header_source
+
+        return rtf_header_source(self, *args, **kwargs)
+
 
 def rtftable(
     data,

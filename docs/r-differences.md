@@ -69,6 +69,7 @@ does the same job as its R counterpart:
 | `rtf_document(font_lang = c(east_asian = "ja"))`, `options(rtfreporter.font_lang = )` | `rtf_document(font_lang={"east_asian": "ja"})`, `rtfreporter_options(font_lang=)` | a dict for a named vector.  R's fonts per script slot (`font = c(latin = , east_asian = )`) are not ported, so `font_lang` sets the document languages (`\deflang`, `\deflangfe`, `\adeflang`) and the latin language's `\fcharset` |
 | `rtf_config(font_lang = NA)` removes it | `rtf_config(font_lang=None)` removes it; not given leaves it | Python has no `NA`; as `rtf_config(watermark=None)` |
 | `generate_rtfreport(doc, file_path = "t.rtf")` | `file_path=` (and `rtf_document(file=)`) also takes a `pathlib.Path` | Python's path type |
+| `doc \|> rtf_tables(t) \|> generate_rtfreport()`, `tbl \|> style_zone(...)` | also `doc.rtf_tables(t).generate_rtfreport()`, `tbl.style_zone(...)`: a method of the same name on `RtfDocument` (`rtf_titles`, `rtf_footnotes`, `rtf_tables`, `rtf_figures`, `rtf_section`, `rtf_layout`, `rtf_config`, `rtf_text_tokens`, `generate_rtfreport`) and `RtfTable` (`set_col_header`, `add_header_row`, `collapse_repeats`, `paginate_cols`, `set_decimal_split`, `style_body`, `style_cols`, `style_header`, `style_zone`, `header_map`, `rtf_columns`, `rtf_header_source`), which calls the function with the object first | case (2): Python has no pipe operator, and nesting the calls reads inside out (#64) |
 
 ## R graphics devices (case 1: cannot be the same)
 

@@ -47,9 +47,9 @@ def test_generate_rtfreport_writes_the_documents_own_file(tmp_path):
     assert other.exists()
 
 
-def test_generate_rtfreport_needs_a_file():
-    with pytest.raises(ValueError, match="no file to write"):
-        rr.generate_rtfreport(_doc())
+def test_generate_rtfreport_with_no_file_returns_the_rtf_text():
+    # R 0.9.1 (rtfreporter#1174); the xcheck compares this text with R's files
+    assert rr.generate_rtfreport(_doc()).startswith("{\\rtf1")
 
 
 def test_generate_rtfreport_report_is_a_superseded_alias(tmp_path):

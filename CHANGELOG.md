@@ -10,6 +10,18 @@ The version is **0.5.0.dev0**.
 
 ### Added
 
+- R's piped verbs are also methods of the same name (#64), listed in
+  docs/r-differences.md as case (2): `RtfDocument.rtf_titles()`, `rtf_footnotes()`,
+  `rtf_tables()`, `rtf_figures()`, `rtf_section()`, `rtf_layout()`, `rtf_config()`,
+  `rtf_text_tokens()`, `generate_rtfreport()`, and `RtfTable.set_col_header()`,
+  `add_header_row()`, `collapse_repeats()`, `paginate_cols()`, `set_decimal_split()`,
+  `style_body()`, `style_cols()`, `style_header()`, `style_zone()`, `header_map()`,
+  `rtf_columns()`, `rtf_header_source()`.  `x.verb(...)` is `verb(x, ...)`, so
+  `rtf_document().rtf_tables(t).rtf_titles([...])` chains as R's `|>` does.
+- `generate_rtfreport(doc)` with no file (no `file_path` and no
+  `rtf_document(file=)`) returns the RTF text instead of raising, as R 0.9.1 does
+  (rtfreporter#1174).  The cross-check now compares this text with R's files.
+
 - `ard()` takes `denominator=` (the population frame, e.g. ADSL), `subject=` and
   `header_n=` (default `True`).  The header N (BIGN) is counted from the population,
   with distinct subjects when `subject` is given; an arm with no rows in `data` still
