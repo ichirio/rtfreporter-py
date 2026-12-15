@@ -16,6 +16,7 @@ anywhere an index is accepted.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -653,6 +654,10 @@ def _resolve_blank_rows(blank_rows, column_names, rows) -> list[int]:
                 f"got {item!r}. Use blank_rows_by_change() here instead."
             )
         else:
+            f = float(item)
+            if not math.isfinite(f) or f != math.trunc(f):
+                frac.append(item)
+                return
             iv = int(item)
             if iv < 0:
                 raise ValueError(
@@ -666,7 +671,16 @@ def _resolve_blank_rows(blank_rows, column_names, rows) -> list[int]:
             positions.add(iv + 1)
 
     out: list[int] = []
+    frac: list = []
     add(blank_rows)
+    if frac:
+        # not a whole number: an error naming the positions, as in R
+        # (R .check_blank_positions(), #853); before, it was truncated (#79)
+        raise ValueError(
+            "`blank_rows` positions must be whole numbers (0 before the first row, "
+            "k after row k, AFTER_LAST after the last), not "
+            f"{', '.join(str(v) for v in frac)}."
+        )
     if out:
         # past the table's last row: an error naming the positions, as in R
         # (R .check_blank_positions(), #853)

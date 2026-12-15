@@ -6,6 +6,7 @@ from helpers import render
 from rtfreporter import (
     AFTER_LAST,
     BEFORE_FIRST,
+    as_rtftables,
     blank_rows_by_change,
     blank_rows_by_rule,
     rtftable,
@@ -44,6 +45,14 @@ def test_position_past_the_last_row_is_an_error():
     # as R (#75): the error names the position and the table's rows
     with pytest.raises(ValueError, match="position 99 out of range: the table has 2 rows"):
         rtftable({"A": [1, 2]}, blank_rows=[99])
+
+
+def test_fractional_position_is_an_error():
+    # as R (#79): a fraction is not truncated; the error names it
+    with pytest.raises(ValueError, match="must be whole numbers .* not 2.5"):
+        rtftable({"A": [1, 2, 3]}, blank_rows=[2.5])
+    with pytest.raises(ValueError, match="must be whole numbers .* not 2.5"):
+        as_rtftables({"A": [1, 2, 3]}, blank_rows=[2.5])
 
 
 def test_by_change_positions():
