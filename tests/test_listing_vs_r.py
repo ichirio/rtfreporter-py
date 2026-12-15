@@ -11,6 +11,8 @@ import rtfreporter as rr
 
 ROOT = Path(__file__).parent
 GOLDEN = ROOT / "xcheck_golden" / "listing"
+if not (ROOT.parent / "data-raw" / "xcheck" / "listing_data.json").is_file():
+    pytest.skip("data-raw/xcheck/ is not here (an sdist): the R cross-check inputs are in the repository only", allow_module_level=True)
 AE = json.loads((ROOT.parent / "data-raw" / "xcheck" / "listing_data.json")
                 .read_text(encoding="utf-8"))
 EXP = json.loads((GOLDEN / "listing.json").read_text(encoding="utf-8"))

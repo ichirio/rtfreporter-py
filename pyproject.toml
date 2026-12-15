@@ -36,6 +36,8 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3 :: Only",
     "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
@@ -78,15 +80,16 @@ packages = ["src/rtfreporter"]
 "src/rtfreporter/py.typed" = "rtfreporter/py.typed"
 
 [tool.hatch.build.targets.sdist]
+# Anchored with "/": a bare "README.md" also took data-raw/ and examples/ READMEs.
 include = [
-    "src/rtfreporter",
-    "tests",
-    "docs",
-    "README.md",
-    "CHANGELOG.md",
-    "LICENSE",
-    "pyproject.toml",
-    "mkdocs.yml",
+    "/src/rtfreporter",
+    "/tests",
+    "/docs",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/pyproject.toml",
+    "/mkdocs.yml",
 ]
 
 [tool.ruff]
@@ -100,7 +103,9 @@ ignore = ["E501", "B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=rtfreporter --cov-report=term-missing --cov-fail-under=90"
+# The coverage gate (--cov ... --cov-fail-under=90) is in CI's command
+# (.github/workflows/tests.yml), not here: tests run from the sdist, where
+# pytest-cov may be absent and the repository-only tests skip.
 
 [tool.coverage.run]
 source = ["rtfreporter"]

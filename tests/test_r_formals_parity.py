@@ -17,9 +17,14 @@ import inspect
 import json
 from pathlib import Path
 
+import pytest
+
 import rtfreporter as rr
 
 SNAPSHOT = Path(__file__).resolve().parents[1] / "data-raw" / "r_api" / "r_formals.json"
+if not SNAPSHOT.is_file():
+    pytest.skip("data-raw/r_api/ is not here (an sdist): the R API snapshot is in the "
+                "repository only", allow_module_level=True)
 
 #: Documented in docs/r-differences.md ("Where the shape of a call differs"):
 #: ``rtf_section(secinfo = list(header, footer))`` takes keyword arguments here.
