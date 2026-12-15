@@ -4190,6 +4190,76 @@
         ],
         "count_blank_rows": true
       }
+    },
+    {
+      "id": "band_zone_border",
+      "why": "R 0.9.0: a band's and the footnote block's border is one zone (top on the first row, inside_h between rows, bottom on the last, left / right on the outer cells); a band's last cell ends at the band width.",
+      "data": {
+        "Item": [
+          "Age",
+          "Weight"
+        ],
+        "N": [
+          10,
+          11
+        ]
+      },
+      "as_rtftables": {},
+      "footnotes": [
+        {
+          "l": "Source: ADSL",
+          "r": "Run 1"
+        },
+        "Note: fictional data",
+        "Last line"
+      ],
+      "footnotes_style": {
+        "border": {
+          "top": true,
+          "inside_h": "dot",
+          "bottom": "double"
+        }
+      },
+      "header": [
+        {
+          "l": "Study XYZ-001",
+          "c": "Draft",
+          "r": "Page {PAGE} of {TOTAL_PAGES}"
+        },
+        {
+          "c": "Protocol XYZ-001"
+        },
+        {
+          "l": "Cut-off",
+          "r": "01JAN2026"
+        }
+      ],
+      "header_args": {
+        "width_twips": 9001,
+        "border": {
+          "top": true,
+          "inside_h": "dot",
+          "bottom": true,
+          "left": true,
+          "right": true
+        }
+      },
+      "footer": [
+        {
+          "l": "Program: t1.R",
+          "r": "CONFIDENTIAL"
+        },
+        {
+          "c": "Fictional data"
+        }
+      ],
+      "footer_args": {
+        "width_twips": 9001,
+        "border": {
+          "top": true,
+          "bottom": "double"
+        }
+      }
     }
   ]
 }

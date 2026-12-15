@@ -832,17 +832,24 @@ def render_header_footer(
     color_idx = (color_index_map.get(hf.color.upper())
                  if hf.color and color_index_map is not None else None)
 
+    # The band's border is the whole zone's, resolved over the rows written
+    # (after drop_empty_rows): top above the first, bottom below the last,
+    # inside_h between rows, left / right / inside_v on each row's cells
+    # (R .block_row_borders()).
+    row_borders = _block_row_borders(hf.border, [None] * len(rows))
+
     out_rows = []
     for row_idx, row in enumerate(rows):
         cols_display, aligns = _hf_row_columns(row)
         n_cols = len(cols_display)
         cell_w = width // n_cols
         cellx = _cumsum([cell_w] * n_cols)
-        border_cmds = (
-            build_border_commands(hf.border, color_index_map) if row_idx == 0 else ""
-        )
+        # the last cell ends at the band's edge, whatever the division leaves
+        cellx[-1] = int(width)
         parts = [C.ROW_START, rh_str]
-        for cx in cellx:
+        for j, cx in enumerate(cellx):
+            border_cmds = build_border_commands(
+                cell_edge_border(row_borders[row_idx], j, n_cols), color_index_map)
             if border_cmds or vpad_cmd:
                 parts.append(f"{border_cmds}{vpad_cmd}\\cellx{cx}")
             else:

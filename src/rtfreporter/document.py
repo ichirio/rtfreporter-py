@@ -1096,8 +1096,9 @@ def rtf_footnotes(
     Args:
         border: ``None`` (default) for **no rule** -- unlike the page footer,
             the footnote draws none unless asked.  A
-            :class:`~rtfreporter.Border` puts one on the first row, e.g.
-            ``border=rtf_border(top=True)``.
+            :class:`~rtfreporter.Border` is the whole block's: ``top`` above
+            the first row, ``inside_h`` between rows, ``bottom`` below the
+            last row, e.g. ``border=rtf_border(top=True)``.
         font_size_half_points, row_height_twips, markup, align: Style for the
             block, overriding the document default (see :func:`rtf_titles`).
         font: Font family for the block; declared in the font table as needed.

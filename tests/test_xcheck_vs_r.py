@@ -120,14 +120,20 @@ def render_case(case: dict) -> str:
         doc = rr.rtf_footnotes(doc, [case["footnotes"]], **_as_style(case.get("footnotes_style")))
 
     if case.get("header") is not None or case.get("footer") is not None:
+        # more band arguments, {"width_twips": , "border": {...}}
+        header_args = _as_style(case.get("header_args"))
+        footer_args = _as_style(case.get("footer_args"))
         header = (rr.rtf_header(case["header"],
-                                drop_empty_rows=bool(case.get("header_drop_empty_rows")))
+                                drop_empty_rows=bool(case.get("header_drop_empty_rows")),
+                                **header_args)
                   if case.get("header") else None)
         footer = None
         if case.get("footer") is not None:
-            border = None if case.get("footer_border") == "none" else rr.rtf_border(top=True)
-            footer = rr.rtf_footer(case["footer"], border=border,
-                                   drop_empty_rows=bool(case.get("footer_drop_empty_rows")))
+            footer_args.setdefault(
+                "border", None if case.get("footer_border") == "none" else rr.rtf_border(top=True))
+            footer = rr.rtf_footer(case["footer"],
+                                   drop_empty_rows=bool(case.get("footer_drop_empty_rows")),
+                                   **footer_args)
         doc = rr.rtf_section(doc, page=1, header=header, footer=footer)
 
     # The run tokens: a fixed program and time, so R and the port agree.
