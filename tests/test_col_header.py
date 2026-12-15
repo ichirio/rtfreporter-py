@@ -1,5 +1,7 @@
 """Column-header construction and rendering (col-header)."""
 
+import pytest
+
 from helpers import render
 from rtfreporter import col_cell, rtftable
 
@@ -67,13 +69,10 @@ def test_col_cell_single_name():
     assert (sp.start, sp.end, sp.label) == (1, 1, "why")
 
 
-def test_col_cell_reversed_range_normalized():
-    t = rtftable(
-        {"A": [1], "B": [2], "C": [3]},
-        col_header=[[col_cell((2, 0), "rev")], ["A", "B", "C"]],
-    )
-    sp = t.col_header[0].spans[0]
-    assert sp.start == 0 and sp.end == 2
+def test_col_cell_reversed_range_is_an_error():
+    # R: "`pos` start must be <= end." when the cell is built
+    with pytest.raises(ValueError, match="start must be <= end"):
+        col_cell((2, 0), "rev")
 
 
 def test_header_label_renders_in_rtf():

@@ -61,7 +61,7 @@ def test_resolve_meta_tokens_variants():
 
 
 def test_resolve_meta_tokens_rejects_unknown():
-    with pytest.raises(ValueError, match="Unknown gt read_meta token"):
+    with pytest.raises(ValueError, match="Unknown gt `read_meta` token"):
         resolve_meta_tokens(["nope"], GT_META_TOKENS, "gt")
 
 

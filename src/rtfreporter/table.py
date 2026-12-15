@@ -117,6 +117,24 @@ class _ColCellSpec:
     border: Border | None = None
 
 
+def _check_col_cell_pos(pos) -> None:
+    """col_cell(pos)'s checks, made when the cell is built (R)."""
+    if callable(pos):
+        return
+    parts = list(pos) if isinstance(pos, (list, tuple)) else [pos]
+    ok = 1 <= len(parts) <= 2 and all(
+        isinstance(p, str) and p or
+        (isinstance(p, int) and not isinstance(p, bool)) for p in parts)
+    if not ok:
+        raise ValueError("`pos` must be a number or a column name of length 1 or 2, "
+                         "or a selector function such as col_key().")
+    nums = [p for p in parts if not isinstance(p, str)]
+    if any(p < 0 for p in nums):
+        raise ValueError("`pos` values must be >= 0.")
+    if len(nums) == 2 and nums[0] > nums[1]:
+        raise ValueError("`pos` start must be <= end.")
+
+
 def col_cell(
     pos,
     label: str = "",
@@ -145,6 +163,7 @@ def col_cell(
         raise ValueError('`align` must be None, "left", "center", or "right".')
     if border is not None and not isinstance(border, Border):
         raise TypeError("`border` must be None or a Border object.")
+    _check_col_cell_pos(pos)
     return _ColCellSpec(
         pos=pos,
         label="" if label is None else str(label),
@@ -169,6 +188,17 @@ def rtf_col_header(*rows) -> list:
         ...     ["Item", "N", "Mean"],
         ... )
     """
+    # Label rows (lists of several strings) give one label per column, so
+    # they must be the same length (R #594 E5); rows are counted from 1, as
+    # the arguments are.
+    is_lab = [isinstance(r, (list, tuple)) and len(r) > 1 and all(isinstance(v, str) for v in r)
+              for r in rows]
+    n_lab = [len(r) for r, lab in zip(rows, is_lab, strict=True) if lab]
+    if len(set(n_lab)) > 1:
+        which = ", ".join(str(i + 1) for i, lab in enumerate(is_lab) if lab)
+        raise ValueError("rtf_col_header(): the label rows must have one label per column, "
+                         f"so the same length; rows {which} have "
+                         f"{', '.join(map(str, n_lab))} labels.")
     return list(rows)
 
 
@@ -859,6 +889,37 @@ class RtfTable:
         return rtf_header_source(self, *args, **kwargs)
 
 
+def _check_rtftable_args(a: dict) -> None:
+    """rtftable()'s argument checks, with R's messages."""
+    from ._rtext import _is_whole, check_flag, check_twips
+
+    if a["row_height_exact"] is not _DEFAULT_FALSE:
+        check_flag(a["row_height_exact"], "row_height_exact")
+    check_flag(a["read_attributes"], "read_attributes")
+    for nm in ("table_width_twips", "row_height_twips", "header_row_height_twips",
+               "blank_row_height_twips", "cell_padding_left_twips",
+               "cell_padding_right_twips", "cell_padding_top_twips",
+               "cell_padding_bottom_twips"):
+        check_twips(a[nm], nm)
+    fs = a["font_size_half_points"]
+    if fs is not None and (not _is_whole(fs) or fs < 1):
+        raise ValueError("`font_size_half_points` must be a single positive integer "
+                         "(half-points).")
+    cha = a["col_header_align"]
+    if cha is not None:
+        vals = [cha] if isinstance(cha, str) else list(cha)
+        if not all(v in ("left", "center", "right") for v in vals):
+            raise ValueError('`col_header_align` values must be "left", "center", '
+                             'or "right".')
+    brn = a["blank_row_normalize"]
+    if brn is not None and brn != "none":
+        vals = [brn] if isinstance(brn, str) else list(brn)
+        bad = [v for v in vals if v not in ("detect", "collapse")]
+        if bad:
+            raise ValueError('`blank_row_normalize` must be a subset of c("detect", '
+                             '"collapse") (or "none" / None); got: ' + ", ".join(map(str, bad)))
+
+
 def rtftable(
     data,
     col_header=None,
@@ -935,6 +996,11 @@ def rtftable(
         table_width_pct: Table width as a percentage ``(0, 100]`` of writable
             width (convenience alias for ``table_width_pct_of_writable * 100``).
     """
+    _check_rtftable_args(locals())
+    if blank_row_normalize is None or blank_row_normalize == "none":
+        blank_row_normalize = ()
+    elif isinstance(blank_row_normalize, str):
+        blank_row_normalize = (blank_row_normalize,)
     column_names, rows = _coerce_data(data)
     ncols = len(column_names)
     # the whole-table settings left at their default: an rtf_style() table

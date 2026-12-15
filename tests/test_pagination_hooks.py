@@ -44,10 +44,10 @@ def test_as_rtftables_split_none_one_page():
 
 
 def test_as_rtftables_split_rows():
-    """`split_rows` cuts once at position 2; `max_rows` would size pages."""
+    """`split_rows` are cut positions, not a page size (R)."""
     pages = rr.as_rtftables(_df(), split="rows", split_rows=2)
     assert [len(p.rows) for p in pages] == [2, 4]
-    sized = rr.as_rtftables(_df(), split="rows", max_rows=2)
+    sized = rr.as_rtftables(_df(), split="rows", split_rows=[2, 4])
     assert [len(p.rows) for p in sized] == [2, 2, 2]
 
 

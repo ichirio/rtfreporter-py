@@ -100,9 +100,11 @@ def stub_cols(
         raise ValueError("`vars` needs at least two columns (parent, then leaf) to merge.")
     if label is not None and not isinstance(label, str):
         raise ValueError("`label` must be None or a single string.")
-    indent = int(indent)
-    if indent < 0:
+    from ._rtext import _is_whole
+
+    if not _is_whole(indent) or indent < 0:
         raise ValueError("`indent` must be a single non-negative integer.")
+    indent = int(indent)
 
     modes = _resolve_group_summary(group_summary)
     empty_mode = "empty" in modes

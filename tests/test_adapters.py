@@ -58,7 +58,7 @@ def test_split_rows_multiple_cuts():
 def test_max_rows_is_the_fixed_page_size():
     """Use `max_rows` when you want equal-sized pages."""
     df = pd.DataFrame({"ID": list(range(10))})
-    pages = rr.as_rtftables(df, split="rows", max_rows=4)
+    pages = rr.as_rtftables(df, split="group_force", max_rows=4)
     assert [p.nrows for p in pages] == [4, 4, 2]
 
 

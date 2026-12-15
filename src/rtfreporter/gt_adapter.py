@@ -53,6 +53,9 @@ GT_META_TOKENS = (
     "styles",
 )
 
+#: The token a data frame's ``read_meta`` may name (R's data.frame adapter).
+FRAME_META_TOKENS = ("labels",)
+
 # solid/double/dashed/dotted/hidden -> rtfreporter border styles.
 _BORDER_STYLE_MAP = {
     "solid": "single",
@@ -123,10 +126,19 @@ def resolve_meta_tokens(read, allowed, label: str) -> tuple[str, ...]:
         ) from exc
     bad = [t for t in tokens if t not in allowed]
     if bad:
-        raise ValueError(
-            f"Unknown {label} read_meta token(s): {sorted(bad)}. "
-            f"Allowed: {list(allowed)}."
-        )
+        # a token only another adapter reads is skipped (a list mixing
+        # adapters shares one `read_meta`); one no adapter reads stops (R)
+        everything = (*GT_META_TOKENS, *FRAME_META_TOKENS)
+        unknown = [t for t in bad if t not in everything]
+        if unknown:
+            def q(ts):
+                return ", ".join(f"‘{t}’" for t in ts)
+            others = [t for t in everything if t not in allowed]
+            raise ValueError(
+                f"Unknown {label} `read_meta` token(s): {q(unknown)}.  Allowed: "
+                f"{q(allowed)}; tokens only another adapter reads are skipped: {q(others)}"
+            )
+        tokens = [t for t in tokens if t not in bad]
     return tuple(tokens)
 
 

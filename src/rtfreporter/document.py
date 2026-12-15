@@ -46,6 +46,11 @@ def _font_names(font_table) -> list[str] | None:
         return None
     if isinstance(font_table, str):
         font_table = [font_table]
+    if not font_table:
+        raise ValueError(
+            "`font_table` must be a non-empty list of fonts, each a list with a `name`: "
+            "a family name, or a named vector of them per script slot, e.g. "
+            '[{"name": "Arial"}].')
     names = []
     for f in font_table:
         name = f.get("name") if isinstance(f, dict) else f

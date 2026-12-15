@@ -19,7 +19,15 @@ from typing import Any
 
 from . import gt_adapter
 from ._inputs import MULTI_SEP, check_index, read_input
-from ._rtext import is_logical, is_na, match_arg, r_as_character
+from ._rtext import (
+    _is_whole,
+    check_col_ref,
+    check_flag,
+    is_logical,
+    is_na,
+    match_arg,
+    r_as_character,
+)
 from ._run_tokens import _merge_page_values
 from .blank_rows import blank_rows_by_change
 from .borders import TableBorder
@@ -73,6 +81,10 @@ def _coerce_input(x, read_meta, header_sep, index=None) -> _Coerced:
             column_widths_twips=res.column_widths_twips,
         )
 
+    # a data frame reads only "labels" (which pandas / polars have no
+    # standard place for, so it is accepted and has nothing to read); a typo
+    # is an error, as in R
+    gt_adapter.resolve_meta_tokens(read_meta, gt_adapter.FRAME_META_TOKENS, "data frame")
     if hasattr(x, "column_names") and hasattr(x, "rows") and not hasattr(x, "columns"):
         # a Frame (build_listing, stub_cols)
         column_names, rows, multi = list(x.column_names), [list(r) for r in x.rows], False
@@ -1327,6 +1339,26 @@ def _expand_between_groups(blank_rows, group_idx, group_by="auto"):
     return blank_rows
 
 
+def _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
+                       blank_row_first, blank_row_end, count_blank_rows) -> None:
+    """as_rtftables()'s argument checks, with R's messages."""
+    if max_rows is not None and (not _is_whole(max_rows) or max_rows < 1):
+        raise ValueError("`max_rows` must be a single positive whole number (rows) or None.")
+    if not _is_whole(min_group_rows) or min_group_rows < 0:
+        raise ValueError("`min_group_rows` must be a single non-negative whole number (rows).")
+    if not isinstance(cont_label, str):
+        raise ValueError('`cont_label` must be a single string, e.g. " (Cont.)".')
+    check_flag(blank_row_first, "blank_row_first")
+    check_flag(blank_row_end, "blank_row_end")
+    check_flag(count_blank_rows, "count_blank_rows")
+    if split_rows is not None:
+        pos = split_rows if isinstance(split_rows, (list, tuple)) else [split_rows]
+        if not pos or not all(_is_whole(p) for p in pos):
+            raise ValueError("`split_rows` must be whole row positions (numbers) or None.")
+    elif split == "rows":
+        raise ValueError('`split_rows` is required when split = "rows".')
+
+
 def as_rtftables(
     x,
     *,
@@ -1384,8 +1416,10 @@ def as_rtftables(
             built-in strategies are named by string, and a unique prefix is
             enough (``"group_s"``), as with R's ``match.arg()``; a callable is
             the custom-split hook (R's ``split = <function>``).
-        split_rows: For ``split="rows"`` -- an int page size or explicit cut
-            positions.
+        split_rows: For ``split="rows"`` (and required by it): the row
+            position(s) to cut **before**, 0-based whole numbers --
+            ``split_rows=2`` gives pages of rows 0-1 and 2 onwards.  For
+            equal-sized pages use ``split="group_force"`` with ``max_rows``.
         max_rows: Max data rows per page (required by the group splits).
         group_col: The grouping column (index or name) for group/value splits,
             ``collapse_repeats`` grouping, and between-group blank rows.
@@ -1449,8 +1483,7 @@ def as_rtftables(
             :func:`~rtfreporter.auto_col_widths`, so long labels do not wrap.
             Computed once on the whole table and applied to every page.
             Ignored when explicit ``column_widths_twips`` / ``col_rel_width``
-            are given.  Legacy note: not yet
-            implemented (raises).
+            are given.
         table_width_twips: Total table width in twips, forwarded to
             :func:`~rtfreporter.rtftable`.
         style: A shared table style forwarded to :func:`~rtfreporter.rtftable`.
@@ -1488,6 +1521,10 @@ def as_rtftables(
     if not callable(split):
         split = match_arg(split, _SPLITS, "split")
     group_by = match_arg(group_by, _GROUP_BYS, "group_by")
+    _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
+                       blank_row_first, blank_row_end, count_blank_rows)
+    if na is None:
+        na = ""                      # R: NULL -> ""
     is_list = isinstance(x, (list, tuple)) and not (x and isinstance(x[0], dict))
     if first_rows is not None:
         first_rows = _check_first_rows(first_rows, "as_rtftables")
@@ -1589,7 +1626,7 @@ def as_rtftables(
     # Built on the whole body, a constant intermediate level would collapse
     # into one stub row spanning every group, and the groups would fragment.
     if split == "by_value" and spec is not None:
-        gi = _resolve_index(group_col, column_names) if group_col is not None else 0
+        gi = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else 0
         gval = [_as_text(r[gi]) for r in rows]
         tk = {k: v for k, v in table_kwargs.items()
               if k not in ("table_width_twips", "style")}
@@ -1692,7 +1729,7 @@ def as_rtftables(
 
     # Resolve carrier / grouping / sort columns on the (possibly reshaped) body.
     drop_idx = _resolve_indices(drop_cols, column_names)
-    group_idx = _resolve_index(group_col, column_names) if group_col is not None else None
+    group_idx = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else None
     sort_idx = _resolve_indices(sort_by, column_names)
     collapse_idx = _resolve_indices(collapse_repeats, column_names)
 

@@ -152,6 +152,10 @@ def blank_rows_by_change(
 
 def blank_rows_by_rule(col, pattern: str, where: str = "before") -> BlankRowsByRule:
     """Build a spec that inserts a blank row before/after regex matches in ``col``."""
+    if not isinstance(col, (str, int)) or isinstance(col, bool):
+        raise ValueError("`col` must be a single column name.")
+    if not isinstance(pattern, str):
+        raise ValueError("`pattern` must be a single regular expression.")
     where = match_arg(where, ("before", "after"), "where")
     return BlankRowsByRule(col, pattern, where)
 

@@ -112,6 +112,14 @@ def rtf_table_style(
         cell_padding_top_twips, cell_padding_bottom_twips: Cell padding above /
             below the text, in twips.
     """
+    from ._rtext import check_twips
+
+    for nm, v in (("cell_padding_left_twips", cell_padding_left_twips),
+                  ("cell_padding_right_twips", cell_padding_right_twips),
+                  ("row_height_twips", row_height_twips),
+                  ("cell_padding_top_twips", cell_padding_top_twips),
+                  ("cell_padding_bottom_twips", cell_padding_bottom_twips)):
+        check_twips(v, nm)
     for b, name in (
         (border_header, "border_header"),
         (border_spanning, "border_spanning"),

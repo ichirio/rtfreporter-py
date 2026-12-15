@@ -359,7 +359,8 @@ def listing_spec(cols, type="multiline", sep=None, spacer=None, spacer_rel_width
         raise ValueError("`cols` is required: the printed columns, in order.")
     if isinstance(cols, (ListingCol, str)):
         cols = [cols]
-    cols = list(cols)
+    # R's named list: the names are labels for the reader, the values the columns
+    cols = list(cols.values()) if isinstance(cols, dict) else list(cols)
     if not cols:
         raise ValueError("`cols` must be a non-empty list of listing_col() objects "
                          "(or column names).")
