@@ -102,6 +102,19 @@ The version is **0.5.0.dev0**.
 
 ### Changed
 
+- `as_rtftables(blank_rows=)`: an integer position (and `BEFORE_FIRST` /
+  `AFTER_LAST`) counts rows of the whole body, not of each page, as in R 0.9.0
+  (R #1028).  Each blank is placed once, on the page its row lands on, at that
+  page's foot when the row ends it; a page no position falls on gets none.
+  `page_by` slices the positions into each partition.  Under
+  `count_blank_rows=True` a blank before the first row takes a row of page 1, a
+  position the cut leaves at the top of a later page is dropped, and a page of
+  blank rows alone is not made.  With `split="by_value"` and a stub, each value's
+  page is a body of its own, as in R.  Checked against R (`blank_rows_whole_body*`,
+  `blank_rows_by_value_stub`) (#39).
+- docs/r-differences.md: page values from R-only sources (a `gt_group` member's
+  tfrmt note, an rtables page's `page_titles`) are listed as case (1) (#39).
+
 - The header / footer band's border and the footnote block's border are one zone,
   as in R 0.9.0: `top` on the first row, `inside_h` between rows, `bottom` on the
   last row, and `left` / `right` / `inside_v` on each row's cells (before, the whole

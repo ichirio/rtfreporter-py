@@ -56,6 +56,10 @@ def render_case(case: dict) -> str:
     if isinstance(kwargs.get("stub"), dict):
         kwargs["stub"] = rr.stub_spec(**kwargs["stub"])
 
+    # blank_rows: "BEFORE_FIRST" / "AFTER_LAST" name the sentinels (R's 0 / -1)
+    if isinstance(kwargs.get("blank_rows"), list):
+        kwargs["blank_rows"] = [getattr(rr, b) if b in ("BEFORE_FIRST", "AFTER_LAST") else b
+                                for b in kwargs["blank_rows"]]
     watch = kwargs.pop("blank_rows_by_change", None)
     if watch is not None:
         kwargs["blank_rows"] = rr.blank_rows_by_change(watch)
