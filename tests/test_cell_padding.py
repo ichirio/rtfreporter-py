@@ -26,8 +26,8 @@ def test_table_padding_wins_over_doc():
 def test_document_style_padding():
     doc = RtfDocument(
         style=rtf_style(cell_padding_left_twips=25, cell_padding_right_twips=15)
-    ).add_table({"A": [1]})
-    rtf = doc.to_rtf()
+    ).rtf_tables({"A": [1]})
+    rtf = doc.generate_rtfreport()
     assert "\\li25\\ri15" in rtf
 
 

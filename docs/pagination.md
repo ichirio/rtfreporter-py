@@ -131,14 +131,12 @@ A split function that returns anything other than a list of `Frame` raises
 Each page is an ordinary `RtfTable`; feed them to a document in order:
 
 ```python
-from rtfreporter import RtfDocument, header
+from rtfreporter import generate_rtfreport, rtf_document, rtf_header, rtf_section, rtf_tables
 
-doc = RtfDocument().add_section(
-    header=rtf_header([{"r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}])
-)
-for page in pages:
-    doc = doc.add_table(page, title=["Listing 16.2.1"])
-doc.save("listing.rtf")
+doc = rtf_section(rtf_document(),
+                  header=rtf_header([{"r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]))
+doc = rtf_tables(doc, pages, titles=[["Listing 16.2.1"]])
+generate_rtfreport(doc, "listing.rtf")
 ```
 
 See the runnable [`examples/pagination.py`](https://github.com/ichirio/rtfreporter-py/blob/main/examples/pagination.py).

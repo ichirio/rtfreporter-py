@@ -26,7 +26,7 @@ AE = pd.DataFrame({"SOC": ["Cardiac", "Cardiac", "Skin"],
 
 
 def _rtf(pages):
-    return rr.rtf_tables(rr.rtf_document(), pages).to_rtf()
+    return rr.rtf_tables(rr.rtf_document(), pages).generate_rtfreport()
 
 
 def _golden(name):

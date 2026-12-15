@@ -67,16 +67,16 @@ def build_table():
 
 
 def build() -> RtfDocument:
-    return RtfDocument().add_table(
+    return RtfDocument().rtf_tables(
         build_table(),
-        title=["Table 14.2", "", "Summary of Liver Function Tests"],
-        footnote=["Values are arithmetic means.", "^{2} Total bilirubin."],
+        titles=[["Table 14.2", "", "Summary of Liver Function Tests"]],
+        footnotes=[["Values are arithmetic means.", "^{2} Total bilirubin."]],
     )
 
 
 def main() -> str:
     doc = build()
-    rtf = doc.to_rtf()
+    rtf = doc.generate_rtfreport()
 
     assert rtf.startswith("{\\rtf1"), "output must start with {\\rtf1"
     assert rtf.count("{") == rtf.count("}"), "RTF group braces must balance"
@@ -86,7 +86,7 @@ def main() -> str:
     assert "\\red0\\green51\\blue102" in rtf, "custom border colour should be registered"
 
     out_path = os.path.join(os.path.dirname(__file__), "styling.rtf")
-    doc.save(out_path)
+    doc.generate_rtfreport(out_path)
     print(f"Wrote {out_path} ({len(rtf):,} bytes)")
     return out_path
 

@@ -386,7 +386,7 @@ def test_full_featured_end_to_end(base_df):
         .tab_source_note("Source: xyz")
     )
     tbl = rr.as_rtftable(t)
-    rtf = RtfDocument().add_table(tbl).to_rtf()
+    rtf = RtfDocument().rtf_tables(tbl).generate_rtfreport()
     assert rtf.startswith("{\\rtf1")
     assert rtf.count("{") == rtf.count("}")
 

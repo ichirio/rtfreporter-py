@@ -23,7 +23,7 @@ VALS = {"group": ["P1", "P2"], "n_pbo": [120, 118], "n_drug": [121, 117]}
 
 
 def _rtf(pages):
-    return rr.rtf_tables(rr.rtf_document(), pages, auto_title=True).to_rtf()
+    return rr.rtf_tables(rr.rtf_document(), pages, auto_title=True).generate_rtfreport()
 
 
 def _golden(name):

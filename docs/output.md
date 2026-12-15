@@ -21,17 +21,18 @@ generate_rtfreport(doc, "report.rtf", overwrite=True)  # replaces it
 ```
 
 To keep the bytes in memory instead — to write them yourself, hash them, or diff
-two runs — use `to_rtf()`:
+two runs — call `generate_rtfreport()` with no file: it returns the RTF text
+(when the document names no file with `rtf_document(file=)`):
 
 ```python
-from rtfreporter import to_rtf
+from rtfreporter import generate_rtfreport
 
-rtf = to_rtf(doc)
+rtf = generate_rtfreport(doc)
 assert rtf.startswith("{" + chr(92) + "rtf1")
 ```
 
-The fluent equivalents are `doc.save(path)` (which defaults to
-`overwrite=True`) and `doc.to_rtf()`.
+The method forms are `doc.generate_rtfreport(path)` and
+`doc.generate_rtfreport()`.
 
 ## What the output looks like
 
@@ -41,7 +42,7 @@ between systems, opened by old versions of Word, or committed to a repository
 with strict encoding rules:
 
 ```python
-rtf = to_rtf(doc)
+rtf = generate_rtfreport(doc)
 assert all(ord(ch) < 128 for ch in rtf)
 ```
 

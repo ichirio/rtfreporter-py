@@ -16,21 +16,21 @@ def _two_sections(**section_kw):
 
 
 def test_document_watermark_on_every_section():
-    assert _two_sections().to_rtf().count(SHAPE) == 2
+    assert _two_sections().generate_rtfreport().count(SHAPE) == 2
 
 
 def test_a_section_can_switch_it_off_or_change_it():
-    assert _two_sections(watermark=None).to_rtf().count(SHAPE) == 1
+    assert _two_sections(watermark=None).generate_rtfreport().count(SHAPE) == 1
     rtf = _two_sections(watermark=rr.rtf_watermark("FINAL", angle=0))
-    assert "FINAL" in rtf.to_rtf() and "DRAFT" in rtf.to_rtf()
+    assert "FINAL" in rtf.generate_rtfreport() and "DRAFT" in rtf.generate_rtfreport()
 
 
 def test_rtf_config_sets_and_removes():
     doc = rr.rtf_tables(rr.rtf_document(), [rr.rtftable({"A": ["1"]})])
     on = rr.rtf_config(doc, watermark="COPY")
-    assert "COPY" in on.to_rtf()
-    assert SHAPE not in rr.rtf_config(on, watermark="").to_rtf()
-    assert "COPY" in rr.rtf_config(on, page={"orientation": "portrait"}).to_rtf()
+    assert "COPY" in on.generate_rtfreport()
+    assert SHAPE not in rr.rtf_config(on, watermark="").generate_rtfreport()
+    assert "COPY" in rr.rtf_config(on, page={"orientation": "portrait"}).generate_rtfreport()
 
 
 def test_watermark_is_validated():

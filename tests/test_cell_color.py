@@ -31,22 +31,19 @@ def test_color_index_map_starts_at_three():
 
 
 def test_collect_report_colors_dedups_and_skips_bw():
-    doc = (
-        RtfDocument()
-        .add_table(style_body(rtftable({"A": [1]}), color="#003366"))
-    )
+    doc = RtfDocument().rtf_tables(style_body(rtftable({"A": [1]}), color="#003366"))
     colors = collect_report_colors(doc._report())
     assert colors == ["#003366"]
 
 
 def test_black_and_white_excluded_from_collection():
-    doc = RtfDocument().add_table(style_body(rtftable({"A": [1]}), color="#000000"))
+    doc = RtfDocument().rtf_tables(style_body(rtftable({"A": [1]}), color="#000000"))
     assert collect_report_colors(doc._report()) == []
 
 
 def test_document_registers_color_and_uses_index():
-    doc = RtfDocument().add_table(style_body(rtftable({"A": [1]}), color="#003366"))
-    rtf = doc.to_rtf()
+    doc = RtfDocument().rtf_tables(style_body(rtftable({"A": [1]}), color="#003366"))
+    rtf = doc.generate_rtfreport()
     assert "\\red0\\green51\\blue102" in rtf
     assert "\\cf3 1\\cf1 " in rtf  # first custom color -> index 3
 
@@ -58,9 +55,12 @@ def test_body_color_render_helper_has_no_map_by_default():
 
 
 def test_two_colors_get_distinct_indices():
-    doc = RtfDocument().add_table(
-        style_body(style_body(rtftable({"A": [1], "B": [2]}), cols=0, color="#FF0000"),
-                   cols=1, color="#00FF00")
+    doc = RtfDocument().rtf_tables(
+        style_body(
+            style_body(rtftable({"A": [1], "B": [2]}), cols=0, color="#FF0000"),
+            cols=1,
+            color="#00FF00",
+        )
     )
-    rtf = doc.to_rtf()
+    rtf = doc.generate_rtfreport()
     assert "\\cf3 " in rtf and "\\cf4 " in rtf

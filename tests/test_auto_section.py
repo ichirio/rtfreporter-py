@@ -62,7 +62,7 @@ def test_rendered_output_matches_r(named_pages, running):
     doc = rr.rtf_tables(
         rr.rtf_section(rr.rtf_document(), header=running), named_pages, auto_section=True
     )
-    rtf = rr.to_rtf(doc)
+    rtf = rr.generate_rtfreport(doc)
     assert _header_bands(rtf) == [
         "Protocol ABC Page Demographics",
         "Protocol ABC Page Adverse_Events",
@@ -138,15 +138,6 @@ def test_by_value_pages_are_named_and_section(running):
         rr.rtf_section(rr.rtf_document(), header=running), pages, auto_section=True
     )
     assert [list(s["header"].rows[-1].values())[0] for s in doc._report().sections] == ["ALT", "AST"]
-
-
-def test_fluent_add_tables_supports_auto_section(named_pages, running):
-    doc = (
-        rr.RtfDocument()
-        .add_section(header=running)
-        .add_tables(named_pages, auto_section=True)
-    )
-    assert len(doc._sections) == 2
 
 
 def test_auto_section_does_not_mutate_the_input(named_pages, running):

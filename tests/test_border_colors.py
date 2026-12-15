@@ -59,7 +59,7 @@ def test_build_border_commands_color_without_map_omitted():
 
 def test_document_registers_border_color():
     tb = TableBorder(header=Border(bottom=BorderSide(color="#003366")))
-    rtf = RtfDocument().add_table(rtftable({"A": [1]}, border=tb)).to_rtf()
+    rtf = RtfDocument().rtf_tables(rtftable({"A": [1]}, border=tb)).generate_rtfreport()
     assert "\\red0\\green51\\blue102" in rtf
     assert "\\brdrcf3" in rtf
 

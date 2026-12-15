@@ -35,8 +35,9 @@ def test_rtf_style_is_an_object_the_document_keeps():
 
 
 def test_the_shared_level_is_the_document_default():
-    rtf = _doc(rr.rtf_style(font_size_half_points=20, row_height_twips=300,
-                            cell_padding_left_twips=25)).to_rtf()
+    rtf = _doc(
+        rr.rtf_style(font_size_half_points=20, row_height_twips=300, cell_padding_left_twips=25)
+    ).generate_rtfreport()
     assert "\\fs20" in rtf and "\\trrh300" in rtf and "\\li25" in rtf
 
 
@@ -49,7 +50,7 @@ def test_the_shared_font_reaches_every_module():
     assert rep.footnote_style["font"] == "Arial"
     assert rep.sections[0]["header"].font == "Arial"
     assert rep.sections[0]["footer"].font == "Arial"
-    assert "Arial;" in doc.to_rtf()
+    assert "Arial;" in doc.generate_rtfreport()
 
 
 def test_a_section_beats_the_shared_level():
@@ -130,4 +131,4 @@ def test_the_option_sits_under_the_shared_level():
     st = rr.rtf_style(font_size_half_points=22)
     assert doc_defaults(st).font_size_half_points == 22
     assert doc_defaults(st).markup == "all"
-    assert "\\fs16" in _doc().to_rtf()
+    assert "\\fs16" in _doc().generate_rtfreport()

@@ -17,8 +17,8 @@ rtf_document() |>
 ```
 
 Python has no pipe operator, so the port offers both a **functional** form that
-mirrors R line for line, and a **fluent** form that reads more naturally to
-Python users.
+mirrors R line for line, and the **same names as methods**, which chain as R's
+pipe does.
 
 === "Functional (mirrors R)"
 
@@ -29,19 +29,6 @@ Python users.
     doc = rtf_tables(doc, pages)
     doc = rtf_section(doc, header=hdr, footer=ftr)
     generate_rtfreport(doc, "report.rtf", overwrite=True)
-    ```
-
-=== "Fluent (method chain)"
-
-    ```python
-    from rtfreporter import RtfDocument
-
-    (
-        RtfDocument(page=page)
-        .add_tables(pages)
-        .add_section(header=hdr, footer=ftr)
-        .save("report.rtf")
-    )
     ```
 
 === "Same-name methods (the R pipe)"
@@ -68,9 +55,9 @@ Python users.
     `RtfTable`.  `x.verb(...)` is `verb(x, ...)`; `generate_rtfreport()` with
     no file returns the RTF text.
 
-All of them produce **byte-identical** output. Use whichever suits the surrounding
-code: the functional form when translating R, the fluent form when writing
-fresh Python.
+Both produce **byte-identical** output. Use whichever suits the surrounding
+code: the functions read as R's code does, and the methods chain as R's pipe
+does.
 
 !!! tip "Every call returns a new document"
 
@@ -80,16 +67,15 @@ fresh Python.
 
 ## The building blocks
 
-| Functional | Fluent method | Adds |
+| Function | Method | Adds |
 |---|---|---|
 | `rtf_document(page=, style=, color_table=)` | `RtfDocument(...)` | the document itself |
-| `rtf_tables(doc, tables, titles=, footnotes=)` | `.add_tables(...)` / `.add_table(...)` | one table page per list element |
-| `rtf_figures(doc, figures, titles=, footnotes=)` | `.add_figure(...)` | one figure per page |
-| `rtf_titles(doc, titles)` | `.titles(...)` | titles for the pages added so far |
-| `rtf_footnotes(doc, footnotes)` | `.footnotes(...)` | footnotes likewise |
-| `rtf_section(doc, page=, header=, footer=)` | `.add_section(...)` | a header/footer band over a page range |
-| `generate_rtfreport(doc, path, overwrite=)` | `.save(path)` | writes the file |
-| `to_rtf(doc)` | `.to_rtf()` | returns the RTF as a string |
+| `rtf_tables(doc, tables, titles=, footnotes=)` | `.rtf_tables(...)` | one table page per list element |
+| `rtf_figures(doc, figures, titles=, footnotes=)` | `.rtf_figures(...)` | one figure per page |
+| `rtf_titles(doc, titles)` | `.rtf_titles(...)` | titles for the pages added so far |
+| `rtf_footnotes(doc, footnotes)` | `.rtf_footnotes(...)` | footnotes likewise |
+| `rtf_section(doc, page=, header=, footer=)` | `.rtf_section(...)` | a header/footer band over a page range |
+| `generate_rtfreport(doc, path, overwrite=)` | `.generate_rtfreport(path)` | writes the file; with no file, returns the RTF as a string |
 
 ## One content item per page
 
@@ -127,8 +113,8 @@ generate_rtfreport(doc, "report.rtf")                  # errors if the file exis
 generate_rtfreport(doc, "report.rtf", overwrite=True)  # replaces it
 ```
 
-`to_rtf(doc)` returns the same bytes as a string if you would rather write them
-yourself. See [Rendering and post-processing](output.md).
+`generate_rtfreport(doc)` with no file returns the same bytes as a string if you
+would rather write them yourself. See [Rendering and post-processing](output.md).
 
 ## A complete example
 
