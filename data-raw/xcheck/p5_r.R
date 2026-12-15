@@ -349,4 +349,87 @@ local({
   put_json(nm, "print", out)
 })
 
+# ---- assemble-toc-books (needs the R source's helper; RTFR_SRC = its root) ------
+local({
+  src <- Sys.getenv("RTFR_SRC")
+  helper <- file.path(src, "tests", "testthat", "helper-toc-books.R")
+  if (!nzchar(src) || !file.exists(helper)) return(invisible())
+  source(helper, local = TRUE)
+  d <- dir_of("toc_books")
+  # the toc the helper assembles, kept for Python to assemble the same inputs
+  real <- rtfreporter::assemble_rtf
+  assemble_rtf <- function(toc, ...) {
+    t <- toc; t$file <- basename(t$file)
+    utils::write.csv(t, file.path(d, "toc.csv"), row.names = FALSE)
+    real(toc = toc, ...)
+  }
+  .tb_build_books(d)
+})
+
+# ---- listing-vs-manual (needs the R source's helper; RTFR_SRC = its root) -------
+local({
+  src <- Sys.getenv("RTFR_SRC")
+  helper <- file.path(src, "tests", "testthat", "helper-listing-manual.R")
+  if (!nzchar(src) || !file.exists(helper)) return(invisible())
+  source(helper, local = TRUE)
+  nm <- "listing_vs_manual"
+  spec_ae <- function(...) listing_spec(list(
+    listing_col("USUBJID", width = 12),
+    listing_col(c("AEBODSYS", "AEDECOD"),       width = 24, name = "COL01"),
+    listing_col("ASTDT",                                    name = "COL02"),
+    listing_col("ASTDY",                                    name = "COL03"),
+    listing_col(c("AESEV", "AESER", "AEREL"),   width = 16, name = "COL04"),
+    listing_col(c("AEACN", "AEOUT"),            width = 18, name = "COL05"),
+    listing_col("AETOXGR",                                  name = "COL06"),
+    listing_col(c("DOSE", "DOSEPRV"),           width = 8,  name = "COL07"),
+    listing_col("TRTA",                                     name = "COL08"),
+    listing_col("AECONTRT",                                 name = "COL09")), ...)
+  adae <- .listing_ae()
+  txt <- function(df) lapply(df, function(x) { x <- as.character(x); x[is.na(x)] <- ""; x })
+  auto <- build_listing(adae, spec_ae())
+  put_json(nm, "data", list(
+    adae = lapply(adae, function(x) if (is.factor(x)) as.character(x) else x),
+    auto = txt(auto), auto_names = names(auto),
+    manual = txt(.manual_listing(adae, .listing_cols_ae(), .listing_widths_ae(),
+                                 blank_first = FALSE)),
+    hand_wrap_long = .hand_wrap("ABCDEFGHIJKLMNOP", 8)))
+  tbls <- as_rtftables(adae, listing = spec_ae(), max_rows = 12)
+  put(nm, "document", rtf_document(page = list(orientation = "landscape")) |>
+    rtf_section(secinfo = list(header = rtf_header(list(c("Listing 16.2.7.1"),
+                                                        c("Adverse Events"))))) |>
+    rtf_tables(tbls))
+})
+
+# ---- promoted-header (gt) -------------------------------------------------------
+local({
+  nm <- "promoted_header"
+  df <- data.frame(stat = c("n", "Mean"), lbl = c("Age", "Age"),
+                   Placebo = c("10", "2.5"), Active = c("12", "3.1"))
+  g <- function(border = TRUE) {
+    x <- gt::gt(df, rowname_col = "stat")
+    if (border) x <- gt::tab_style(x, gt::cell_borders(sides = "bottom"),
+                                   gt::cells_column_labels("Placebo"))
+    x
+  }
+  st <- stub_spec(c("rowname", "lbl"), label = "Parameter")
+  put(nm, "stub_plain", rtf_tables(rtf_document(), as_rtftables(g(FALSE), stub = st)))
+  put(nm, "stub", rtf_tables(rtf_document(), as_rtftables(g(), stub = st, border = "none")))
+  pages <- as_rtftables(g(), border = "none")
+  put(nm, "plain", rtf_tables(rtf_document(), pages))
+  put(nm, "bold", rtf_tables(rtf_document(), style_header(pages, bold = TRUE)))
+  put(nm, "italic_placebo", rtf_tables(rtf_document(),
+                                       style_header(pages, cols = "Placebo", italic = TRUE)))
+  put(nm, "pbo", rtf_tables(rtf_document(), set_col_header(pages, c(Placebo = "PBO"))))
+  gs <- gt::tab_spanner(g(), "Treatment", columns = c("Placebo", "Active"))
+  put(nm, "spanner", rtf_tables(rtf_document(), as_rtftables(gs)))
+  put(nm, "spanner_pbo", rtf_tables(rtf_document(),
+                                    set_col_header(as_rtftables(gs), c(Placebo = "PBO"))))
+  pc <- function(f, t, l) list(from = f, to = t, label = l, promoted = TRUE)
+  tb <- rtftable(df, border = "none", col_header = list(
+    c("", "", "Arm A", "Arm B"),
+    list(pc(1L, 2L, "Parameter"), pc(3L, 3L, "Placebo"), pc(4L, 4L, "Active"))))
+  put(nm, "span_u", style_header(tb, row = 2L, cols = "lbl", underline = TRUE))
+  put(nm, "span_b", style_header(tb, row = 1L, cols = "lbl", bold = TRUE))
+})
+
 cat("wrote", root, "\n")

@@ -2157,7 +2157,11 @@ def _prepend_stub_header(header, stub_label):
             out.append(HeaderRow(kind="labels", labels=[lab] + list(row.labels)))
         else:
             spans = [replace(sp, start=sp.start + 1, end=sp.end + 1) for sp in row.spans]
-            out.append(HeaderRow(kind="spanning", spans=[SpanCell(0, 0, lab)] + spans))
+            # on a labels row promoted to cells the lead cell is promoted too,
+            # so it follows the stub column's header styling (R #1041)
+            promoted = bool(row.spans) and all(getattr(c, "promoted", False) for c in row.spans)
+            out.append(HeaderRow(kind="spanning",
+                                 spans=[SpanCell(0, 0, lab, promoted=promoted)] + spans))
     return out
 
 
