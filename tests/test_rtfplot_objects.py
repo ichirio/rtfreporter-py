@@ -50,7 +50,7 @@ def test_function_of_no_arguments_draws_on_a_fresh_figure():
     f = rr.rtfplot(draw, render_width=2, render_height=1, render_dpi=100)
     assert calls == [1]
     assert (f.img_width, f.img_height) == (200, 100)
-    rtf = rr.rtf_figures(rr.rtf_document(), [f]).to_rtf()
+    rtf = rr.rtf_figures(rr.rtf_document(), [f]).generate_rtfreport()
     assert "\\pngblip" in rtf
 
 

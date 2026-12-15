@@ -17,7 +17,7 @@ WIDE = {"Param": ["Hgb", "ALT", "AST", "Bili"],
 
 
 def _rtf(pages, **kw):
-    return rr.rtf_tables(rr.rtf_document(), pages, **kw).to_rtf()
+    return rr.rtf_tables(rr.rtf_document(), pages, **kw).generate_rtfreport()
 
 
 def _golden(name):

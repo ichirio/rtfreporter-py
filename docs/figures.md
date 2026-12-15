@@ -205,8 +205,8 @@ are embedded in the `.rtf` itself, so there is no folder of files to keep
 beside it. An item `rtf_figures()` cannot draw is named by its position:
 `figures[1]: A figure is one file path, or one plot object; got None.`
 
-The fluent form takes the same inputs:
-`RtfDocument().add_figure(fig, title=[...], footnote=[...])`.
+The method form takes the same inputs:
+`rtf_document().rtf_figures([fig], titles=[[...]], footnotes=[[...]])`.
 
 ## Where next
 

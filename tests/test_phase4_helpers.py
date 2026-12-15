@@ -326,5 +326,5 @@ def test_rtf_config_merges_page():
 
 def test_rtf_config_replaces_the_font_table():
     doc = rr.rtf_tables(rr.rtf_document(), [rr.rtftable({"A": ["1"]})])
-    rtf = rr.rtf_config(doc, font_table=["Arial", {"name": "Courier New"}]).to_rtf()
+    rtf = rr.rtf_config(doc, font_table=["Arial", {"name": "Courier New"}]).generate_rtfreport()
     assert r"{\f0\fnil\fcharset0 Arial;}{\f1\fnil\fcharset0 Courier New;}" in rtf

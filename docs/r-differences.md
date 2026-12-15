@@ -92,5 +92,5 @@ The module-level functions (`rtf_document`, `rtf_tables`, `rtf_header`,
 `rtf_border`, `generate_rtfreport`, ...) mirror the R exports.  The Python class
 names (`RtfTable`, `RtfDocument`, `ColSpec`, ...) are Python-only types — R has
 no exposed classes (it is pure S3), so there is nothing to match — and the
-fluent `RtfDocument` methods are an additional convenience layer over the
-R-named functions.
+`RtfDocument` / `RtfTable` methods carry the R functions' own names (see the
+table above).

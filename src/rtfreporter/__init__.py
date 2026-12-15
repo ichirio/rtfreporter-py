@@ -8,7 +8,8 @@ third-party RTF engine.
 
 The **module-level functions mirror the R API** (``rtf_document``,
 ``rtf_tables``, ``rtf_header``, ``rtf_border``, ``generate_rtfreport`` ...); the
-fluent :class:`RtfDocument` methods are an equivalent convenience.  Two
+same names are also :class:`RtfDocument` / :class:`RtfTable` methods, which
+chain as R's pipe does.  Two
 deliberate divergences from R: **all index-taking arguments are 0-based**, and
 the ``blank_rows`` sentinels are the named constants :data:`BEFORE_FIRST` /
 :data:`AFTER_LAST` (not bare integers).
@@ -59,8 +60,6 @@ from .document import (
     rtf_section,
     rtf_tables,
     rtf_titles,
-    save,
-    to_rtf,
 )
 from .figure import Figure, rtfplot
 from .format_count_pct import (
@@ -146,8 +145,6 @@ __all__ = [
     "rtf_section",
     "generate_rtfreport",
     "rtf_text_tokens",
-    "to_rtf",
-    "save",
     # table model
     "RtfTable",
     "rtftable",

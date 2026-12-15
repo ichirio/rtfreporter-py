@@ -141,7 +141,7 @@ def test_not_an_image_raises(tmp_path):
 def test_figure_embedded_in_document(tmp_path):
     p = tmp_path / "f.png"
     _png(p, 100, 100, dpi=96)
-    doc = RtfDocument().add_figure(str(p), width_twips=5000, title=["Figure 1"])
-    rtf = doc.to_rtf()
+    doc = RtfDocument().rtf_figures([str(p)], titles=[["Figure 1"]], width_twips=5000)
+    rtf = doc.generate_rtfreport()
     assert "\\pngblip" in rtf
     assert_valid_rtf(rtf)

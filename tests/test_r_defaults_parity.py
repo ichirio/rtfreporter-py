@@ -47,17 +47,14 @@ def _footer_band(rtf: str) -> str:
 def test_footer_rule_reaches_the_rendered_output():
     """The band emits a top cell border: ``\\clbrdrt\\brdrs\\brdrw15``."""
     pages = rr.as_rtftables({"v": [1]}, col_rel_width=[100])
-    ruled = rr.to_rtf(
+    ruled = rr.generate_rtfreport(
         rr.rtf_tables(
-            rr.rtf_section(rr.rtf_document(), footer=rr.rtf_footer([{"l": "Note"}])),
-            pages,
+            rr.rtf_section(rr.rtf_document(), footer=rr.rtf_footer([{"l": "Note"}])), pages
         )
     )
-    plain = rr.to_rtf(
+    plain = rr.generate_rtfreport(
         rr.rtf_tables(
-            rr.rtf_section(
-                rr.rtf_document(), footer=rr.rtf_footer([{"l": "Note"}], border=None)
-            ),
+            rr.rtf_section(rr.rtf_document(), footer=rr.rtf_footer([{"l": "Note"}], border=None)),
             pages,
         )
     )

@@ -1,8 +1,8 @@
 """The :class:`RtfDocument` builder and the RTF render driver.
 
-Provides both a fluent, chainable API (``RtfDocument().add_section(...)
-.add_table(...).save(path)``) and a plain functional layer
-(:func:`to_rtf`, :func:`save`).
+Provides R's functions (``rtf_document()``, ``rtf_tables()``,
+``generate_rtfreport()``, ...) and the same names as methods, which chain as
+R's pipe does (``rtf_document().rtf_tables(t).generate_rtfreport(path)``).
 
 Ported from ``R/pipe-composition.R`` (the pipe API) and the driver at the tail
 of ``R/generate_rtfreport.R``.
@@ -156,17 +156,17 @@ class RtfDocument:
     footer that apply from a given page onward.
 
     Example:
-        >>> from rtfreporter import RtfDocument, rtf_header, rtf_footer
+        >>> from rtfreporter import rtf_document, rtf_header, rtf_footer
         >>> doc = (
-        ...     RtfDocument()
-        ...     .add_section(
+        ...     rtf_document()
+        ...     .rtf_section(
         ...         header=rtf_header([{"l": "Protocol XYZ", "r": "Page {AUTO_PAGE}"}]),
         ...         footer=rtf_footer([{"c": "CONFIDENTIAL"}]),
         ...     )
-        ...     .add_table({"Subject": ["001"], "Age": [34]},
-        ...                title=["Demographics"])
+        ...     .rtf_tables({"Subject": ["001"], "Age": [34]},
+        ...                 titles=[["Demographics"]])
         ... )
-        >>> rtf = doc.to_rtf()
+        >>> rtf = doc.generate_rtfreport()
     """
 
     def __init__(
@@ -262,7 +262,7 @@ class RtfDocument:
 
     # -- section / content builders -----------------------------------------
 
-    def add_section(
+    def _add_section(
         self,
         header: HeaderFooter | None = None,
         footer: HeaderFooter | None = None,
@@ -296,33 +296,6 @@ class RtfDocument:
         new._sections.append(section)
         return new
 
-    def add_table(
-        self,
-        table,
-        title=None,
-        footnote=None,
-        **table_kwargs,
-    ) -> RtfDocument:
-        """Add one content page holding a table.
-
-        Args:
-            table: An :class:`~rtfreporter.RtfTable`, or any input accepted by
-                :func:`~rtfreporter.rtftable` (a DataFrame, dict of columns,
-                etc.).
-            title: A title block (str or list of lines / row dicts).
-            footnote: A footnote block (same shape as ``title``).
-            **table_kwargs: Forwarded to :func:`~rtfreporter.rtftable` when
-                ``table`` is not already an ``RtfTable``.
-        """
-        content = table if isinstance(table, RtfTable) else rtftable(table, **table_kwargs)
-        if title is None and content.titles is not None:
-            title = content.titles
-        if footnote is None and content.footnotes is not None:
-            footnote = content.footnotes
-        new = self._copy()
-        new._pages.append(self._block(content, title, footnote))
-        return new
-
     def _block(self, content, title, footnote) -> dict:
         """One content that begins a page, a table of its own (R ``.rtf_block()``)."""
         first = max((b.get("group", 0) for b in self._pages), default=0)
@@ -331,56 +304,7 @@ class RtfDocument:
                 "page_in_group": 1, "page_break": True, "space_before": 0,
                 "cont_title": None, "section": None}
 
-    def add_figure(self, figure, title=None, footnote=None, **kwargs) -> RtfDocument:
-        """Add one content page holding a figure.
-
-        Args:
-            figure: A :class:`~rtfreporter.Figure` or a path to a PNG/JPEG file.
-            **kwargs: Forwarded to :func:`~rtfreporter.rtfplot` when ``figure``
-                is a path.
-        """
-        content = figure if isinstance(figure, Figure) else rtfplot(figure, **kwargs)
-        new = self._copy()
-        new._pages.append(self._block(content, title, footnote))
-        return new
-
-    def add_tables(
-        self,
-        tables,
-        titles=None,
-        footnotes=None,
-        auto_section: bool = False,
-        section_label_align: str = "left",
-        **table_kwargs,
-    ) -> RtfDocument:
-        """Add several table pages at once (one page per element).
-
-        ``titles`` / ``footnotes`` are parallel lists, one entry per table.
-        ``auto_section`` opens a section per **named** page -- see
-        :func:`rtf_tables`.  Returns a **new** document; the receiver is left
-        unchanged.
-        """
-        new = self
-        base_header = _auto_section_base(self) if auto_section else None
-        open_label = None
-        for i, tbl in enumerate(list(tables)):
-            if auto_section:
-                label = getattr(tbl, "name", None)
-                if label and str(label) != open_label:
-                    open_label = str(label)
-                    new = _open_auto_section(
-                        new,
-                        _auto_section_header(base_header, open_label, section_label_align),
-                    )
-            new = new.add_table(
-                tbl,
-                title=titles[i] if titles is not None and i < len(titles) else None,
-                footnote=footnotes[i] if footnotes is not None and i < len(footnotes) else None,
-                **table_kwargs,
-            )
-        return new if new is not self else self._copy()
-
-    def titles(self, titles) -> RtfDocument:
+    def _set_titles(self, titles) -> RtfDocument:
         """Set the title of each existing page from a parallel list."""
         new = self._copy()
         for i, t in enumerate(titles):
@@ -391,7 +315,7 @@ class RtfDocument:
                 new._pages[i]["cont_title"] = None
         return new
 
-    def footnotes(self, footnotes) -> RtfDocument:
+    def _set_footnotes(self, footnotes) -> RtfDocument:
         """Set the footnote of each existing page from a parallel list."""
         new = self._copy()
         for i, f in enumerate(footnotes):
@@ -401,9 +325,10 @@ class RtfDocument:
 
     # -- output --------------------------------------------------------------
 
-    def to_rtf(self, program: str | None = None,
-               program_fallback: str | None = None) -> str:
-        """Render the whole document to an RTF string.
+    def _to_rtf(self, program: str | None = None,
+                program_fallback: str | None = None) -> str:
+        """Render the whole document to an RTF string (what
+        ``generate_rtfreport(doc)`` with no file returns).
 
         Args:
             program: The program the run tokens (``{PROGRAM}`` ...) name;
@@ -420,14 +345,14 @@ class RtfDocument:
         ):
             return _generate(self._report())
 
-    def save(self, path: str, overwrite: bool = True, program: str | None = None,
-             program_fallback: str | None = None) -> str:
+    def _write(self, path: str, overwrite: bool = True, program: str | None = None,
+               program_fallback: str | None = None) -> str:
         """Render and write the document to ``path``.
 
         Args:
             path: Destination ``.rtf`` file path.
             overwrite: When ``False``, raises if the file already exists.
-            program, program_fallback: As in :meth:`to_rtf`.
+            program, program_fallback: As in :meth:`_to_rtf`.
 
         Returns:
             The path written.
@@ -436,7 +361,7 @@ class RtfDocument:
 
         if os.path.exists(path) and not overwrite:
             raise FileExistsError(f"{path!r} already exists. Set overwrite=True.")
-        rtf = self.to_rtf(program=program, program_fallback=program_fallback)
+        rtf = self._to_rtf(program=program, program_fallback=program_fallback)
         with open(path, "w", encoding="ascii", newline="\n") as fh:
             fh.write(rtf)
         return path
@@ -562,7 +487,7 @@ def rtf_document(
 
     This is the head of the module-level "pipe" API
     (``rtf_document() -> rtf_tables() -> ... -> generate_rtfreport()``); the
-    fluent :class:`RtfDocument` methods are an equivalent convenience.
+    same-name :class:`RtfDocument` methods chain as R's pipe does.
 
     Args:
         style: The document's look, one :func:`~rtfreporter.rtf_style`
@@ -734,7 +659,7 @@ def _open_auto_section(doc: RtfDocument, header: HeaderFooter) -> RtfDocument:
     page = len(doc._pages) + 1
     if any(sec.get("explicit") and sec["from_page"] == page for sec in doc._sections):
         return doc
-    new = doc.add_section(header=header)
+    new = doc._add_section(header=header)
     if len(new._sections) >= 2 and new._sections[-2]["from_page"] == new._sections[-1]["from_page"]:
         superseded = new._sections.pop(-2)
         # Keep an inherited footer that the dropped section carried.
@@ -1112,7 +1037,7 @@ def rtf_titles(
         if not isinstance(border, Border):
             raise TypeError("`rtf_titles(border=)` must be None or an rtf_border() object.")
         st["border"] = border
-    new = doc.titles(blocks)
+    new = doc._set_titles(blocks)
     if st:
         new.title_style = st
     return new
@@ -1164,7 +1089,7 @@ def rtf_footnotes(
         if not isinstance(border, Border):
             raise TypeError("`rtf_footnotes(border=)` must be None or an rtf_border() object.")
         st["border"] = border
-    new = doc.footnotes(blocks)
+    new = doc._set_footnotes(blocks)
     if st:
         new.footnote_style = st
     return new
@@ -1193,7 +1118,7 @@ def rtf_section(
     """
     if not isinstance(doc, RtfDocument):
         raise TypeError("`doc` must be an RtfDocument.")
-    return doc.add_section(header=header, footer=footer, from_page=page,
+    return doc._add_section(header=header, footer=footer, from_page=page,
                            watermark=watermark)
 
 
@@ -1276,23 +1201,13 @@ def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = N
         raise ValueError("`overwrite` must be True or False.")
     # no file at all: the RTF text itself (R 0.9.1, rtfreporter#1174)
     if file_path is None:
-        return doc.to_rtf(program=program, program_fallback=program_fallback)
+        return doc._to_rtf(program=program, program_fallback=program_fallback)
     if isinstance(file_path, os.PathLike):
         file_path = os.fspath(file_path)
     if not isinstance(file_path, str) or not file_path:
         raise ValueError("`file_path` must be a single string: the RTF file's path.")
-    return doc.save(file_path, overwrite=overwrite, program=program,
+    return doc._write(file_path, overwrite=overwrite, program=program,
                     program_fallback=program_fallback)
-
-
-def to_rtf(doc: RtfDocument) -> str:
-    """Render an :class:`RtfDocument` to an RTF string (functional alias)."""
-    return doc.to_rtf()
-
-
-def save(doc: RtfDocument, path: str, overwrite: bool = True) -> str:
-    """Render and write an :class:`RtfDocument` (functional alias)."""
-    return doc.save(path, overwrite=overwrite)
 
 
 def _as_table_list(tables) -> list:
