@@ -96,7 +96,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="." title="rtfreporter" class="md-header__button md-logo" aria-label="rtfreporter" data-md-component="logo">
       
-  <img src="assets/logo.svg" alt="logo">
+  <img src="assets/logo-mark.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -369,7 +369,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="." title="rtfreporter" class="md-nav__button md-logo" aria-label="rtfreporter" data-md-component="logo">
       
-  <img src="assets/logo.svg" alt="logo">
+  <img src="assets/logo-mark.svg" alt="logo">
 
     </a>
     rtfreporter
@@ -1636,8 +1636,8 @@
   
 
 
-<h1 id="rtfreporter">rtfreporter<a class="headerlink" href="#rtfreporter" title="Permanent link">&para;</a></h1>
 <p><img class="rtf-home-logo" src="assets/logo.svg" alt="rtfreporter logo: a clinical TFL page" /></p>
+<h1 id="rtfreporter">rtfreporter<a class="headerlink" href="#rtfreporter" title="Permanent link">&para;</a></h1>
 <p><strong>A Python toolkit for clinical RTF Tables, Listings and Figures (TLFs).</strong></p>
 <p>Most data frames, table objects and plots become a paginated RTF report through
 <strong><code>as_rtftables()</code></strong> and <strong><code>rtfplot()</code></strong>, in a few lines. <code>rtfreporter</code> takes
@@ -1664,11 +1664,18 @@ same arguments, same output.</p>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">as_rtftables</span><span class="p">(</span><span class="n">dm</span><span class="p">),</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>                 <span class="n">titles</span><span class="o">=</span><span class="p">[[</span><span class="s2">"Table 14.1.1"</span><span class="p">,</span> <span class="s2">"Demographic Characteristics"</span><span class="p">]],</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>                 <span class="n">footnotes</span><span class="o">=</span><span class="p">[[</span><span class="s2">"Fictional data."</span><span class="p">]])</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_section</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="n">rtf_header</span><span class="p">([{</span><span class="s2">"l"</span><span class="p">:</span> <span class="s2">"Study XYZ-001"</span><span class="p">,</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>                                           <span class="s2">"r"</span><span class="p">:</span> <span class="s2">"Page </span><span class="si">{AUTO_PAGE}</span><span class="s2"> of </span><span class="si">{AUTO_TOTAL_PAGES}</span><span class="s2">"</span><span class="p">}]),</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>                  <span class="n">footer</span><span class="o">=</span><span class="n">rtf_footer</span><span class="p">([{</span><span class="s2">"c"</span><span class="p">:</span> <span class="s2">"CONFIDENTIAL"</span><span class="p">}]))</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"t_dm.rtf"</span><span class="p">)</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_section</span><span class="p">(</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">doc</span><span class="p">,</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">header</span><span class="o">=</span><span class="n">rtf_header</span><span class="p">([{</span><span class="s2">"l"</span><span class="p">:</span> <span class="s2">"Study XYZ-001"</span><span class="p">,</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>                        <span class="s2">"r"</span><span class="p">:</span> <span class="s2">"Page </span><span class="si">{AUTO_PAGE}</span><span class="s2"> of </span><span class="si">{AUTO_TOTAL_PAGES}</span><span class="s2">"</span><span class="p">}]),</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    <span class="n">footer</span><span class="o">=</span><span class="n">rtf_footer</span><span class="p">([{</span><span class="s2">"c"</span><span class="p">:</span> <span class="s2">"CONFIDENTIAL"</span><span class="p">}]),</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="p">)</span>
+<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"t_dm.rtf"</span><span class="p">)</span>
 </code></pre></div>
+<p>The page it writes:</p>
+<p align="center">
+<img alt="The t_dm.rtf the code above writes, opened in a word processor: a running header with Study XYZ-001 and Page 1 of 1; Table 14.1.1, Demographic Characteristics; the Parameter, Statistic, Placebo and Drug A columns between the table rules, age as n, Mean (SD) and Median and sex as n (%); the footnote Fictional data; and the CONFIDENTIAL footer under its rule." src="assets/rtf-examples/qs_dm.png" width="720" />
+</p>
 <p>A great_tables <code>GT</code>, a polars frame or a matplotlib / seaborn / plotnine plot
 goes in the same way; see <a href="getting-started/">Get started</a>.</p>
 <h2 id="why-so-little-code">Why so little code<a class="headerlink" href="#why-so-little-code" title="Permanent link">&para;</a></h2>
