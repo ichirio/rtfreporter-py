@@ -102,6 +102,10 @@ The version is **0.5.0.dev0**.
 
 ### Changed
 
+- Docs site: the header shows a hex mark with no text (`assets/logo-mark.svg`)
+  instead of the full hex logo, whose text read as a blob at the header's size;
+  the full logo sits large beside the home page title, as on the R package's site.
+
 - **Removed** the old differently-named `RtfDocument` methods and `to_rtf()`, as
   decided in #64 (no aliases or deprecation: the package is not on PyPI yet).
   Use R's names, as functions or as the same-name methods:

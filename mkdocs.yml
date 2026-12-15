@@ -15,7 +15,9 @@ theme:
   font:
     text: Source Sans 3
     code: JetBrains Mono
-  logo: assets/logo.svg
+  # The header draws the logo at about 24 px, where the full hex's text reads
+  # as a blob: a mark with no text there; the full hex is on the home page.
+  logo: assets/logo-mark.svg
   favicon: assets/favicon.svg
   icon:
     repo: fontawesome/brands/github

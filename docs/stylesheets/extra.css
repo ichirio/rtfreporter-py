@@ -138,12 +138,14 @@
 /* ------------------------------------------------------------- home logo */
 
 /* Material's `.md-typeset img` rules override the HTML height attribute, so
-   the home-page hex is sized here instead. */
+   the home-page hex is sized here instead.  It comes before the page title and
+   floats to its right, as the logo sits beside the title on the R package's
+   pkgdown site. */
 .md-typeset img.rtf-home-logo {
   float: right;
-  height: 150px;
+  height: 170px;
   width: auto;
-  margin: -0.4rem 0 1rem 1.5rem;
+  margin: 0 0 1rem 1.5rem;
 }
 
 @media screen and (max-width: 44.98em) {

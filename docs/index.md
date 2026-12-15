@@ -1,6 +1,6 @@
-# rtfreporter
-
 <img class="rtf-home-logo" src="assets/logo.svg" alt="rtfreporter logo: a clinical TFL page" />
+
+# rtfreporter
 
 **A Python toolkit for clinical RTF Tables, Listings and Figures (TLFs).**
 
