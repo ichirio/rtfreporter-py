@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rtfreporter"
-version = "0.5.0.dev0"
+version = "0.8.0"
 description = "Clinical RTF Reporting Toolkit for Tables, Listings and Figures (Python port)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -73,21 +73,26 @@ Changelog = "https://github.com/ichirio/rtfreporter-py/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rtfreporter"]
+# 0.8.0 ships without the ARD builders (rtfreporter/ard/): they stay in the
+# repository, to become a package of their own.
+exclude = ["src/rtfreporter/ard"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "src/rtfreporter/py.typed" = "rtfreporter/py.typed"
 
 [tool.hatch.build.targets.sdist]
+# Anchored with "/": a bare "README.md" also took data-raw/ and examples/ READMEs.
 include = [
-    "src/rtfreporter",
-    "tests",
-    "docs",
-    "README.md",
-    "CHANGELOG.md",
-    "LICENSE",
-    "pyproject.toml",
-    "mkdocs.yml",
+    "/src/rtfreporter",
+    "/tests",
+    "/docs",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/pyproject.toml",
+    "/mkdocs.yml",
 ]
+exclude = ["/src/rtfreporter/ard"]
 
 [tool.ruff]
 line-length = 100
@@ -104,6 +109,7 @@ addopts = "--cov=rtfreporter --cov-report=term-missing --cov-fail-under=90"
 
 [tool.coverage.run]
 source = ["rtfreporter"]
+omit = ["*/rtfreporter/ard/*"]
 branch = true
 
 [tool.coverage.report]

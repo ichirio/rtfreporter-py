@@ -27,7 +27,6 @@ from __future__ import annotations
 
 from ._escape import resolve_markup
 from .adapters import as_rtftable, as_rtftables
-from .ard import Ard, Count, Summary, ard, ard_bind
 from .assemble import (
     assemble_folder,
     assemble_rtf,
@@ -130,7 +129,7 @@ from .text_tokens import rtf_text_tokens
 from .text_width import auto_col_widths, text_width_in
 from .watermark import Watermark, rtf_watermark
 
-__version__ = "0.5.0.dev0"
+__version__ = "0.8.0"
 
 __all__ = [
     "__version__",
@@ -153,12 +152,6 @@ __all__ = [
     "HeaderRow",
     "col_cell",
     "rtf_col_header",
-    # ARD builders
-    "Ard",
-    "ard",
-    "ard_bind",
-    "Summary",
-    "Count",
     # adapters
     "as_rtftable",
     "as_rtftables",
