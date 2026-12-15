@@ -16,6 +16,9 @@ import rtfreporter as rr
 
 HERE = Path(__file__).parent
 GOLDEN = HERE / "ard_golden"
+if not (HERE.parent / "data-raw" / "ard_oracle" / "cases.json").is_file():
+    pytest.skip("data-raw/ard_oracle/ is not here (an sdist): the R oracle inputs are "
+                "in the repository only", allow_module_level=True)
 CASES = json.loads((HERE.parent / "data-raw" / "ard_oracle" / "cases.json").read_text())
 NAMES = sorted(CASES)
 INTEGER_STATS = {"N", "n"}

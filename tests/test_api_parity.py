@@ -10,9 +10,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 import rtfreporter as rr
 
 SNAPSHOT = Path(__file__).resolve().parents[1] / "data-raw" / "r_api" / "r_exports.txt"
+if not SNAPSHOT.is_file():
+    pytest.skip("data-raw/r_api/ is not here (an sdist): the R API snapshot is in the "
+                "repository only", allow_module_level=True)
 
 #: The R package's ARD / table-plan layer: it consumes cards / cardx analysis
 #: results data, which exist only in R, so it is not ported (see

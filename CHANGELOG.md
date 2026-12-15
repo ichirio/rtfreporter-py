@@ -562,6 +562,17 @@ write instead, and is removed in 0.9.0, as in R (0.8.2.9013 / 0.8.2.9014 /
 
 ### Packaging
 
+- CI runs on pushes to `release/**` as well as `main`, on Python 3.10 to 3.14;
+  the coverage gate moved from pytest's `addopts` into CI's command.
+- Tests that need repository-only files (`data-raw/xcheck/`, `data-raw/r_api/`,
+  `data-raw/ard_oracle/`, `examples/`) skip with a reason when those are absent,
+  so the tests run from the unpacked sdist (passes and skips, no errors).  The
+  sdist's include paths are anchored, so stray READMEs from `data-raw/` and
+  `examples/` no longer slip in.
+- The docs site deploys from a published GitHub release or a `v*` tag (or a
+  manual run), no longer from pushes to `main`, so the public site stays on the
+  released version; a pull request only builds it.
+
 - **A release path to PyPI, not yet used** (`.github/workflows/release.yml`):
   the sdist and wheel are built, `twine check --strict`ed and
   installed into a clean venv, then published with PyPI Trusted Publishing
