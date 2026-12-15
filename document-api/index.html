@@ -1664,9 +1664,9 @@ write that, and you can mix them freely.</p>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nf">generate_rtfreport</span><span class="p">(</span><span class="s">"report.rtf"</span><span class="p">)</span>
 </code></pre></div>
 <p>Python has no pipe operator, so the port offers both a <strong>functional</strong> form that
-mirrors R line for line, and a <strong>fluent</strong> form that reads more naturally to
-Python users.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Functional (mirrors R)</label><label for="__tabbed_1_2">Fluent (method chain)</label><label for="__tabbed_1_3">Same-name methods (the R pipe)</label></div>
+mirrors R line for line, and the <strong>same names as methods</strong>, which chain as R's
+pipe does.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Functional (mirrors R)</label><label for="__tabbed_1_2">Same-name methods (the R pipe)</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_tables</span><span class="p">,</span> <span class="n">rtf_section</span><span class="p">,</span> <span class="n">generate_rtfreport</span>
@@ -1678,26 +1678,15 @@ Python users.</p>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">RtfDocument</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_border</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p">(</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">RtfDocument</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">page</span><span class="p">)</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="o">.</span><span class="n">add_tables</span><span class="p">(</span><span class="n">pages</span><span class="p">)</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="o">.</span><span class="n">add_section</span><span class="p">(</span><span class="n">header</span><span class="o">=</span><span class="n">hdr</span><span class="p">,</span> <span class="n">footer</span><span class="o">=</span><span class="n">ftr</span><span class="p">)</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"report.rtf"</span><span class="p">)</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">)</span>
-</code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_border</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p">(</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">page</span><span class="p">)</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="o">.</span><span class="n">rtf_tables</span><span class="p">(</span><span class="n">tbl</span><span class="o">.</span><span class="n">set_col_header</span><span class="p">([</span><span class="s2">"Parameter"</span><span class="p">,</span> <span class="s2">"Placebo"</span><span class="p">,</span> <span class="s2">"Drug"</span><span class="p">])</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>                   <span class="o">.</span><span class="n">style_zone</span><span class="p">(</span><span class="n">header</span><span class="o">=</span><span class="n">rtf_border</span><span class="p">(</span><span class="n">bottom</span><span class="o">=</span><span class="kc">True</span><span class="p">)))</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="o">.</span><span class="n">rtf_section</span><span class="p">(</span><span class="n">header</span><span class="o">=</span><span class="n">hdr</span><span class="p">,</span> <span class="n">footer</span><span class="o">=</span><span class="n">ftr</span><span class="p">)</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="o">.</span><span class="n">generate_rtfreport</span><span class="p">(</span><span class="s2">"report.rtf"</span><span class="p">)</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">page</span><span class="p">)</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="o">.</span><span class="n">rtf_tables</span><span class="p">(</span><span class="n">tbl</span><span class="o">.</span><span class="n">set_col_header</span><span class="p">([</span><span class="s2">"Parameter"</span><span class="p">,</span> <span class="s2">"Placebo"</span><span class="p">,</span> <span class="s2">"Drug"</span><span class="p">])</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>                   <span class="o">.</span><span class="n">style_zone</span><span class="p">(</span><span class="n">header</span><span class="o">=</span><span class="n">rtf_border</span><span class="p">(</span><span class="n">bottom</span><span class="o">=</span><span class="kc">True</span><span class="p">)))</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="o">.</span><span class="n">rtf_section</span><span class="p">(</span><span class="n">header</span><span class="o">=</span><span class="n">hdr</span><span class="p">,</span> <span class="n">footer</span><span class="o">=</span><span class="n">ftr</span><span class="p">)</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="o">.</span><span class="n">generate_rtfreport</span><span class="p">(</span><span class="s2">"report.rtf"</span><span class="p">)</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">)</span>
 </code></pre></div>
 <p>Each R verb used in a <code>|&gt;</code> pipe is also a method of the same name on its
 first argument's type: <code>rtf_titles</code>, <code>rtf_footnotes</code>, <code>rtf_tables</code>,
@@ -1711,9 +1700,9 @@ no file returns the RTF text.</p>
 </div>
 </div>
 </div>
-<p>All of them produce <strong>byte-identical</strong> output. Use whichever suits the surrounding
-code: the functional form when translating R, the fluent form when writing
-fresh Python.</p>
+<p>Both produce <strong>byte-identical</strong> output. Use whichever suits the surrounding
+code: the functions read as R's code does, and the methods chain as R's pipe
+does.</p>
 <div class="admonition tip">
 <p class="admonition-title">Every call returns a new document</p>
 <p>Documents are treated as immutable. <code>rtf_tables(doc, ...)</code> returns a <em>new</em>
@@ -1724,8 +1713,8 @@ rebinding (<code>doc = rtf_tables(doc, ...)</code>) is required in the functiona
 <table>
 <thead>
 <tr>
-<th>Functional</th>
-<th>Fluent method</th>
+<th>Function</th>
+<th>Method</th>
 <th>Adds</th>
 </tr>
 </thead>
@@ -1737,38 +1726,33 @@ rebinding (<code>doc = rtf_tables(doc, ...)</code>) is required in the functiona
 </tr>
 <tr>
 <td><code>rtf_tables(doc, tables, titles=, footnotes=)</code></td>
-<td><code>.add_tables(...)</code> / <code>.add_table(...)</code></td>
+<td><code>.rtf_tables(...)</code></td>
 <td>one table page per list element</td>
 </tr>
 <tr>
 <td><code>rtf_figures(doc, figures, titles=, footnotes=)</code></td>
-<td><code>.add_figure(...)</code></td>
+<td><code>.rtf_figures(...)</code></td>
 <td>one figure per page</td>
 </tr>
 <tr>
 <td><code>rtf_titles(doc, titles)</code></td>
-<td><code>.titles(...)</code></td>
+<td><code>.rtf_titles(...)</code></td>
 <td>titles for the pages added so far</td>
 </tr>
 <tr>
 <td><code>rtf_footnotes(doc, footnotes)</code></td>
-<td><code>.footnotes(...)</code></td>
+<td><code>.rtf_footnotes(...)</code></td>
 <td>footnotes likewise</td>
 </tr>
 <tr>
 <td><code>rtf_section(doc, page=, header=, footer=)</code></td>
-<td><code>.add_section(...)</code></td>
+<td><code>.rtf_section(...)</code></td>
 <td>a header/footer band over a page range</td>
 </tr>
 <tr>
 <td><code>generate_rtfreport(doc, path, overwrite=)</code></td>
-<td><code>.save(path)</code></td>
-<td>writes the file</td>
-</tr>
-<tr>
-<td><code>to_rtf(doc)</code></td>
-<td><code>.to_rtf()</code></td>
-<td>returns the RTF as a string</td>
+<td><code>.generate_rtfreport(path)</code></td>
+<td>writes the file; with no file, returns the RTF as a string</td>
 </tr>
 </tbody>
 </table>
@@ -1776,59 +1760,59 @@ rebinding (<code>doc = rtf_tables(doc, ...)</code>) is required in the functiona
 <p>This is the model the R package uses and the port keeps: <strong>each element of the
 list you hand to <code>rtf_tables()</code> becomes one page.</strong> <code>as_rtftables()</code> already
 returns exactly that — a list of pages — so the two fit together:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_rtftables</span><span class="p">,</span> <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_tables</span><span class="p">,</span> <span class="n">generate_rtfreport</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">pages</span> <span class="o">=</span> <span class="n">as_rtftables</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"group_force"</span><span class="p">,</span> <span class="n">max_rows</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">group_col</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">rtf_document</span><span class="p">(),</span> <span class="n">pages</span><span class="p">)</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"listing.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">as_rtftables</span><span class="p">,</span> <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_tables</span><span class="p">,</span> <span class="n">generate_rtfreport</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">pages</span> <span class="o">=</span> <span class="n">as_rtftables</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"group_force"</span><span class="p">,</span> <span class="n">max_rows</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">group_col</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">rtf_document</span><span class="p">(),</span> <span class="n">pages</span><span class="p">)</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"listing.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 <p>Titles and footnotes accept either <strong>one value per page</strong> or <strong>a single value
 shared by every page</strong>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">rtf_document</span><span class="p">(),</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">pages</span><span class="p">,</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Table 14.1"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"Demographic Characteristics"</span><span class="p">],</span>   <span class="c1"># same on every page</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">footnotes</span><span class="o">=</span><span class="p">[</span><span class="s2">"Source: ADSL"</span><span class="p">],</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">rtf_document</span><span class="p">(),</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="n">pages</span><span class="p">,</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Table 14.1"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"Demographic Characteristics"</span><span class="p">],</span>   <span class="c1"># same on every page</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">footnotes</span><span class="o">=</span><span class="p">[</span><span class="s2">"Source: ADSL"</span><span class="p">],</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="p">)</span>
 </code></pre></div>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <p><code>generate_rtfreport()</code> requires a path and, like R, refuses to clobber an
 existing file unless you say so:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"report.rtf"</span><span class="p">)</span>                  <span class="c1"># errors if the file exists</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"report.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># replaces it</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"report.rtf"</span><span class="p">)</span>                  <span class="c1"># errors if the file exists</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"report.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># replaces it</span>
 </code></pre></div>
-<p><code>to_rtf(doc)</code> returns the same bytes as a string if you would rather write them
-yourself. See <a href="../output/">Rendering and post-processing</a>.</p>
+<p><code>generate_rtfreport(doc)</code> with no file returns the same bytes as a string if you
+would rather write them yourself. See <a href="../output/">Rendering and post-processing</a>.</p>
 <h2 id="a-complete-example">A complete example<a class="headerlink" href="#a-complete-example" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">as_rtftables</span><span class="p">,</span> <span class="n">generate_rtfreport</span><span class="p">,</span> <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_footer</span><span class="p">,</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">rtf_header</span><span class="p">,</span> <span class="n">rtf_page</span><span class="p">,</span> <span class="n">rtf_section</span><span class="p">,</span> <span class="n">rtf_tables</span><span class="p">,</span> <span class="n">stub_spec</span><span class="p">,</span>
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">)</span>
-<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>
-<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="s2">"Characteristic"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Age (years)"</span><span class="p">,</span> <span class="s2">"Age (years)"</span><span class="p">,</span> <span class="s2">"Sex"</span><span class="p">,</span> <span class="s2">"Sex"</span><span class="p">],</span>
-<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="s2">"Statistic"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Mean (SD)"</span><span class="p">,</span> <span class="s2">"Median"</span><span class="p">,</span> <span class="s2">"Male"</span><span class="p">,</span> <span class="s2">"Female"</span><span class="p">],</span>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="s2">"Placebo (N=86)"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"75.2 (8.59)"</span><span class="p">,</span> <span class="s2">"76.0"</span><span class="p">,</span> <span class="s2">"33 (38.4%)"</span><span class="p">,</span> <span class="s2">"53 (61.6%)"</span><span class="p">],</span>
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>    <span class="s2">"Active (N=96)"</span><span class="p">:</span>  <span class="p">[</span><span class="s2">"76.0 (8.11)"</span><span class="p">,</span> <span class="s2">"78.0"</span><span class="p">,</span> <span class="s2">"41 (42.7%)"</span><span class="p">,</span> <span class="s2">"55 (57.3%)"</span><span class="p">],</span>
-<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="p">})</span>
-<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
-<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="n">pages</span> <span class="o">=</span> <span class="n">as_rtftables</span><span class="p">(</span>
-<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>    <span class="n">df</span><span class="p">,</span>
-<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>    <span class="n">stub</span><span class="o">=</span><span class="n">stub_spec</span><span class="p">([</span><span class="s2">"Characteristic"</span><span class="p">,</span> <span class="s2">"Statistic"</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="s2">""</span><span class="p">),</span>
-<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>    <span class="n">col_rel_width</span><span class="o">=</span><span class="p">[</span><span class="mi">40</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">30</span><span class="p">],</span>
-<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>    <span class="n">blank_rows</span><span class="o">=</span><span class="s2">"between_groups"</span><span class="p">,</span>
-<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a><span class="p">)</span>
-<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>
-<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">rtf_page</span><span class="p">(</span><span class="n">paper_size</span><span class="o">=</span><span class="s2">"letter"</span><span class="p">,</span> <span class="n">orientation</span><span class="o">=</span><span class="s2">"landscape"</span><span class="p">))</span>
-<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">pages</span><span class="p">,</span> <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Table 14.1.1"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"Demographics"</span><span class="p">])</span>
-<a id="__codelineno-7-23" name="__codelineno-7-23" href="#__codelineno-7-23"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_section</span><span class="p">(</span>
-<a id="__codelineno-7-24" name="__codelineno-7-24" href="#__codelineno-7-24"></a>    <span class="n">doc</span><span class="p">,</span>
-<a id="__codelineno-7-25" name="__codelineno-7-25" href="#__codelineno-7-25"></a>    <span class="n">header</span><span class="o">=</span><span class="n">rtf_header</span><span class="p">([{</span><span class="s2">"l"</span><span class="p">:</span> <span class="s2">"Protocol ABC-2026-001"</span><span class="p">,</span>
-<a id="__codelineno-7-26" name="__codelineno-7-26" href="#__codelineno-7-26"></a>                        <span class="s2">"r"</span><span class="p">:</span> <span class="s2">"Page </span><span class="si">{AUTO_PAGE}</span><span class="s2"> of </span><span class="si">{AUTO_TOTAL_PAGES}</span><span class="s2">"</span><span class="p">}]),</span>
-<a id="__codelineno-7-27" name="__codelineno-7-27" href="#__codelineno-7-27"></a>    <span class="n">footer</span><span class="o">=</span><span class="n">rtf_footer</span><span class="p">([{</span><span class="s2">"c"</span><span class="p">:</span> <span class="s2">"CONFIDENTIAL"</span><span class="p">}]),</span>
-<a id="__codelineno-7-28" name="__codelineno-7-28" href="#__codelineno-7-28"></a><span class="p">)</span>
-<a id="__codelineno-7-29" name="__codelineno-7-29" href="#__codelineno-7-29"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"demographics.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="n">as_rtftables</span><span class="p">,</span> <span class="n">generate_rtfreport</span><span class="p">,</span> <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_footer</span><span class="p">,</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">rtf_header</span><span class="p">,</span> <span class="n">rtf_page</span><span class="p">,</span> <span class="n">rtf_section</span><span class="p">,</span> <span class="n">rtf_tables</span><span class="p">,</span> <span class="n">stub_spec</span><span class="p">,</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="p">)</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="s2">"Characteristic"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Age (years)"</span><span class="p">,</span> <span class="s2">"Age (years)"</span><span class="p">,</span> <span class="s2">"Sex"</span><span class="p">,</span> <span class="s2">"Sex"</span><span class="p">],</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="s2">"Statistic"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Mean (SD)"</span><span class="p">,</span> <span class="s2">"Median"</span><span class="p">,</span> <span class="s2">"Male"</span><span class="p">,</span> <span class="s2">"Female"</span><span class="p">],</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="s2">"Placebo (N=86)"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"75.2 (8.59)"</span><span class="p">,</span> <span class="s2">"76.0"</span><span class="p">,</span> <span class="s2">"33 (38.4%)"</span><span class="p">,</span> <span class="s2">"53 (61.6%)"</span><span class="p">],</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="s2">"Active (N=96)"</span><span class="p">:</span>  <span class="p">[</span><span class="s2">"76.0 (8.11)"</span><span class="p">,</span> <span class="s2">"78.0"</span><span class="p">,</span> <span class="s2">"41 (42.7%)"</span><span class="p">,</span> <span class="s2">"55 (57.3%)"</span><span class="p">],</span>
+<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="p">})</span>
+<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
+<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="n">pages</span> <span class="o">=</span> <span class="n">as_rtftables</span><span class="p">(</span>
+<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="n">df</span><span class="p">,</span>
+<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>    <span class="n">stub</span><span class="o">=</span><span class="n">stub_spec</span><span class="p">([</span><span class="s2">"Characteristic"</span><span class="p">,</span> <span class="s2">"Statistic"</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="s2">""</span><span class="p">),</span>
+<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    <span class="n">col_rel_width</span><span class="o">=</span><span class="p">[</span><span class="mi">40</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">30</span><span class="p">],</span>
+<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>    <span class="n">blank_rows</span><span class="o">=</span><span class="s2">"between_groups"</span><span class="p">,</span>
+<a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="p">)</span>
+<a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>
+<a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">rtf_page</span><span class="p">(</span><span class="n">paper_size</span><span class="o">=</span><span class="s2">"letter"</span><span class="p">,</span> <span class="n">orientation</span><span class="o">=</span><span class="s2">"landscape"</span><span class="p">))</span>
+<a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">pages</span><span class="p">,</span> <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Table 14.1.1"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"Demographics"</span><span class="p">])</span>
+<a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_section</span><span class="p">(</span>
+<a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>    <span class="n">doc</span><span class="p">,</span>
+<a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    <span class="n">header</span><span class="o">=</span><span class="n">rtf_header</span><span class="p">([{</span><span class="s2">"l"</span><span class="p">:</span> <span class="s2">"Protocol ABC-2026-001"</span><span class="p">,</span>
+<a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>                        <span class="s2">"r"</span><span class="p">:</span> <span class="s2">"Page </span><span class="si">{AUTO_PAGE}</span><span class="s2"> of </span><span class="si">{AUTO_TOTAL_PAGES}</span><span class="s2">"</span><span class="p">}]),</span>
+<a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>    <span class="n">footer</span><span class="o">=</span><span class="n">rtf_footer</span><span class="p">([{</span><span class="s2">"c"</span><span class="p">:</span> <span class="s2">"CONFIDENTIAL"</span><span class="p">}]),</span>
+<a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a><span class="p">)</span>
+<a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"demographics.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="where-to-next">Where to next<a class="headerlink" href="#where-to-next" title="Permanent link">&para;</a></h2>
 <ul>

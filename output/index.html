@@ -1677,20 +1677,21 @@ last-mile edits you sometimes need on a rendered file.</p>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"report.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># replaces it</span>
 </code></pre></div>
 <p>To keep the bytes in memory instead — to write them yourself, hash them, or diff
-two runs — use <code>to_rtf()</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">to_rtf</span>
+two runs — call <code>generate_rtfreport()</code> with no file: it returns the RTF text
+(when the document names no file with <code>rtf_document(file=)</code>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate_rtfreport</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">rtf</span> <span class="o">=</span> <span class="n">to_rtf</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">rtf</span> <span class="o">=</span> <span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">assert</span> <span class="n">rtf</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"{"</span> <span class="o">+</span> <span class="nb">chr</span><span class="p">(</span><span class="mi">92</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"rtf1"</span><span class="p">)</span>
 </code></pre></div>
-<p>The fluent equivalents are <code>doc.save(path)</code> (which defaults to
-<code>overwrite=True</code>) and <code>doc.to_rtf()</code>.</p>
+<p>The method forms are <code>doc.generate_rtfreport(path)</code> and
+<code>doc.generate_rtfreport()</code>.</p>
 <h2 id="what-the-output-looks-like">What the output looks like<a class="headerlink" href="#what-the-output-looks-like" title="Permanent link">&para;</a></h2>
 <p>The rendered file is <strong>plain ASCII</strong>. Any character outside ASCII is emitted as
 an RTF Unicode escape rather than raw bytes, so the file survives being moved
 between systems, opened by old versions of Word, or committed to a repository
 with strict encoding rules:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">rtf</span> <span class="o">=</span> <span class="n">to_rtf</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">rtf</span> <span class="o">=</span> <span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">)</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="k">assert</span> <span class="nb">all</span><span class="p">(</span><span class="nb">ord</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">128</span> <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">rtf</span><span class="p">)</span>
 </code></pre></div>
 <p>A few consequences worth knowing:</p>

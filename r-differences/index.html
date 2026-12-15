@@ -1824,8 +1824,8 @@ come from what the port does have: <code>split="by_value"</code> with <code>grou
 <code>rtf_border</code>, <code>generate_rtfreport</code>, ...) mirror the R exports.  The Python class
 names (<code>RtfTable</code>, <code>RtfDocument</code>, <code>ColSpec</code>, ...) are Python-only types — R has
 no exposed classes (it is pure S3), so there is nothing to match — and the
-fluent <code>RtfDocument</code> methods are an additional convenience layer over the
-R-named functions.</p>
+<code>RtfDocument</code> / <code>RtfTable</code> methods carry the R functions' own names (see the
+table above).</p>
 
 
 
