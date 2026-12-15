@@ -65,6 +65,12 @@ are to become a package of their own.
   length, leading zeros dropped), so long digit runs sort as in R (#48).  New golden:
   `tests/xcheck_golden/assemble/natural_order.txt`.
 
+### Fixed
+
+- `examples/assemble.py` runs to the end again: its last check expected the
+  old `toc="auto"` entry ("Table 14.1.1"), not R's title rows joined with two
+  spaces.  A test now runs the example (#86).
+
 ### Changed
 
 - Docs and examples: the other blocks that rebuilt the document one
