@@ -65,7 +65,8 @@ def main() -> str:
     assert rtf.startswith("{\\rtf1"), "assembled output must start with {\\rtf1"
     assert "Table of Contents" in rtf
     assert rtf.count("HYPERLINK") == 2, "one clickable TOC entry per source file"
-    assert "{\\fldrslt Table 14.1.1}" in rtf
+    # toc="auto": the entry is the title rows joined with two spaces, as in R
+    assert "{\\fldrslt Table 14.1.1  Demographic Characteristics}" in rtf
 
     print(f"Wrote {out_path} ({len(rtf):,} bytes, 2 tables, auto TOC)")
     return out_path
