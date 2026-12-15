@@ -1845,7 +1845,8 @@ always written; a band whose every row is left out is no band.  The default,
 <h2 id="band-options">Band options<a class="headerlink" href="#band-options" title="Permanent link">&para;</a></h2>
 <p>Both <a href="../reference/#rtfreporter.header_footer.rtf_header"><code>rtf_header()</code></a> and
 <a href="../reference/#rtfreporter.header_footer.rtf_footer"><code>rtf_footer()</code></a> accept a
-<code>border</code> (applied to the first row), <code>row_height_twips</code>, per-side cell
+<code>border</code> (the whole band's: <code>top</code> above the first row, <code>inside_h</code>
+between rows, <code>bottom</code> below the last), <code>row_height_twips</code>, per-side cell
 padding, a <code>width</code> (or the absolute <code>width_twips</code>), a <code>font</code> and
 <code>font_size_half_points</code>, <code>markup</code> and <code>drop_empty_rows</code>.</p>
 
