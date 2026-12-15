@@ -102,6 +102,14 @@ The version is **0.5.0.dev0**.
 
 ### Changed
 
+- Docs site: the header shows a hex mark with no text (`assets/logo-mark.svg`)
+  instead of the full hex logo, whose text read as a blob at the header's size;
+  the full logo sits large beside the home page title, as on the R package's site.
+- Docs site: the home page Quickstart and Get started's first example show a
+  picture of the RTF page their code writes, as the R package's site does;
+  `data-raw/docs_shots.py` runs that exact code and makes the pictures
+  (LibreOffice to PDF, `pdftoppm`, cropped as R's `data-raw/rtf_png.R` does).
+
 - **Removed** the old differently-named `RtfDocument` methods and `to_rtf()`, as
   decided in #64 (no aliases or deprecation: the package is not on PyPI yet).
   Use R's names, as functions or as the same-name methods:

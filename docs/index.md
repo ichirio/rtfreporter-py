@@ -1,6 +1,6 @@
-# rtfreporter
-
 <img class="rtf-home-logo" src="assets/logo.svg" alt="rtfreporter logo: a clinical TFL page" />
+
+# rtfreporter
 
 **A Python toolkit for clinical RTF Tables, Listings and Figures (TLFs).**
 
@@ -32,11 +32,20 @@ doc = rtf_document()
 doc = rtf_tables(doc, as_rtftables(dm),
                  titles=[["Table 14.1.1", "Demographic Characteristics"]],
                  footnotes=[["Fictional data."]])
-doc = rtf_section(doc, header=rtf_header([{"l": "Study XYZ-001",
-                                           "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
-                  footer=rtf_footer([{"c": "CONFIDENTIAL"}]))
+doc = rtf_section(
+    doc,
+    header=rtf_header([{"l": "Study XYZ-001",
+                        "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
+    footer=rtf_footer([{"c": "CONFIDENTIAL"}]),
+)
 generate_rtfreport(doc, "t_dm.rtf")
 ```
+
+The page it writes:
+
+<p align="center" markdown>
+![The t_dm.rtf the code above writes, opened in a word processor: a running header with Study XYZ-001 and Page 1 of 1; Table 14.1.1, Demographic Characteristics; the Parameter, Statistic, Placebo and Drug A columns between the table rules, age as n, Mean (SD) and Median and sex as n (%); the footnote Fictional data; and the CONFIDENTIAL footer under its rule.](assets/rtf-examples/qs_dm.png){ width="720" }
+</p>
 
 A great_tables `GT`, a polars frame or a matplotlib / seaborn / plotnine plot
 goes in the same way; see [Get started](getting-started.md).

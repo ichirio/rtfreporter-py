@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  rtfreporter header mark: the hex logo (assets/logo.svg) reduced to a mark
+  with no text, for the site header, where the theme draws it at about 24 px.
+  Same hexagon and navy body; inside, a white page with the clinical TFL
+  rules (top, column-header and bottom) in place of the mini report.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="72" viewBox="38 18 484 558">
+  <defs>
+    <linearGradient id="mark-hexbg" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#2d6fa8"/>
+      <stop offset="60%" stop-color="#1a4a78"/>
+      <stop offset="100%" stop-color="#0e2e4d"/>
+    </linearGradient>
+  </defs>
+  <!-- the hex, with a light rim so it reads on the navy header bar -->
+  <polygon points="280,28 512,163 512,431 280,566 48,431 48,163"
+           fill="url(#mark-hexbg)" stroke="#ffffff" stroke-width="18"
+           stroke-linejoin="round"/>
+  <!-- the page -->
+  <rect x="136" y="178" width="288" height="238" rx="14" fill="#f3f8fd"/>
+  <!-- title line -->
+  <rect x="216" y="210" width="128" height="18" rx="9" fill="#1f4e79"/>
+  <!-- TFL rules: top, under the column headers, bottom -->
+  <rect x="164" y="254" width="232" height="12" fill="#1a3a5a"/>
+  <rect x="164" y="294" width="232" height="12" fill="#1a3a5a"/>
+  <rect x="164" y="372" width="232" height="12" fill="#1a3a5a"/>
+</svg>
