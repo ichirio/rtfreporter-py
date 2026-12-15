@@ -800,8 +800,11 @@ def render_header_footer(
     font_index_map=None,
     doc_pad_t=0,
     doc_pad_b=0,
+    table_align: str = "left",
 ) -> list[str]:
-    """Render a header/footer band to a list of RTF row strings."""
+    """Render a header/footer band to a list of RTF row strings.  A footnote
+    block sits under its content: ``table_align`` places it as the content
+    is placed across the page (R #968); a page band stays at the margin."""
     if hf is None or not hf.rows:
         return []
     rows = hf.rows
@@ -867,7 +870,7 @@ def render_header_footer(
         cellx = _cumsum([cell_w] * n_cols)
         # the last cell ends at the band's edge, whatever the division leaves
         cellx[-1] = int(width)
-        parts = [C.ROW_START, row_rh_str]
+        parts = [C.ROW_START, row_rh_str, _TABLE_ALIGN_CMD.get(table_align, "")]
         for j, cx in enumerate(cellx):
             border_cmds = build_border_commands(
                 cell_edge_border(row_borders[row_idx], j, n_cols), color_index_map)

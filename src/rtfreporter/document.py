@@ -1654,7 +1654,7 @@ def _generate(report: _Report) -> str:
                             font_half_points=fhp, doc_row_height=doc_row_height,
                             doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
                             font_index_map=font_index_map,
-                            doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
+                            doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b, table_align=calign)
                         # An INDEPENDENT table: RTF merges consecutive \trowd runs that
                         # no paragraph separates, so without this the footnote would
                         # still be the body table wearing different \cellx values --

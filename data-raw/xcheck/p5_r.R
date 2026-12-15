@@ -226,4 +226,83 @@ local({
     wide = rtfreporter:::.ea_wide_count(c("abc", "あア가", "é", NA))))
 })
 
+# ---- pk-conc-example ------------------------------------------------------------
+local({
+  nm <- "pk_conc_example"
+  VISITS <- c("Day 1", "Day 7", "Day 14", "Day 28", "Day 42", "Day 56",
+              "Day 70", "Day 84", "Day 112", "Day 140", "Day 168", "Day 196")
+  STATS  <- c("n", "Mean", "SD", "CV%", "Median", "Min, Max")
+  HALF <- length(VISITS) / 2L
+  cell <- function(stat, t, v) {
+    if (t == "24 h" && v == 1L) return(switch(stat, "n" = "24", "Min, Max" = "BLQ, BLQ", "BLQ"))
+    if (t == "24 h" && v == 2L && stat %in% c("Mean", "Median")) return("<0.500")
+    fmt <- function(x) {
+      if (x >= 1000) sprintf("%.1f", x) else if (x >= 100) sprintf("%.2f", x)
+      else if (x >= 10) sprintf("%.3f", x) else sprintf("%.4f", x)
+    }
+    base <- 1000 + 25 * v
+    switch(stat, "n" = "24", "Mean" = fmt(base), "SD" = fmt(base * 0.2), "CV%" = "19.9",
+           "Median" = fmt(base * 0.97),
+           "Min, Max" = sprintf("%.2f, %.1f", base * 0.55, base * 1.62), "")
+  }
+  rows <- list()
+  for (t in c("0.5 h", "24 h")) {
+    rows[[length(rows) + 1L]] <- c(t, rep("", length(VISITS)))
+    for (s in STATS) rows[[length(rows) + 1L]] <- c(paste0("  ", s),
+      vapply(seq_along(VISITS), function(v) cell(s, t, v), character(1L)))
+  }
+  d <- as.data.frame(do.call(rbind, rows), stringsAsFactors = FALSE)
+  names(d) <- c("Nominal Time (h)", VISITS)
+  widths <- auto_col_widths(d, col_header = names(d))
+  pages <- as_rtftables(d, split = "group_safe", group_by = "indent", max_rows = 7L,
+      col_header = list(list(col_cell(c(2, length(VISITS) + 1L), "Plasma Concentration (ng/mL)")),
+                        c("Nominal Time (h)", VISITS)),
+      column_widths_twips = widths, border = "tfl") |>
+    set_decimal_split(cols = VISITS) |>
+    paginate_cols(at = HALF + 2L, order = "down")
+  W <- rtfreporter:::.default_writable_twips()
+  full <- as_rtftables(d, column_widths_twips = widths, border = "tfl")[[1L]]
+  put_json(nm, "pages", list(
+    widths = widths, writable = W,
+    full_right = tail(rtfreporter:::.compute_cellx(ncol(full$data), W, full), 1L),
+    cols = lapply(pages, function(p) names(p$data)),
+    first = vapply(pages, function(p) p$data[[1L]][1L], ""),
+    split_cols = lapply(pages, function(p) p$decimal_split$cols),
+    cellx = lapply(pages, function(p) rtfreporter:::.compute_cellx(ncol(p$data), W, p))))
+  hdr <- rtf_header(rows = list(
+    c(l = "Drug Co., Ltd.", r = "CONFIDENTIAL"),
+    c(l = "Protocol: RTF-101", r = "Page {PAGE} of {TOTAL_PAGES}"),
+    c(c = "Table 14.2.1"),
+    c(c = "Summary of Plasma Concentrations by Nominal Time and Visit"),
+    c(c = "<Pharmacokinetic Analysis Set>")))
+  doc <- rtf_document(page = rtf_page(orientation = "landscape")) |>
+    rtf_section(page = 1, secinfo = list(header = hdr))
+  for (p in pages) doc <- rtf_tables(doc, p)
+  doc <- rtf_footnotes(doc, lapply(seq_along(pages), function(i) "CV% = coefficient of variation."))
+  put(nm, "document", doc)
+})
+
+# ---- word-checked-examples (needs the R source's helper; RTFR_SRC = its root) ----
+local({
+  src <- Sys.getenv("RTFR_SRC")
+  helper <- file.path(src, "tests", "testthat", "helper-word-checked-examples.R")
+  if (!nzchar(src) || !file.exists(helper)) return(invisible())
+  nm <- "word_checked_examples"
+  source(helper, local = TRUE)
+  test_path <- function(...) file.path(src, "tests", "testthat", ...)
+  # the PK cells the watermark example draws with R's random numbers, kept
+  # as CSV for Python to lay out (Python has not R's random numbers)
+  cap <- NULL
+  orig <- .wck_seeded
+  .wck_seeded <- function(seed, code) { r <- orig(seed, code); cap <<- r; r }
+  doc <- .wck_watermark_doc()
+  .wck_seeded <- orig
+  d <- dir_of(nm)
+  utils::write.csv(cap, file.path(d, "pk-cells.csv"), row.names = FALSE, fileEncoding = "UTF-8")
+  put(nm, "watermark-example", doc)
+  png <- file.path(d, "figure-example.png")
+  .wck_figure_png(png)
+  put(nm, "figure-example", .wck_figure_doc(png))
+})
+
 cat("wrote", root, "\n")
