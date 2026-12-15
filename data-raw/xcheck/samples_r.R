@@ -73,36 +73,40 @@ report <- rtf_document(
 generate_rtfreport(report, out("qs_dm"), overwrite = TRUE)
 
 # 2. ls_report -- the Listings article's data, spec and report
+#    (vignettes/articles/listings.Rmd at 83c8ca9, rtfreporter#1191 / #1193)
 adsl <- data.frame(
-  USUBJID  = c("PILOT-204-1015", "PILOT-204-1023", "PILOT-205-100028",
-               "PILOT-206-1034", "PILOT-206-1045"),
-  DCDECOD  = c("COMPLETED", "COMPLETED", "DISCONTINUED",
-               "ONGOING", "COMPLETED"),
-  AELOC    = c("UPPER", NA, "LOWER", "UPPER", NA),
-  AEDECOD  = c("HYPERGLYCAEMIA", "UPPER RESPIRATORY TRACT INFECTION",
-               "SKIN ULCER", "INJECTION SITE REACTION", "HYPERGLYCAEMIA"),
-  AETOXGR  = c("3", "4", "3", "4", "2"),
-  AESEV    = c("GRADE 3", "GRADE 2", "GRADE 3", "GRADE 1", NA),
-  AESER    = c("Y", "N", "Y", "N", "Y"),
-  AEACN    = c("DOSE REDUCED", "DOSE NOT CHANGED", "DRUG INTERRUPTED",
-               "DRUG WITHDRAWN", "DOSE REDUCED"),
-  AEACNOTH = c("DOSE NOT CHANGED", "DRUG WITHDRAWN", "DOSE NOT CHANGED",
-               NA, "DOSE NOT CHANGED"),
+  USUBJID  = c("XYZ01-204-1015", "XYZ01-204-1023", "XYZ01-205-100028",
+               "XYZ01-206-1034", "XYZ01-206-1045"),
+  PRIMDIAG = c("NON-SMALL CELL LUNG CANCER", "NON-SMALL CELL LUNG CANCER",
+               "SMALL CELL LUNG CANCER", "NON-SMALL CELL LUNG CANCER",
+               "SMALL CELL LUNG CANCER"),
+  TUMLOC   = c("UPPER LOBE", NA, "LOWER LOBE", "UPPER LOBE", NA),
+  HISTTYP  = c("ADENOCARCINOMA", "SQUAMOUS CELL CARCINOMA",
+               "SMALL CELL CARCINOMA", "ADENOCARCINOMA",
+               "SMALL CELL CARCINOMA"),
+  STAGEDX  = c("IIIA", "IV", "IIIB", "IV", "IV"),
+  HISTGR   = c("GRADE 2", "GRADE 3", "NOT ASSESSED", "GRADE 1",
+               "NOT ASSESSED"),
+  PRIORRT  = c("Y", "N", "Y", "N", "Y"),
+  BRESP1L  = c("PARTIAL RESPONSE", "PROGRESSIVE DISEASE", "COMPLETE RESPONSE",
+               "STABLE DISEASE", "PARTIAL RESPONSE"),
+  BRESPLL  = c("STABLE DISEASE", "PROGRESSIVE DISEASE", "PARTIAL RESPONSE",
+               "PROGRESSIVE DISEASE", "PROGRESSIVE DISEASE"),
   ECOGBL   = c("0", "1", "1", "0", "2"),
   stringsAsFactors = FALSE
 )
 spec <- listing_spec(list(
   listing_col("USUBJID", width = 15, label = "Unique\nSubject ID"),
-  listing_col(c("DCDECOD", "AELOC", "AEDECOD"), width = 22,
-              label = "Disposition/\nLocation/\nPreferred Term"),
-  listing_col("AETOXGR", label = "Grade at\nInitial\nDiagnosis"),
-  listing_col(c("AESEV", "AESER"), width = 18,
+  listing_col(c("PRIMDIAG", "TUMLOC", "HISTTYP"), width = 22,
+              label = "Primary Diagnosis/\nTumour Location/\nHistology"),
+  listing_col("STAGEDX", label = "Stage at\nInitial\nDiagnosis"),
+  listing_col(c("HISTGR", "PRIORRT"), width = 18,
               label = "Histologic Grade/\nPrior Radiation\nTherapy"),
-  listing_col(c("AEACN", "AEACNOTH"), width = 20,
+  listing_col(c("BRESP1L", "BRESPLL"), width = 20,
               label = "Best Response to\nthe 1st Line/\nthe Last Line"),
   listing_col("ECOGBL", label = "ECOG\nPerformance\nat Baseline")
 ))
-pages <- as_rtftables(adsl, listing = spec, max_rows = 8)
+pages <- as_rtftables(adsl, listing = spec, max_rows = 30)
 doc <- rtf_document(
   page = list(orientation = "landscape", paper_size = "A4",
               margin_top_in = 0.5, margin_bottom_in = 0.5,
@@ -111,12 +115,13 @@ doc <- rtf_document(
 ) |>
   rtf_section(
     header = rtf_header(list(
-      c("Listing 16.2.4.2.1.2"),
-      c("Baseline Characteristics"),
+      c("Listing 16.2.4.2"),
+      c("Baseline Disease Characteristics and Prior Therapy"),
       c("<Safety Analysis Set>")
     )),
     footer = rtf_footer(list(
-      c(l = "ECOG: Eastern Cooperative Oncology Group")
+      c(l = "Best response: to the first and to the last line of prior systemic therapy."),
+      c(l = "ECOG: Eastern Cooperative Oncology Group.")
     ))) |>
   rtf_tables(pages)
 generate_rtfreport(doc, out("ls_report"), overwrite = TRUE)
