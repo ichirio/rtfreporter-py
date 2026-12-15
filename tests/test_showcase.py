@@ -15,6 +15,9 @@ import pytest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXAMPLES = os.path.join(REPO, "examples")
+if not os.path.isfile(os.path.join(EXAMPLES, "adam_data.py")):
+    pytest.skip("examples/ is not here (an sdist): the showcase programs are in the "
+                "repository only", allow_module_level=True)
 if EXAMPLES not in sys.path:
     sys.path.insert(0, EXAMPLES)
 

@@ -24,6 +24,9 @@ REPO = os.path.dirname(HERE)
 CASES_PATH = os.path.join(REPO, "data-raw", "xcheck", "cases.json")
 GOLDEN_DIR = os.path.join(HERE, "xcheck_golden")
 
+if not os.path.isfile(CASES_PATH):
+    pytest.skip("data-raw/xcheck/ is not here (an sdist): the R cross-check inputs are in the repository only", allow_module_level=True)
+
 with open(CASES_PATH, encoding="utf-8") as fh:
     CASES = json.load(fh)["cases"]
 

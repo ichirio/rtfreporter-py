@@ -1,11 +1,32 @@
 name: docs
 
+# The public site (https://ichirio.github.io/rtfreporter-py/) documents the
+# released package, so it is deployed from a release, not from main:
+#
+#   * publishing a GitHub release                  -> deploy that release's docs
+#   * pushing a v* tag (v0.8.0, ...)               -> deploy that tag's docs
+#   * Actions -> docs -> "Run workflow"            -> deploy the chosen ref; pick
+#                                                     the release tag, not main
+#
+# Pushes to main and to release/** deploy nothing.  A pull request only
+# builds the site (--strict) as a check.
 on:
+  release:
+    types: [published]
   push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
     branches: [main]
 
 permissions:
   contents: write
+
+# A release made with a new tag fires both `release` and the tag push: one
+# deploy at a time, the later one wins.
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -30,4 +51,5 @@ jobs:
         run: mkdocs build --strict
 
       - name: Deploy to GitHub Pages
+        if: github.event_name != 'pull_request'
         run: mkdocs gh-deploy --force
