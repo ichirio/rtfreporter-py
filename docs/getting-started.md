@@ -35,6 +35,12 @@ doc = rtf_tables(rtf_document(), pages, titles=[["Listing 16.2.1", "Subjects by 
 generate_rtfreport(doc, "l_subj.rtf")
 ```
 
+The first page it writes:
+
+<p align="center" markdown>
+![Page 1 of the l_subj.rtf the code above writes, opened in a word processor: Listing 16.2.1, Subjects by Arm, then the Arm, Subject and Age columns between the table rules, with the first 25 Placebo subjects, XYZ-001 to XYZ-025.](assets/rtf-examples/gs_listing.png){ width="720" }
+</p>
+
 Every page repeats the column headers; a group cut by a page break goes on
 under `Placebo (Cont.)`. See [Pagination](pagination.md) for the other ways to
 split.
