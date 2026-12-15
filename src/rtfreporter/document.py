@@ -441,6 +441,51 @@ class RtfDocument:
             fh.write(rtf)
         return path
 
+    # -- R's piped verbs as methods (#64) -------------------------------------
+    # Each calls the function of the same name with this document first and
+    # returns what it returns, so ``doc.rtf_tables(t).rtf_titles([...])``
+    # chains as R's ``doc |> rtf_tables(t) |> rtf_titles(...)`` does.
+
+    def rtf_titles(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.rtf_titles` (``self`` is ``doc``)."""
+        return rtf_titles(self, *args, **kwargs)
+
+    def rtf_footnotes(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.rtf_footnotes` (``self`` is ``doc``)."""
+        return rtf_footnotes(self, *args, **kwargs)
+
+    def rtf_tables(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.rtf_tables` (``self`` is ``doc``)."""
+        return rtf_tables(self, *args, **kwargs)
+
+    def rtf_figures(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.rtf_figures` (``self`` is ``doc``)."""
+        return rtf_figures(self, *args, **kwargs)
+
+    def rtf_section(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.rtf_section` (``self`` is ``doc``)."""
+        return rtf_section(self, *args, **kwargs)
+
+    def rtf_layout(self):
+        """Method form of :func:`~rtfreporter.rtf_layout` (``self`` is ``doc``)."""
+        from .layout import rtf_layout
+
+        return rtf_layout(self)
+
+    def rtf_config(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.rtf_config` (``self`` is ``doc``)."""
+        return rtf_config(self, *args, **kwargs)
+
+    def rtf_text_tokens(self):
+        """Method form of :func:`~rtfreporter.rtf_text_tokens` (``self`` is ``doc``)."""
+        from .text_tokens import rtf_text_tokens
+
+        return rtf_text_tokens(self)
+
+    def generate_rtfreport(self, *args, **kwargs):
+        """Method form of :func:`~rtfreporter.generate_rtfreport` (``self`` is ``doc``)."""
+        return generate_rtfreport(self, *args, **kwargs)
+
     def _sections_with_auto(self, layout_pages, explicit) -> list[dict]:
         """The sections, and one on each page an ``auto_section`` heading opens.
 
@@ -1195,6 +1240,7 @@ def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = N
         doc: The :class:`RtfDocument` to render.
         file_path: Destination ``.rtf`` path.  ``None`` (default): the
             document's own, ``rtf_document(file=)``; one given here wins.
+            With neither, nothing is written and the RTF text is returned.
         overwrite: Whether to write over an existing file.  ``True`` (the
             default, as in R): a report program is run again and again.
             ``False`` raises when the file is there.  Anything but ``True`` or
@@ -1212,7 +1258,7 @@ def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = N
             does.
 
     Returns:
-        The path written.
+        The path written; with no file, the RTF text.
     """
     # `report=` is superseded by `doc` (R #594); written by name with the file
     # by position, the file came in as `doc`
@@ -1225,15 +1271,15 @@ def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = N
     # the file: the one given, else the document's own (rtf_document(file=))
     if file_path is None:
         file_path = doc.file
+    if not isinstance(overwrite, bool):
+        raise ValueError("`overwrite` must be True or False.")
+    # no file at all: the RTF text itself (R 0.9.1, rtfreporter#1174)
     if file_path is None:
-        raise ValueError("generate_rtfreport(): no file to write -- give `file_path`, "
-                         "or the document's with `rtf_document(file=)`.")
+        return doc.to_rtf(program=program, program_fallback=program_fallback)
     if isinstance(file_path, os.PathLike):
         file_path = os.fspath(file_path)
     if not isinstance(file_path, str) or not file_path:
         raise ValueError("`file_path` must be a single string: the RTF file's path.")
-    if not isinstance(overwrite, bool):
-        raise ValueError("`overwrite` must be True or False.")
     return doc.save(file_path, overwrite=overwrite, program=program,
                     program_fallback=program_fallback)
 

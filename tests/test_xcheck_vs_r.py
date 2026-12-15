@@ -133,10 +133,10 @@ def render_case(case: dict) -> str:
     # The run tokens: a fixed program and time, so R and the port agree.
     run = case.get("run")
     if run is None:
-        return rr.to_rtf(doc)
+        return rr.generate_rtfreport(doc)  # no file: the RTF text
     old = rr.rtfreporter_options(render_time=run["render_time"])
     try:
-        return doc.to_rtf(program=run["program"])
+        return doc.generate_rtfreport(program=run["program"])
     finally:
         rr.rtfreporter_options(**old)
 

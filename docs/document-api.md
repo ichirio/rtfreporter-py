@@ -44,7 +44,31 @@ Python users.
     )
     ```
 
-Both produce **byte-identical** output. Use whichever suits the surrounding
+=== "Same-name methods (the R pipe)"
+
+    ```python
+    from rtfreporter import rtf_document, rtf_border
+
+    (
+        rtf_document(page=page)
+        .rtf_tables(tbl.set_col_header(["Parameter", "Placebo", "Drug"])
+                       .style_zone(header=rtf_border(bottom=True)))
+        .rtf_section(header=hdr, footer=ftr)
+        .generate_rtfreport("report.rtf")
+    )
+    ```
+
+    Each R verb used in a `|>` pipe is also a method of the same name on its
+    first argument's type: `rtf_titles`, `rtf_footnotes`, `rtf_tables`,
+    `rtf_figures`, `rtf_section`, `rtf_layout`, `rtf_config`,
+    `rtf_text_tokens` and `generate_rtfreport` on `RtfDocument`;
+    `set_col_header`, `add_header_row`, `collapse_repeats`, `paginate_cols`,
+    `set_decimal_split`, `style_body`, `style_cols`, `style_header`,
+    `style_zone`, `header_map`, `rtf_columns` and `rtf_header_source` on
+    `RtfTable`.  `x.verb(...)` is `verb(x, ...)`; `generate_rtfreport()` with
+    no file returns the RTF text.
+
+All of them produce **byte-identical** output. Use whichever suits the surrounding
 code: the functional form when translating R, the fluent form when writing
 fresh Python.
 
