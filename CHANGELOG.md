@@ -102,6 +102,11 @@ The version is **0.5.0.dev0**.
 
 ### Changed
 
+- Docs site: the home page Quickstart (and the README's) is the R package's
+  home-page table, made with `as_rtftables(stub=stub_spec(...))`: arm headers
+  with `(N=xx)` on a second line, each statistic indented under its variable,
+  and the notes under the page footer's rule; its RTF is R's, byte for byte,
+  apart from the program path and the run date.  New `qs_dm.png`.
 - Docs site: the header shows a hex mark with no text (`assets/logo-mark.svg`)
   instead of the full hex logo, whose text read as a blob at the header's size;
   the full logo sits large beside the home page title, as on the R package's site.

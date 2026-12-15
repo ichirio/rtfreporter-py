@@ -38,24 +38,46 @@ pip install "rtfreporter[all]"   # + pandas, polars, great_tables
 ```python
 import pandas as pd
 from rtfreporter import (as_rtftables, generate_rtfreport, rtf_document,
-                         rtf_footer, rtf_header, rtf_section, rtf_tables)
+                         rtf_footer, rtf_header, rtf_section, rtf_tables,
+                         stub_spec)
 
-# fictional summary statistics
+# the summary statistics: CDISC pilot ADSL, as on the R package's home page
 dm = pd.DataFrame({
-    "Parameter": ["Age (years)", "", "", "Sex, n (%)", ""],
-    "Statistic": ["n", "Mean (SD)", "Median", "Female", "Male"],
-    "Placebo":   ["40", "54.3 (8.1)", "55.0", "22 (55.0)", "18 (45.0)"],
-    "Drug A":    ["41", "52.8 (9.4)", "52.0", "19 (46.3)", "22 (53.7)"],
+    "variable": ["Age (years)"] * 3 + ["Sex, n (%)"] * 2,
+    "stat": ["Mean (SD)", "Median", "Min, Max", "F", "M"],
+    "Placebo\n(N=86)": ["75.2 (8.59)", "76.0", "52, 89",
+                        "53 (61.6%)", "33 (38.4%)"],
+    "Xanomeline Low Dose\n(N=84)": ["75.7 (8.29)", "77.5", "51, 88",
+                                    "50 (59.5%)", "34 (40.5%)"],
+    "Xanomeline High Dose\n(N=84)": ["74.4 (7.89)", "76.0", "56, 88",
+                                     "40 (47.6%)", "44 (52.4%)"],
 })
 
-doc = rtf_document()
-doc = rtf_tables(doc, as_rtftables(dm),
-                 titles=[["Table 14.1.1", "Demographic Characteristics"]],
-                 footnotes=[["Fictional data."]])
-doc = rtf_section(doc, header=rtf_header([{"l": "Study XYZ-001",
-                                           "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
-                  footer=rtf_footer([{"c": "CONFIDENTIAL"}]))
-generate_rtfreport(doc, "t_dm.rtf")
+# 1. the table: each statistic indented under its variable
+table = as_rtftables(dm, stub=stub_spec(["variable", "stat"], label=""))
+
+# 2. the report: the document around the table
+report = rtf_document(program="/studies/XYZ-001/programs/tfl/t_dm.py",
+                      tokens={"STUDY": "XYZ-001"})
+report = rtf_section(
+    report,
+    header=rtf_header([
+        {"l": "Ichirio Pharma", "r": "DRAFT"},
+        {"l": "Protocol: {STUDY} (CDISC pilot data)",
+         "r": "Page {PAGE} of {TOTAL_PAGES}"},
+        {"c": ""},
+        {"c": "Table 14.1.1"},
+        {"c": "Demographic Characteristics"},
+        {"c": "<Safety Analysis Set>"}]),
+    footer=rtf_footer([
+        {"l": "N = number of subjects in the analysis set; "
+              "percentages are based on N."},
+        {"l": "SD = standard deviation."},
+        {"l": "{PROGRAM_FULL}    Generated on: {DATETIME}"}]))
+report = rtf_tables(report, table)
+
+# 3. the RTF file
+generate_rtfreport(report, "t_dm.rtf")
 ```
 
 A great_tables `GT`, a polars frame or a matplotlib / seaborn / plotnine plot
