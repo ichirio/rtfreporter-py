@@ -24,14 +24,21 @@ import matplotlib.pyplot as plt
 import numpy as np
 from rtfreporter import rtf_document, rtf_footer, rtf_header
 
+# invented summary statistics: the change from baseline is 0 at week 0
 rng = np.random.default_rng(20260909)
 weeks = np.arange(13)
 fig, ax = plt.subplots()
-ax.plot(weeks, np.linspace(0, 6, 13) + rng.normal(0, 0.2, 13), label="Placebo")
-ax.plot(weeks, np.linspace(0, 11, 13) + rng.normal(0, 0.2, 13), label="Drug")
+for k, (arm, slope) in enumerate([("Placebo", 0.5), ("Drug", 0.9)]):
+    mean = slope * weeks + np.where(weeks == 0, 0, rng.normal(0, 0.2, 13))
+    se = np.where(weeks == 0, 0, 0.4 + 0.05 * weeks)
+    x = weeks + (k - 0.5) * 0.2        # the arms side by side at each week
+    ax.errorbar(x, mean, yerr=se, marker="o", markersize=3, linewidth=1,
+                capsize=3, label=arm)
+ax.set_xticks(weeks)
 ax.set_xlabel("Study week")
-ax.set_ylabel("Mean change from baseline")
-ax.legend(frameon=False)
+ax.set_ylabel("Mean (SE) change from baseline\nin symptom score")
+ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2)
+fig.tight_layout()
 
 doc = (
     rtf_document(program="/studies/XYZ-001/programs/tfl/f_change.py",
@@ -39,14 +46,13 @@ doc = (
     .rtf_section(
         header=rtf_header([
             {"l": "Ichirio Pharma", "r": "DRAFT"},
-            {"l": "Protocol: {STUDY} (CDISC pilot data)",
-             "r": "Page {PAGE} of {TOTAL_PAGES}"},
+            {"l": "Protocol: {STUDY}", "r": "Page {PAGE} of {TOTAL_PAGES}"},
             {"c": ""},
             {"c": "Figure 14.2.1"},
-            {"c": "Mean Change from Baseline by Week"},
+            {"c": "Mean (SE) Change from Baseline in Symptom Score by Week"},
             {"c": "<Full Analysis Set>"}]),
         footer=rtf_footer([
-            {"l": "Error bars omitted for clarity."},
+            {"l": "SE = standard error; the bars are the mean +/- 1 SE."},
             {"l": "{PROGRAM_FULL}    Generated on: {DATETIME}"}]))
     .rtf_figures([fig])               # one figure page
 )

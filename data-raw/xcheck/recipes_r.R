@@ -85,33 +85,48 @@ pk_doc <- rtf_document(page = rtf_page(orientation = "landscape"))
 for (p in pk_pages) pk_doc <- rtf_tables(pk_doc, p)
 generate_rtfreport(pk_doc, out("pk"), overwrite = TRUE)
 
-# 4. LB -- laboratory shift, one parameter per page, named at its top.
-lb <- data.frame(
-  PARAM    = rep(c("Alanine Aminotransferase (U/L)",
-                   "Aspartate Aminotransferase (U/L)"), each = 3),
-  Baseline = rep(c("Low", "Normal", "High"), 2),
-  A_Low    = c("3", "1", "0",  "2", "0", "0"),
-  A_Normal = c("2", "45", "2", "3", "47", "1"),
-  A_High   = c("0", "3", "4",  "0", "2", "5"),
-  B_Low    = c("2", "2", "0",  "4", "1", "0"),
-  B_Normal = c("1", "44", "3", "0", "43", "2"),
-  B_High   = c("0", "2", "4",  "0", "3", "5"),
-  stringsAsFactors = FALSE
-)
+# 4. LB -- laboratory shift, n (%), one parameter per page, named at its top
+#    (R/recipes.R at eed2432, rtfreporter#1192).
+lb_counts <- list(
+  "Alanine Aminotransferase (U/L)" = list(
+    A = c(3, 2, 0,   1, 43, 3,   0, 2, 4),     # 58 of N=60
+    B = c(2, 1, 0,   2, 42, 2,   0, 3, 4)),    # 56 of N=58
+  "Aspartate Aminotransferase (U/L)" = list(
+    A = c(2, 3, 0,   0, 47, 2,   0, 1, 5),     # 60 of N=60
+    B = c(4, 0, 0,   1, 42, 3,   0, 2, 5)))    # 57 of N=58
 big_n <- c(A = 60L, B = 58L)
+shift_cells <- function(x) {
+  m <- matrix(x, 3, byrow = TRUE)
+  m <- cbind(m, rowSums(m))
+  m <- rbind(m, colSums(m))
+  ifelse(m == 0, "0", sprintf("%d (%.1f%%)", m, 100 * m / m[4, 4]))
+}
+cats <- c("Low", "Normal", "High", "Total")
+lb <- do.call(rbind, lapply(names(lb_counts), function(p) {
+  cells <- cbind(shift_cells(lb_counts[[p]]$A), shift_cells(lb_counts[[p]]$B))
+  colnames(cells) <- paste0(rep(c("A_", "B_"), each = 4), cats)
+  data.frame(PARAM = p, Baseline = cats, cells, stringsAsFactors = FALSE)
+}))
 lb_pages <- as_rtftables(lb, page_by = "PARAM", drop_cols = "PARAM",
+                         cell_format = c(list(NULL, NULL),
+                                         rep(list("count_paren_bare"), 8)),
                          border = "tfl") |>
   set_col_header(
-    list(col_cell(c("A_Low", "A_High"), sprintf("Drug A\nN=%d", big_n[["A"]])),
-         col_cell(c("B_Low", "B_High"), sprintf("Drug B\nN=%d", big_n[["B"]]))),
-    c("Baseline", rep(c("Low", "Normal", "High"), 2)))
+    list(col_cell(c("A_Low", "A_Total"), sprintf("Drug A\nN=%d", big_n[["A"]])),
+         col_cell(c("B_Low", "B_Total"), sprintf("Drug B\nN=%d", big_n[["B"]]))),
+    list(col_cell(c("A_Low", "A_High"), "Worst Post-baseline"),
+         col_cell(c("B_Low", "B_High"), "Worst Post-baseline")),
+    c("Baseline", cats, cats))
 lb_doc <- rtf_document(page = rtf_page(orientation = "landscape")) |>
   rtf_section(header = rtf_header(rows = list(c(l = "Parameter: {PARAM}")))) |>
   rtf_tables(lb_pages,
     titles = list(c("Table 14.3.4.1",
                     "Shift from Baseline to Worst Post-baseline Category",
                     "<Safety Analysis Set>"))) |>
-  rtf_footnotes("Low / Normal / High: the site's reference range categories.",
-                border = rtf_border(top = TRUE))
+  rtf_footnotes(c(
+    "Low / Normal / High: the site's reference range categories.",
+    paste("Percentages use the subjects in the arm with a baseline and at",
+          "least one post-baseline value (the Total row's Total).")),
+    border = rtf_border(top = TRUE))
 generate_rtfreport(lb_doc, out("lb"), overwrite = TRUE)
 cat("wrote", out_dir, "\n")

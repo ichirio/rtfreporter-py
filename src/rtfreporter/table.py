@@ -456,13 +456,29 @@ def _read_attr_blank_rows(data):
 
 
 def _span_header_row(row, names: list[str]) -> HeaderRow:
+    """A row of cells as the renderer takes it (R ``.pos_row_to_spans()``):
+    sorted by first column, and every column no cell covers filled by an
+    empty cell -- one per run of uncovered columns -- so each column is
+    covered exactly once."""
     spans = []
     for cell in row:
         if isinstance(cell, SpanCell):
             spans.append(cell)
         else:
             spans.append(_resolve_span_cell(cell, names))
-    return HeaderRow(kind="spanning", spans=spans)
+    spans.sort(key=lambda c: c.start)
+    out, nxt = [], 0
+    for c in spans:
+        if c.start < nxt:
+            raise ValueError(f"`pos` {c.start}-{c.end} overlaps the previous cell "
+                             f"(which ended at column {nxt - 1}).")
+        if c.start > nxt:
+            out.append(SpanCell(nxt, c.start - 1, ""))
+        out.append(c)
+        nxt = c.end + 1
+    if names and nxt < len(names):
+        out.append(SpanCell(nxt, len(names) - 1, ""))
+    return HeaderRow(kind="spanning", spans=out)
 
 
 def _pad_labels(labels: list[str], ncols: int) -> list[str]:
