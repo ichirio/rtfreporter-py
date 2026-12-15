@@ -13,14 +13,15 @@ naming the sections **yourself**.
 added afterwards inherits that band until the next section:
 
 ```python
-from rtfreporter import rtf_document, rtf_tables, rtf_section, rtf_header, rtf_footer
+from rtfreporter import rtf_document, rtf_header
 
-doc = rtf_document()
-doc = rtf_section(doc, header=rtf_header([{"c": "Table 14.1 — Demographics"}]))
-doc = rtf_tables(doc, dm_pages)
-
-doc = rtf_section(doc, header=rtf_header([{"c": "Table 14.3 — Adverse Events"}]))
-doc = rtf_tables(doc, ae_pages)
+doc = (
+    rtf_document()
+    .rtf_section(header=rtf_header([{"c": "Table 14.1 — Demographics"}]))
+    .rtf_tables(dm_pages)
+    .rtf_section(header=rtf_header([{"c": "Table 14.3 — Adverse Events"}]))
+    .rtf_tables(ae_pages)
+)
 ```
 
 `page=` pins the section to an explicit 1-based page number instead of "the next
@@ -96,11 +97,14 @@ section at each **named** page and appends the name as a heading row on the
 running header:
 
 ```python
-doc = rtf_document()
-doc = rtf_section(doc, header=rtf_header([
-    {"l": "Protocol ABC-2026-001", "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"},
-]))
-doc = rtf_tables(doc, pages, auto_section=True)
+doc = (
+    rtf_document()
+    .rtf_section(header=rtf_header([
+        {"l": "Protocol ABC-2026-001",
+         "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"},
+    ]))
+    .rtf_tables(pages, auto_section=True)
+)
 ```
 
 Each section's header is the running header **plus its own label** — never the
@@ -131,8 +135,7 @@ group without `combine_sections()`.
 ```python
 import pandas as pd
 from rtfreporter import (
-    as_rtftables, combine_sections, generate_rtfreport,
-    rtf_document, rtf_header, rtf_section, rtf_tables,
+    as_rtftables, combine_sections, rtf_document, rtf_header,
 )
 
 dm = as_rtftables(dm_df, col_rel_width=[40, 30, 30])
@@ -142,12 +145,15 @@ ae = as_rtftables(ae_df, split="group_force", max_rows=16,
 # Name each group's first page, then let auto_section cut the sections.
 pages = combine_sections(Demographics=dm, Adverse_Events=ae)
 
-doc = rtf_document()
-doc = rtf_section(doc, header=rtf_header([
-    {"l": "Protocol ABC-2026-001", "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"},
-]))
-doc = rtf_tables(doc, pages, auto_section=True)
-generate_rtfreport(doc, "deliverable.rtf", overwrite=True)
+doc = (
+    rtf_document()
+    .rtf_section(header=rtf_header([
+        {"l": "Protocol ABC-2026-001",
+         "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"},
+    ]))
+    .rtf_tables(pages, auto_section=True)
+)
+doc.generate_rtfreport("deliverable.rtf", overwrite=True)
 ```
 
 To combine reports that were rendered as **separate files**, with a table of

@@ -113,10 +113,11 @@ below. An empty string is a blank line.
 To set them after the content is in place, use `rtf_titles()` / `rtf_footnotes()`:
 
 ```python
-from rtfreporter import rtf_titles, rtf_footnotes
-
-doc = rtf_titles(doc, [["Page one title"], ["Page two title"]])
-doc = rtf_footnotes(doc, ["Common footnote"])
+doc = (
+    doc
+    .rtf_titles([["Page one title"], ["Page two title"]])
+    .rtf_footnotes(["Common footnote"])
+)
 ```
 
 Both need content to already exist — they assign to pages, so calling them on an
@@ -127,10 +128,12 @@ empty document raises.
 Content calls append, so a report can interleave them:
 
 ```python
-doc = rtf_document(page=page)
-doc = rtf_tables(doc, [summary_table], titles=["Table 14.1"])
-doc = rtf_figures(doc, ["km_curve.png"], titles=["Figure 14.1"])
-doc = rtf_tables(doc, listing_pages, titles=["Listing 16.1"])
+doc = (
+    rtf_document(page=page)
+    .rtf_tables([summary_table], titles=["Table 14.1"])
+    .rtf_figures(["km_curve.png"], titles=["Figure 14.1"])
+    .rtf_tables(listing_pages, titles=["Listing 16.1"])
+)
 ```
 
 Every call returns a **new** document and leaves the one passed in unchanged, so

@@ -31,14 +31,11 @@ import pandas as pd
 
 from rtfreporter import (
     col_cell,
-    generate_rtfreport,
     rtf_col_header,
     rtf_document,
     rtf_footer,
     rtf_header,
     rtf_page,
-    rtf_section,
-    rtf_tables,
 )
 
 try:
@@ -221,9 +218,11 @@ def build_document(adsl: pd.DataFrame, body: pd.DataFrame):
         ],
         col_rel_width=AE_WIDTHS,
     )
-    doc = rtf_document(page=AE_PAGE)
-    doc = rtf_tables(doc, pages)
-    doc = rtf_section(doc, header=AE_HEADER, footer=AE_FOOTER)
+    doc = (
+        rtf_document(page=AE_PAGE)
+        .rtf_tables(pages)
+        .rtf_section(header=AE_HEADER, footer=AE_FOOTER)
+    )
     return doc, pages
 
 
@@ -233,7 +232,7 @@ def main() -> str:
     body = build_body(adsl, adae)
     doc, pages = build_document(adsl, body)
     out = os.path.join(HERE, "showcase_ae.rtf")
-    generate_rtfreport(doc, out, overwrite=True)
+    doc.generate_rtfreport(out, overwrite=True)
     print(f"wrote {out}  ({len(pages)} pages, {len(body)} body rows)")
     print(body.to_string(index=False).replace(NBSP, "."))
     return out

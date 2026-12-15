@@ -16,22 +16,20 @@ import tempfile
 
 from rtfreporter import (
     assemble_rtf,
-    generate_rtfreport,
     rtf_document,
     rtf_header,
-    rtf_section,
-    rtf_tables,
 )
 
 
 def _make_table(path: str, table_number: str, title: str, data: dict) -> str:
     """Render one clinical table to ``path`` and return the path."""
-    doc = rtf_document()
-    doc = rtf_tables(doc, data, titles=[f"Table {table_number}", "", title])
-    doc = rtf_section(
-        doc, header=rtf_header([{"l": "Protocol XYZ-001", "r": "Page {AUTO_PAGE}"}])
+    doc = (
+        rtf_document()
+        .rtf_tables(data, titles=[f"Table {table_number}", "", title])
+        .rtf_section(header=rtf_header(
+            [{"l": "Protocol XYZ-001", "r": "Page {AUTO_PAGE}"}]))
     )
-    return generate_rtfreport(doc, path, overwrite=True)
+    return doc.generate_rtfreport(path, overwrite=True)
 
 
 def main() -> str:
