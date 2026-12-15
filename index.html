@@ -456,10 +456,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install" class="md-nav__link">
+  <a href="#quickstart" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install
+        Quickstart
       
     </span>
   </a>
@@ -467,10 +467,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quickstart" class="md-nav__link">
+  <a href="#why-so-little-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quickstart
+        Why so little code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-goes-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What goes in
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install
       
     </span>
   </a>
@@ -1529,10 +1551,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install" class="md-nav__link">
+  <a href="#quickstart" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Install
+        Quickstart
       
     </span>
   </a>
@@ -1540,10 +1562,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#quickstart" class="md-nav__link">
+  <a href="#why-so-little-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Quickstart
+        Why so little code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-goes-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What goes in
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install
       
     </span>
   </a>
@@ -1595,49 +1639,85 @@
 <h1 id="rtfreporter">rtfreporter<a class="headerlink" href="#rtfreporter" title="Permanent link">&para;</a></h1>
 <p><img class="rtf-home-logo" src="assets/logo.svg" alt="rtfreporter logo: a clinical TFL page" /></p>
 <p><strong>A Python toolkit for clinical RTF Tables, Listings and Figures (TLFs).</strong></p>
-<p><code>rtfreporter</code> composes a Rich Text Format (RTF) document — the format regulators
-and medical writers still expect — directly from tabular data, with <strong>no
-third-party RTF engine</strong>. It is a faithful port of the R package
+<p>Most data frames, table objects and plots become a paginated RTF report through
+<strong><code>as_rtftables()</code></strong> and <strong><code>rtfplot()</code></strong>, in a few lines. <code>rtfreporter</code> takes
+care of the clinical layout: column headers repeated on every page, groups
+continued with <code>(Cont.)</code>, footnotes, column paging for wide tables, and a
+layout that stays the same from run to run. It writes the RTF itself, with no
+third-party RTF engine, and is a port of the R package
 <a href="https://ichirio.github.io/rtfreporter/"><code>rtfreporter</code></a>: same function names,
 same arguments, same output.</p>
-<ul>
-<li>Multi-row <strong>spanning column headers</strong>, per-column formatting, and the clinical
-  <strong>TFL border</strong> convention.</li>
-<li>Turn a <strong>pandas</strong> / <strong>polars</strong> DataFrame or a <strong>great_tables</strong> <code>GT</code> object into
-  paginated pages with one call (<code>as_rtftables</code>).</li>
-<li>Running <strong>headers and footers</strong> with live page-number fields
-  (<code>{AUTO_PAGE}</code>, <code>{AUTO_TOTAL_PAGES}</code>).</li>
-<li><strong>Titles and footnotes</strong>, blank separator rows, <code>(Cont.)</code> continuation markers.</li>
-<li>Embed <strong>PNG / JPEG figures</strong> at their native DPI.</li>
-<li><strong>Assemble</strong> several rendered reports into one deliverable with a table of
-  contents.</li>
-</ul>
-<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>rtfreporter<span class="w">          </span><span class="c1"># core (no hard dependencies)</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"rtfreporter[all]"</span><span class="w">   </span><span class="c1"># + pandas, polars, great_tables</span>
-</code></pre></div>
 <h2 id="quickstart">Quickstart<a class="headerlink" href="#quickstart" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">RtfDocument</span><span class="p">,</span> <span class="n">rtf_header</span><span class="p">,</span> <span class="n">rtf_footer</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">doc</span> <span class="o">=</span> <span class="p">(</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">RtfDocument</span><span class="p">()</span>
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="o">.</span><span class="n">add_section</span><span class="p">(</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="n">header</span><span class="o">=</span><span class="n">rtf_header</span><span class="p">([</span>
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>            <span class="p">{</span><span class="s2">"l"</span><span class="p">:</span> <span class="s2">"Protocol XYZ"</span><span class="p">,</span> <span class="s2">"r"</span><span class="p">:</span> <span class="s2">"Page </span><span class="si">{AUTO_PAGE}</span><span class="s2"> of </span><span class="si">{AUTO_TOTAL_PAGES}</span><span class="s2">"</span><span class="p">},</span>
-<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="p">]),</span>
-<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="n">footer</span><span class="o">=</span><span class="n">rtf_footer</span><span class="p">([{</span><span class="s2">"c"</span><span class="p">:</span> <span class="s2">"CONFIDENTIAL"</span><span class="p">}]),</span>
-<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="p">)</span>
-<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="o">.</span><span class="n">add_table</span><span class="p">(</span>
-<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>        <span class="p">{</span><span class="s2">"Subject"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"001"</span><span class="p">,</span> <span class="s2">"002"</span><span class="p">,</span> <span class="s2">"003"</span><span class="p">],</span> <span class="s2">"Age"</span><span class="p">:</span> <span class="p">[</span><span class="mi">34</span><span class="p">,</span> <span class="mi">45</span><span class="p">,</span> <span class="mi">28</span><span class="p">],</span> <span class="s2">"Sex"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"M"</span><span class="p">,</span> <span class="s2">"F"</span><span class="p">,</span> <span class="s2">"M"</span><span class="p">]},</span>
-<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="n">title</span><span class="o">=</span><span class="p">[</span><span class="s2">"Table 14.1"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"Demographic Characteristics"</span><span class="p">],</span>
-<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="n">footnote</span><span class="o">=</span><span class="p">[</span><span class="s2">"Source: ADSL"</span><span class="p">],</span>
-<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="p">)</span>
-<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="p">)</span>
-<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
-<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="n">doc</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"demographics.rtf"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span><span class="n">as_rtftables</span><span class="p">,</span> <span class="n">generate_rtfreport</span><span class="p">,</span> <span class="n">rtf_document</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>                         <span class="n">rtf_footer</span><span class="p">,</span> <span class="n">rtf_header</span><span class="p">,</span> <span class="n">rtf_section</span><span class="p">,</span> <span class="n">rtf_tables</span><span class="p">)</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># fictional summary statistics</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">dm</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="s2">"Parameter"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Age (years)"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"Sex, n (%)"</span><span class="p">,</span> <span class="s2">""</span><span class="p">],</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="s2">"Statistic"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"n"</span><span class="p">,</span> <span class="s2">"Mean (SD)"</span><span class="p">,</span> <span class="s2">"Median"</span><span class="p">,</span> <span class="s2">"Female"</span><span class="p">,</span> <span class="s2">"Male"</span><span class="p">],</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="s2">"Placebo"</span><span class="p">:</span>   <span class="p">[</span><span class="s2">"40"</span><span class="p">,</span> <span class="s2">"54.3 (8.1)"</span><span class="p">,</span> <span class="s2">"55.0"</span><span class="p">,</span> <span class="s2">"22 (55.0)"</span><span class="p">,</span> <span class="s2">"18 (45.0)"</span><span class="p">],</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="s2">"Drug A"</span><span class="p">:</span>    <span class="p">[</span><span class="s2">"41"</span><span class="p">,</span> <span class="s2">"52.8 (9.4)"</span><span class="p">,</span> <span class="s2">"52.0"</span><span class="p">,</span> <span class="s2">"19 (46.3)"</span><span class="p">,</span> <span class="s2">"22 (53.7)"</span><span class="p">],</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">})</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_document</span><span class="p">()</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">as_rtftables</span><span class="p">(</span><span class="n">dm</span><span class="p">),</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>                 <span class="n">titles</span><span class="o">=</span><span class="p">[[</span><span class="s2">"Table 14.1.1"</span><span class="p">,</span> <span class="s2">"Demographic Characteristics"</span><span class="p">]],</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>                 <span class="n">footnotes</span><span class="o">=</span><span class="p">[[</span><span class="s2">"Fictional data."</span><span class="p">]])</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_section</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="n">rtf_header</span><span class="p">([{</span><span class="s2">"l"</span><span class="p">:</span> <span class="s2">"Study XYZ-001"</span><span class="p">,</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>                                           <span class="s2">"r"</span><span class="p">:</span> <span class="s2">"Page </span><span class="si">{AUTO_PAGE}</span><span class="s2"> of </span><span class="si">{AUTO_TOTAL_PAGES}</span><span class="s2">"</span><span class="p">}]),</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>                  <span class="n">footer</span><span class="o">=</span><span class="n">rtf_footer</span><span class="p">([{</span><span class="s2">"c"</span><span class="p">:</span> <span class="s2">"CONFIDENTIAL"</span><span class="p">}]))</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="s2">"t_dm.rtf"</span><span class="p">)</span>
 </code></pre></div>
-<p>The same report written in the R package's functional style works too — see the
-<a href="document-api/">Document API guide</a>.</p>
+<p>A great_tables <code>GT</code>, a polars frame or a matplotlib / seaborn / plotnine plot
+goes in the same way; see <a href="getting-started/">Get started</a>.</p>
+<h2 id="why-so-little-code">Why so little code<a class="headerlink" href="#why-so-little-code" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>No conversion code.</strong> <code>as_rtftables()</code> reads almost any object, so there
+   is no code to write to convert it: pandas and polars frames, great_tables
+   <code>GT</code> objects, and the frames tableone, statsmodels and lifelines return.
+   <code>rtfplot()</code> does the same for plots.</li>
+<li><strong>Cell formatting is ready-made.</strong> Functions such as <code>fmt_count_pct()</code>,
+   <code>fmt_value_paren()</code>, <code>fmt_round()</code>, <code>fmt_signif()</code> and <code>round_num()</code> (with
+   SAS or R rounding) come with the package. If your specification matches
+   them, you do not write them yourself.</li>
+<li><strong>Common formats, styles and layouts are built in.</strong> The TFL table style and
+   <code>rtf_style()</code>, default column widths, decimal alignment
+   (<code>set_decimal_split()</code>), pagination with repeated headers and continued
+   titles, and column paging (<code>paginate_cols()</code>) are there to use as they are.</li>
+</ol>
+<h2 id="what-goes-in">What goes in<a class="headerlink" href="#what-goes-in" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pandas / polars <code>DataFrame</code> or <code>Series</code>, a dict of columns, a list of row dicts</td>
+<td><code>as_rtftables(x)</code> directly</td>
+</tr>
+<tr>
+<td>great_tables <code>GT</code> (spanners, styles, row groups, footnotes)</td>
+<td><code>as_rtftables(gt)</code> directly</td>
+</tr>
+<tr>
+<td>tableone, statsmodels, lifelines results</td>
+<td>take the frame they hold (<code>t1.tableone</code>, <code>fit.summary2().tables[1]</code>, <code>cph.summary</code>), then <code>as_rtftables()</code></td>
+</tr>
+<tr>
+<td>matplotlib <code>Figure</code> / <code>Axes</code>, seaborn, plotnine</td>
+<td><code>rtfplot(fig)</code>, or straight into <code>rtf_figures()</code></td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="importing-tables/">Importing tables</a> and <a href="figures/">Figures</a>.</p>
+<h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>rtfreporter<span class="w">          </span><span class="c1"># core (no hard dependencies)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"rtfreporter[all]"</span><span class="w">   </span><span class="c1"># + pandas, polars, great_tables</span>
+</code></pre></div>
 <h2 id="built-on-the-r-package">Built on the R package<a class="headerlink" href="#built-on-the-r-package" title="Permanent link">&para;</a></h2>
 <div class="admonition info">
 <p class="admonition-title">Features land in R first</p>
