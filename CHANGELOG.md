@@ -90,6 +90,12 @@ The version is **0.5.0.dev0**.
 
 ### Changed
 
+- The header / footer band's border and the footnote block's border are one zone,
+  as in R 0.9.0: `top` on the first row, `inside_h` between rows, `bottom` on the
+  last row, and `left` / `right` / `inside_v` on each row's cells (before, the whole
+  border went on the first row only).  A band's last cell ends at the band's width
+  when the width does not divide evenly among its cells.  Checked against R
+  (`band_zone_border`) (#46).
 - Tests: `tests/test_r_formals_parity.py` compares each ported function's argument
   names and order with R v0.9.0's formals (`data-raw/r_api/r_formals.json`); the
   known gaps are listed in the test and it fails when one closes.

@@ -166,6 +166,7 @@ always written; a band whose every row is left out is no band.  The default,
 
 Both [`rtf_header()`](reference.md#rtfreporter.header_footer.rtf_header) and
 [`rtf_footer()`](reference.md#rtfreporter.header_footer.rtf_footer) accept a
-`border` (applied to the first row), `row_height_twips`, per-side cell
+`border` (the whole band's: `top` above the first row, `inside_h`
+between rows, `bottom` below the last), `row_height_twips`, per-side cell
 padding, a `width` (or the absolute `width_twips`), a `font` and
 `font_size_half_points`, `markup` and `drop_empty_rows`.

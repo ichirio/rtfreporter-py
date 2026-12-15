@@ -193,15 +193,26 @@ for (case in cases) {
     sec <- list()
     drop_h <- isTRUE(case$header_drop_empty_rows)
     drop_f <- isTRUE(case$footer_drop_empty_rows)
+    # more band arguments, {"width_twips": , "border": {...}}; the border is
+    # written as JSON, like a block-level one
+    band_args <- function(a) {
+      a <- a %||% list()
+      if (!is.null(a$border)) a$border <- as_border(a$border)
+      a
+    }
     if (!is.null(case$header)) {
-      sec$header <- rtf_header(rows = to_rows(case$header), drop_empty_rows = drop_h)
+      sec$header <- do.call(rtf_header, c(list(rows = to_rows(case$header),
+                                               drop_empty_rows = drop_h),
+                                          band_args(case$header_args)))
     }
     if (!is.null(case$footer)) {
       if (identical(case$footer_border, "none")) {
         sec$footer <- rtf_footer(rows = to_rows(case$footer), border = NULL,
                                  drop_empty_rows = drop_f)
       } else {
-        sec$footer <- rtf_footer(rows = to_rows(case$footer), drop_empty_rows = drop_f)
+        sec$footer <- do.call(rtf_footer, c(list(rows = to_rows(case$footer),
+                                                 drop_empty_rows = drop_f),
+                                            band_args(case$footer_args)))
       }
     }
     doc <- rtf_section(doc, page = 1, secinfo = sec)

@@ -173,7 +173,9 @@ def rtf_header(
     Args:
         rows: A list of rows.  Each row is a str (centered), a dict with ``l``
             / ``c`` / ``r`` keys, or a short sequence.
-        border: Optional :class:`~rtfreporter.borders.Border` on the first row.
+        border: Optional :class:`~rtfreporter.borders.Border`, the whole
+            band's: ``top`` above the first row, ``inside_h`` between rows,
+            ``bottom`` below the last row.
             Left out: none (a footer: a top rule), which the document's
             ``rtf_style()`` may replace; passed, even ``None``, it is the
             band's own.
