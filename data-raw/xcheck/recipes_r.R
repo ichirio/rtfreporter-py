@@ -10,7 +10,7 @@
 
 args <- commandArgs(trailingOnly = TRUE)
 pkg  <- if (length(args) >= 1) args[[1]] else "C:/Yrepo/rtfreporter"
-if (requireNamespace("devtools", quietly = TRUE)) {
+if (requireNamespace("devtools", quietly = TRUE) && dir.exists(pkg)) {
   suppressMessages(devtools::load_all(pkg, quiet = TRUE))
 } else {
   # no devtools: the installed package (`R CMD INSTALL <pkg>` first)
@@ -38,7 +38,8 @@ dm_doc <- rtf_document(page = rtf_page(orientation = "landscape")) |>
   )
 generate_rtfreport(dm_doc, out("dm"), overwrite = TRUE)
 
-# 2. AE -- adverse events.  SOC / PT hierarchy folded into one stub column.
+# 2. AE -- adverse events.  SOC / PT hierarchy folded into one stub column,
+# n (%) aligned, N in the headers, the footnote's top border under the table.
 ae <- data.frame(
   SOC = c(rep("Cardiac disorders", 2), rep("Gastrointestinal disorders", 3)),
   PT  = c("Atrial fibrillation", "Bradycardia", "Nausea", "Vomiting", "Diarrhoea"),
@@ -46,16 +47,21 @@ ae <- data.frame(
   `Drug B` = c("2 (3.4%)", "0", "6 (10.3%)", "3 (5.2%)", "5 (8.6%)"),
   check.names = FALSE, stringsAsFactors = FALSE
 )
+big_n <- c(`Drug A` = 60L, `Drug B` = 58L)     # treated subjects per arm
+ae_hdr <- sprintf("%s\nN=%d\nn (%%)", names(big_n), big_n)
+names(ae_hdr) <- names(big_n)                  # a named patch: these columns
+ae_pages <- as_rtftables(ae, stub = stub_spec(c("SOC", "PT")), group_by = "indent",
+                         blank_rows = "between_groups", split = "group_safe",
+                         max_rows = 20, cell_format = "count_paren_bare",
+                         border = "tfl") |>
+  set_col_header(ae_hdr)
 ae_doc <- rtf_document(page = rtf_page(orientation = "landscape")) |>
-  rtf_tables(
-    as_rtftables(ae, stub = stub_spec(c("SOC", "PT")), group_by = "indent",
-                 blank_rows = "between_groups", split = "group_safe",
-                 max_rows = 20, border = "tfl"),
+  rtf_tables(ae_pages,
     titles = list(c("Table 14.3.1",
                     "Adverse Events by System Organ Class and Preferred Term",
-                    "<Safety Analysis Set>")),
-    footnotes = list("Percentages use the number of treated subjects.")
-  )
+                    "<Safety Analysis Set>"))) |>
+  rtf_footnotes("Percentages use the number of treated subjects (N).",
+                border = rtf_border(top = TRUE))
 generate_rtfreport(ae_doc, out("ae"), overwrite = TRUE)
 
 # 3. PK -- concentrations.  Decimal alignment and a table wider than a page.
@@ -79,21 +85,33 @@ pk_doc <- rtf_document(page = rtf_page(orientation = "landscape"))
 for (p in pk_pages) pk_doc <- rtf_tables(pk_doc, p)
 generate_rtfreport(pk_doc, out("pk"), overwrite = TRUE)
 
-# 4. LB -- laboratory shift, grouped by a column that is never printed.
+# 4. LB -- laboratory shift, one parameter per page, named at its top.
 lb <- data.frame(
-  PARAMCD   = c(rep("ALT", 3), rep("AST", 3)),
-  Baseline  = rep(c("Normal", "Grade 1", "Grade 2"), 2),
-  Normal    = c("40", "5", "1", "38", "6", "2"),
-  `Grade 1` = c("8", "12", "3", "9", "11", "4"),
-  `Grade 2` = c("1", "4", "7", "2", "3", "6"),
-  check.names = FALSE, stringsAsFactors = FALSE
+  PARAM    = rep(c("Alanine Aminotransferase (U/L)",
+                   "Aspartate Aminotransferase (U/L)"), each = 3),
+  Baseline = rep(c("Low", "Normal", "High"), 2),
+  A_Low    = c("3", "1", "0",  "2", "0", "0"),
+  A_Normal = c("2", "45", "2", "3", "47", "1"),
+  A_High   = c("0", "3", "4",  "0", "2", "5"),
+  B_Low    = c("2", "2", "0",  "4", "1", "0"),
+  B_Normal = c("1", "44", "3", "0", "43", "2"),
+  B_High   = c("0", "2", "4",  "0", "3", "5"),
+  stringsAsFactors = FALSE
 )
+big_n <- c(A = 60L, B = 58L)
+lb_pages <- as_rtftables(lb, page_by = "PARAM", drop_cols = "PARAM",
+                         border = "tfl") |>
+  set_col_header(
+    list(col_cell(c("A_Low", "A_High"), sprintf("Drug A\nN=%d", big_n[["A"]])),
+         col_cell(c("B_Low", "B_High"), sprintf("Drug B\nN=%d", big_n[["B"]]))),
+    c("Baseline", rep(c("Low", "Normal", "High"), 2)))
 lb_doc <- rtf_document(page = rtf_page(orientation = "landscape")) |>
-  rtf_tables(
-    as_rtftables(lb, group_col = "PARAMCD", drop_cols = "PARAMCD",
-                 blank_rows = "between_groups", border = "tfl"),
-    titles = list(c("Table 14.4.1", "Shift from Baseline in Laboratory Grade",
-                    "<Safety Analysis Set>"))
-  )
+  rtf_section(header = rtf_header(rows = list(c(l = "Parameter: {PARAM}")))) |>
+  rtf_tables(lb_pages,
+    titles = list(c("Table 14.3.4.1",
+                    "Shift from Baseline to Worst Post-baseline Category",
+                    "<Safety Analysis Set>"))) |>
+  rtf_footnotes("Low / Normal / High: the site's reference range categories.",
+                border = rtf_border(top = TRUE))
 generate_rtfreport(lb_doc, out("lb"), overwrite = TRUE)
 cat("wrote", out_dir, "\n")

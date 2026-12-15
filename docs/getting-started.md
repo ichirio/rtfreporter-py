@@ -21,31 +21,82 @@ a document, and [`generate_rtfreport()`](reference.md) writes the file:
 
 ```python
 import pandas as pd
-from rtfreporter import (as_rtftables, generate_rtfreport, rtf_document,
-                          rtf_tables)
+from rtfreporter import (as_rtftables, generate_rtfreport, listing_col,
+                         listing_spec, rtf_document, rtf_footer, rtf_header)
 
-# a fictional listing: 60 subjects in two arms
-lst = pd.DataFrame({
-    "Arm": ["Placebo"] * 30 + ["Drug A"] * 30,
-    "Subject": [f"XYZ-{i:03d}" for i in range(1, 61)],
-    "Age": [30 + i % 40 for i in range(60)],
+# invented severe adverse events, one row per event
+sae = pd.DataFrame({
+    "TRT01A": ["Placebo"] * 3 + ["Drug A"] * 5,
+    "USUBJID": ["XYZ-101-001", "XYZ-101-001", "XYZ-102-004", "XYZ-101-007",
+                "XYZ-103-002", "XYZ-103-002", "XYZ-103-002", "XYZ-104-005"],
+    "AGE": [64, 64, 71, 58, 77, 77, 77, 69],
+    "SEX": ["F", "F", "M", "M", "F", "F", "F", "M"],
+    "AEBODSYS": ["Cardiac disorders", "Nervous system disorders",
+                 "Gastrointestinal disorders", "Infections and infestations",
+                 "Cardiac disorders", "Vascular disorders",
+                 "General disorders and administration site conditions",
+                 "Respiratory, thoracic and mediastinal disorders"],
+    "AEDECOD": ["Atrial fibrillation", "Syncope", "Vomiting", "Pneumonia",
+                "Myocardial infarction", "Hypotension", "Fatigue", "Dyspnoea"],
+    "ASTDT": ["2026-02-03", "2026-03-11", "2026-02-20", "2026-01-29",
+              "2026-02-14", "2026-02-15", "2026-04-02", "2026-03-08"],
+    "AENDT": ["2026-02-10", "2026-03-12", "Ongoing", "2026-02-12",
+              "2026-02-28", "2026-02-16", "Ongoing", "2026-03-19"],
+    "AESER": ["Y", "N", "N", "Y", "Y", "N", "N", "Y"],
+    "AEOUT": ["RECOVERED/RESOLVED", "RECOVERED/RESOLVED",
+              "NOT RECOVERED/NOT RESOLVED", "RECOVERED/RESOLVED",
+              "RECOVERING/RESOLVING", "RECOVERED/RESOLVED",
+              "NOT RECOVERED/NOT RESOLVED", "RECOVERED/RESOLVED"],
 })
 
-pages = as_rtftables(lst, split="group_force", group_col="Arm", max_rows=25)
-doc = rtf_tables(rtf_document(), pages,
-                 titles=[["Listing 16.2.1", "Subjects by Arm"]])
-generate_rtfreport(doc, "l_subj.rtf")
+# 1. the listing: what each printed column holds
+spec = listing_spec([
+    listing_col("TRT01A", width=20, label="Treatment", collapse_repeats=True),
+    listing_col("USUBJID", width=12, label="Subject", collapse_repeats=True),
+    listing_col(["AGE", "SEX"], label="Age/\nSex", layout="flow"),
+    listing_col(["AEBODSYS", "AEDECOD"], width=30,
+                label="System Organ Class/\nPreferred Term"),
+    listing_col(["ASTDT", "AENDT"], width=11, label="Start/\nEnd"),
+    listing_col("AESER", label="Serious"),
+    listing_col("AEOUT", width=16, label="Outcome"),
+])
+pages = as_rtftables(sae, listing=spec, max_rows=30, border="tfl")
+
+# 2. the report: the document around the listing
+doc = (
+    rtf_document(program="/studies/XYZ-001/programs/tfl/l_sae.py",
+                 tokens={"STUDY": "XYZ-001"})
+    .rtf_section(
+        header=rtf_header([
+            {"l": "Ichirio Pharma", "r": "DRAFT"},
+            {"l": "Protocol: {STUDY}", "r": "Page {PAGE} of {TOTAL_PAGES}"},
+            {"c": ""},
+            {"c": "Listing 16.2.7.2"},
+            {"c": "Severe Treatment-Emergent Adverse Events"},
+            {"c": "<Safety Analysis Set>"}]),
+        footer=rtf_footer([
+            {"l": "Severe treatment-emergent adverse events, by treatment and subject."},
+            {"l": "Age in years at baseline. Ongoing = no end date recorded."},
+            {"l": "{PROGRAM_FULL}    Generated on: {DATETIME}"}]))
+    .rtf_tables(pages)
+)
+
+# 3. the RTF file
+generate_rtfreport(doc, "l_sae.rtf")
 ```
 
 The first page it writes:
 
 <p align="center" markdown>
-![Page 1 of the l_subj.rtf the code above writes, opened in a word processor: Listing 16.2.1, Subjects by Arm, then the Arm, Subject and Age columns between the table rules, with the first 25 Placebo subjects, XYZ-001 to XYZ-025.](assets/rtf-examples/gs_listing.png){ width="720" }
+![Page 1 of the l_sae.rtf the code above writes, opened in a word processor: a running header with Ichirio Pharma, DRAFT, the protocol line and Page 1 of 1, then Listing 16.2.7.2, Severe Treatment-Emergent Adverse Events and the Safety Analysis Set; the Treatment, Subject, Age/Sex, System Organ Class/Preferred Term, Start/End, Serious and Outcome columns between the table rules, each treatment and subject printed once, a blank line between records; under the rule at the foot of the page, the two notes and the program's path with the run date.](assets/rtf-examples/gs_listing.png){ width="720" }
 </p>
 
-Every page repeats the column headers; a group cut by a page break goes on
-under `Placebo (Cont.)`. See [Pagination](pagination.md) for the other ways to
-split.
+It is the [Gallery](https://ichirio.github.io/rtfreporter/articles/gallery.html)'s
+listing of severe adverse events, on invented records: the RTF is R's, byte
+for byte, apart from the run date (`tests/test_samples_vs_r.py`). A listing
+is records, not statistics: cells wrap, keys print once, and a record never
+splits across pages. See [Listings](listings.md) for the column description
+and [Pagination](pagination.md) for the ways to split a table.
 
 ## Table objects and plots
 
