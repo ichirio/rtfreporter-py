@@ -575,8 +575,6 @@
       
         
       
-        
-      
     
     
     
@@ -865,34 +863,6 @@
     
   
     Importing tables
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../ard/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ARD builders
   
 
     
@@ -1734,19 +1704,22 @@ per-line control:</p>
 content</strong>, which is what keeps them aligned with the table rules above and
 below. An empty string is a blank line.</p>
 <p>To set them after the content is in place, use <code>rtf_titles()</code> / <code>rtf_footnotes()</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="n">rtf_titles</span><span class="p">,</span> <span class="n">rtf_footnotes</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_titles</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="p">[[</span><span class="s2">"Page one title"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"Page two title"</span><span class="p">]])</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_footnotes</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="p">[</span><span class="s2">"Common footnote"</span><span class="p">])</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">doc</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">doc</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="o">.</span><span class="n">rtf_titles</span><span class="p">([[</span><span class="s2">"Page one title"</span><span class="p">],</span> <span class="p">[</span><span class="s2">"Page two title"</span><span class="p">]])</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="o">.</span><span class="n">rtf_footnotes</span><span class="p">([</span><span class="s2">"Common footnote"</span><span class="p">])</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">)</span>
 </code></pre></div>
 <p>Both need content to already exist — they assign to pages, so calling them on an
 empty document raises.</p>
 <h2 id="mixing-tables-and-figures">Mixing tables and figures<a class="headerlink" href="#mixing-tables-and-figures" title="Permanent link">&para;</a></h2>
 <p>Content calls append, so a report can interleave them:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">page</span><span class="p">)</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="p">[</span><span class="n">summary_table</span><span class="p">],</span> <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Table 14.1"</span><span class="p">])</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_figures</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="p">[</span><span class="s2">"km_curve.png"</span><span class="p">],</span> <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Figure 14.1"</span><span class="p">])</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">doc</span><span class="p">,</span> <span class="n">listing_pages</span><span class="p">,</span> <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Listing 16.1"</span><span class="p">])</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">doc</span> <span class="o">=</span> <span class="p">(</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">page</span><span class="p">)</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="o">.</span><span class="n">rtf_tables</span><span class="p">([</span><span class="n">summary_table</span><span class="p">],</span> <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Table 14.1"</span><span class="p">])</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="o">.</span><span class="n">rtf_figures</span><span class="p">([</span><span class="s2">"km_curve.png"</span><span class="p">],</span> <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Figure 14.1"</span><span class="p">])</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>    <span class="o">.</span><span class="n">rtf_tables</span><span class="p">(</span><span class="n">listing_pages</span><span class="p">,</span> <span class="n">titles</span><span class="o">=</span><span class="p">[</span><span class="s2">"Listing 16.1"</span><span class="p">])</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="p">)</span>
 </code></pre></div>
 <p>Every call returns a <strong>new</strong> document and leaves the one passed in unchanged, so
 a configured base document can seed several reports safely:</p>
