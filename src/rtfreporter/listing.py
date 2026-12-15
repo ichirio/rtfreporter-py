@@ -18,6 +18,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field, replace
 
+from ._rtext import match_arg
 from .catx import _as_text, catx
 
 # -- measurements --------------------------------------------------------------
@@ -179,8 +180,7 @@ def listing_wrap(text, width, sep: str = "/", layout: str = "stack"):
 
     A string gives its list of lines; a list of strings, a list of those.
     """
-    if layout not in ("stack", "flow"):
-        raise ValueError('`layout` must be "stack" or "flow".')
+    layout = match_arg(layout, ("stack", "flow"), "layout")
     if sep is not None and not isinstance(sep, str):
         raise ValueError("`sep` must be a single string, or None.")
     if width is not None and not (isinstance(width, (int, float)) and width == width
@@ -284,10 +284,10 @@ def listing_col(vars, sep=None, width=None, label=None, name=None, rel_width=Non
             raise ValueError("`label` must be a string, or a list of header lines, or None.")
     if name is not None and (not isinstance(name, str) or not name):
         raise ValueError("`name` must be a single non-empty string, or None.")
-    if align is not None and align not in ("left", "center", "right"):
-        raise ValueError('`align` must be "left", "center" or "right".')
-    if layout is not None and layout not in ("stack", "flow"):
-        raise ValueError('`layout` must be "stack" or "flow".')
+    if align is not None:
+        align = match_arg(align, ("left", "center", "right"), "align")
+    if layout is not None:
+        layout = match_arg(layout, ("stack", "flow"), "layout")
     if not isinstance(collapse_repeats, bool):
         raise ValueError("`collapse_repeats` must be True or False.")
     return ListingCol(vars=vars, sep=sep, width=width, label=label,
@@ -379,10 +379,10 @@ def listing_spec(cols, type="multiline", sep=None, spacer=None, spacer_rel_width
     if spacer_rel_width is not None and not (isinstance(spacer_rel_width, (int, float))
                                              and spacer_rel_width > 0):
         raise ValueError("`spacer_rel_width` must be a single positive number, or None.")
-    if align is not None and align not in ("left", "center", "right"):
-        raise ValueError('`align` must be "left", "center" or "right".')
-    if layout is not None and layout not in ("stack", "flow"):
-        raise ValueError('`layout` must be "stack" or "flow".')
+    if align is not None:
+        align = match_arg(align, ("left", "center", "right"), "align")
+    if layout is not None:
+        layout = match_arg(layout, ("stack", "flow"), "layout")
     if wrap is not None:
         if not callable(wrap):
             raise ValueError("`wrap` must be a function(text, width, sep, layout) returning "

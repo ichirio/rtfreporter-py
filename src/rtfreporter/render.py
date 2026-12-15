@@ -361,6 +361,12 @@ def _render_spanning_row(
                 label = f"\\i {label}\\i0 "
             if sp.bold:
                 label = f"\\b {label}\\b0 "
+            # A promoted label-row cell keeps its column's header text colour,
+            # as the label row had it.
+            hc = (col_spec[j].header_color
+                  if getattr(sp, "promoted", False) and j < len(col_spec) else None)
+            if hc and color_index_map and color_index_map.get(hc) is not None:
+                label = f"\\cf{int(color_index_map[hc])} {label}\\cf1 "
             align_cmd = _ALIGN_CMD.get(span_align(sp), r"\qc")
             cell_contents.append(f"{align_cmd}\\li{pad_l}\\ri{pad_r}{fs_cmd} {label}\\cell")
             j = sp.end + 1
@@ -402,9 +408,14 @@ def _render_header_row(
         raw = labels[j] if j < len(labels) else ""
         text = format_cell_text(raw, markup)
         align = spec.header_align or "center"
+        # the column's header text colour (style_cols(header_color = )); none
+        # given, no colour command
+        color_idx = (color_index_map.get(spec.header_color)
+                     if spec.header_color and color_index_map else None)
         cell_contents.append(
             build_cell_content(text, align, spec.header_bold, spec.header_italic,
-                               False, 0, pad_l, pad_r, fs_cmd=fs_cmd)
+                               False, 0, pad_l, pad_r, color_idx=color_idx,
+                               fs_cmd=fs_cmd)
         )
     return build_row(cell_defs, cell_contents, row_height, table_align)
 
@@ -514,7 +525,7 @@ def _data_cell_content(spec, raw, j, row_cell_styles, pad_l, pad_r, markup,
                        color_index_map, fs_cmd, force_align=None) -> str:
     """One body cell's content: the column's spec, overridden per cell by the
     row's ``cell_styles`` (R ``.data_cell_content()``)."""
-    text = format_cell_text("" if raw is None else str(raw), markup)
+    text = format_cell_text(raw, markup)
     align = spec.align or "left"
     bold = spec.bold
     italic = spec.italic
@@ -1121,6 +1132,7 @@ def _table_colors(tbl: RtfTable) -> list[str]:
     out.extend(s.color for s in tbl.col_spec if s.color)
     out.extend(s.background for s in tbl.col_spec if s.background)
     out.extend(s.header_background for s in tbl.col_spec if s.header_background)
+    out.extend(s.header_color for s in tbl.col_spec if s.header_color)
     for s in tbl.col_spec:
         out.extend(collect_border_colors(s.border))
     for hdr in tbl.col_header:

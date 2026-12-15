@@ -26,18 +26,20 @@ import math
 import re
 import warnings
 
+from ._rtext import as_vector, is_logical, is_na, match_arg, r_as_character
 from .num_format import rounder
 
 NBSP = " "
 
 
 def _is_na(v) -> bool:
-    return v is None or (isinstance(v, float) and math.isnan(v))
+    """R's ``is.na()``: None, NaN, ``pd.NA`` and ``pd.NaT``."""
+    return is_na(v)
 
 
 def _as_str_na(v, na: str = "") -> str:
     """``as.character`` with ``NA -> na`` (R's ``x[is.na(x)] <- na``)."""
-    return na if _is_na(v) else str(v)
+    return r_as_character(v, na)
 
 
 def _as_str_na_empty(v) -> str:
@@ -73,10 +75,8 @@ _warned_once: set[str] = set()
 
 
 def _seq(x):
-    """Coerce a scalar or iterable to a list (a str is treated as a scalar)."""
-    if isinstance(x, (list, tuple)):
-        return list(x)
-    return [x]
+    """Coerce a scalar or a vector to a list (see :func:`._rtext.as_vector`)."""
+    return as_vector(x)
 
 
 def fmt_count_pct(
@@ -120,8 +120,7 @@ def fmt_count_pct(
     Returns:
         A list of strings the same length as the recycled inputs.
     """
-    if pct_unit not in ("fraction", "percent"):
-        raise ValueError('`pct_unit` must be "fraction" or "percent".')
+    pct_unit = match_arg(pct_unit, ("fraction", "percent"), "pct_unit")
     rnd = rounder(rounding)
     na = check_na_text(na)
     nbsp = _check_nbsp(nbsp)
@@ -296,11 +295,15 @@ def _fmt_count_core(x, nbsp: str, bare: bool, na: str = "") -> list[str]:
     if not items:
         return []
     out = [_as_str_na(v, na) for v in items]
+    # Parse a copy in which the zero-width space (U+200B) counts as a space,
+    # as the non-breaking one does: gt / tfrmt output can carry them around a
+    # count.  Cells not reformatted are still returned from `out`.
+    xp = [s.replace("\u200b", " ") for s in out]
     n = len(out)
     counts: list[str | None] = [None] * n
     inners: list[str] = [""] * n
     haspar: list[bool] = [False] * n
-    for i, s in enumerate(out):
+    for i, s in enumerate(xp):
         m = _COUNT_CORE_RE.match(s)
         if m and m.group(1):
             counts[i] = m.group(1)
@@ -309,7 +312,7 @@ def _fmt_count_core(x, nbsp: str, bare: bool, na: str = "") -> list[str]:
                 inners[i] = m.group(3) if m.group(3) is not None else ""
     # Cells holding the missing-value token.  With na = "" (the default) `nat`
     # is all False and everything below behaves exactly as it did before.
-    nat = [bool(na) and counts[i] is None and not _is_na(items[i]) and out[i].strip() == na
+    nat = [bool(na) and counts[i] is None and not _is_na(items[i]) and xp[i].strip() == na
            for i in range(n)]
     do = [(counts[i] is not None and (haspar[i] or bare)) or nat[i] for i in range(n)]
     if not any(do):
@@ -504,6 +507,26 @@ def resolve_cell_format(cell_format, ncol: int, arg: str = "cell_format"):
             "or a list of either."
         )
     return fl
+
+
+def resolve_align_count_pct(v):
+    """``align_count_pct`` -> a ``cell_format`` value, or ``None`` for "off"
+    (R ``.resolve_align_count_pct()``).
+
+    It began as a switch onto ONE built-in, and ``True`` still means exactly
+    that.  A name, a function or a list makes it the same argument
+    ``cell_format`` is.
+    """
+    if v is None:
+        return None
+    if is_logical(v):
+        return _realign_count_pct if bool(v) else None
+    if callable(v) or isinstance(v, (str, list, tuple)):
+        return v
+    raise TypeError(
+        "`align_count_pct` must be TRUE / FALSE, the name of a built-in "
+        "cell format, or a cell-format function."
+    )
 
 
 def _is_character_column(rows, j: int) -> bool:

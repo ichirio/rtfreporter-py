@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import re
 
+from ._rtext import r_as_character
+
 # Courier New character width at 12pt, in points (monospace: one constant).
 _COURIER_CHAR_W_PT_AT_12 = 7.22
 # Arial approximate average character width at 12pt, in points.
@@ -28,7 +30,7 @@ def _char_width_in(font_lower: str, size_pt: float) -> float:
 
 def _max_line_nchar(value) -> int:
     """Longest single line (split on CR/LF) of ``value`` as a string, in chars."""
-    text = "" if value is None else str(value)
+    text = r_as_character(value)
     lines = re.split(r"\r\n|\r|\n", text)
     return max((len(line) for line in lines), default=0)
 

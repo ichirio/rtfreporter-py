@@ -28,6 +28,7 @@ import warnings
 from dataclasses import dataclass, field, replace
 
 from . import _commands as C
+from ._rtext import match_arg
 
 _HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -193,6 +194,7 @@ def rtf_border_line(style: str = "single", width: int = 15, color: str | None = 
     It describes one line, used for any edge (``rtf_border(top=...)``,
     ``inside_h=...``), hence the name (R ``rtf_border_line()``).
     """
+    style = match_arg(style, (*C.VALID_BORDER_STYLES, "none"), "style")
     return BorderSide(style, width, color)
 
 
@@ -334,7 +336,32 @@ def normalize_table_border(spec) -> TableBorder | None:
         return spec
     if isinstance(spec, Border):
         return _rtf_table_border(outer=spec, inside_h=spec.inside_h, inside_v=spec.inside_v)
-    raise TypeError("`border` must be 'tfl'/'none', a TableBorder, or a Border.")
+    if hasattr(spec, "border_header") and hasattr(spec, "border_last_row"):
+        # an rtf_table_style(): its border zones (R .style_to_table_border())
+        return spec.border
+    if isinstance(spec, dict):
+        return _plain_dict_to_table_border(spec)
+    raise TypeError('`border` must be "tfl", "none", None, a TableBorder, an '
+                    "rtf_table_style(), an rtf_border(), or a dict of zones.")
+
+
+def _plain_dict_to_table_border(spec: dict) -> TableBorder:
+    """A plain dict of zones (R ``.plain_list_to_table_border()``):
+    ``{"header": {"top": "single", "bottom": "double", "width": 15}, ...}``.
+    Each zone names its sides' line styles (``"none"`` / ``""`` draws none)
+    and one ``width``; keys other than the five zones are ignored."""
+    zones = {}
+    for zone in TABLE_BORDER_ZONES:
+        z = spec.get(zone)
+        if not z:
+            continue
+        width = int(z.get("width") if z.get("width") is not None else 15)
+        sides = {side: rtf_border_line(z[side], width)
+                 for side in ("top", "bottom", "left", "right")
+                 if z.get(side) is not None and z[side] not in ("none", "")}
+        if sides:
+            zones[zone] = rtf_border(**sides)
+    return TableBorder(**zones)
 
 
 def expand_table_border(tb: TableBorder | None, has_header: bool = True) -> TableBorder | None:

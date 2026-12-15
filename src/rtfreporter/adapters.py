@@ -19,6 +19,7 @@ from typing import Any
 
 from . import gt_adapter
 from ._inputs import MULTI_SEP, check_index, read_input
+from ._rtext import is_logical, is_na, match_arg, r_as_character
 from ._run_tokens import _merge_page_values
 from .blank_rows import blank_rows_by_change
 from .borders import TableBorder
@@ -184,21 +185,42 @@ def _stub_reindex_style(row_style, n0, keep, merged):
             for k, v in row_style.items()}
 
 
+def _normalize_sort_desc(sort_desc, n: int) -> list[bool]:
+    """``sort_desc`` as one flag per sort key (R ``.normalize_sort_desc()``):
+    ``None`` is all ascending, one flag is used for every key, otherwise one
+    flag per key."""
+    if sort_desc is None:
+        return [False] * n
+    vals = list(sort_desc) if isinstance(sort_desc, (list, tuple)) else [sort_desc]
+    if not vals or not all(is_logical(v) or (isinstance(v, int) and v in (0, 1))
+                           for v in vals):
+        raise ValueError("`sort_desc` must be TRUE / FALSE.")
+    flags = [bool(v) for v in vals]
+    if len(flags) == 1:
+        return flags * n
+    if len(flags) != n:
+        raise ValueError(f"`sort_desc` must have length 1 or {n} (one per `sort_by`).")
+    return flags
+
+
 def _sort_rows(rows, sort_idx, sort_desc):
+    """Order the body by the ``sort_idx`` columns (R ``.resolve_sort_order()``):
+    a stable sort, a missing key last whatever the direction."""
     if not sort_idx:
         return rows
+    desc = _normalize_sort_desc(sort_desc, len(sort_idx))
     order = list(range(len(rows)))
     for k in reversed(range(len(sort_idx))):
         col = sort_idx[k]
-        desc = sort_desc[k] if sort_desc and k < len(sort_desc) else False
-        order.sort(key=lambda i: _sort_key(rows[i][col]), reverse=desc)
+        present = [i for i in order if not is_na(rows[i][col])]
+        missing = [i for i in order if is_na(rows[i][col])]
+        present.sort(key=lambda i: _sort_key(rows[i][col]), reverse=desc[k])
+        order = present + missing
     return [rows[i] for i in order]
 
 
 def _sort_key(v):
-    if v is None:
-        return (1, "")
-    if isinstance(v, (int, float)):
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
         return (0, v)
     return (0, str(v))
 
@@ -932,13 +954,15 @@ def _collapse_blank_markers(page_rows, blank_row_first, blank_row_end, top_expli
 _GROUP_INDENT_CHARS = (" ", "	", " ")
 
 
+#: R's choices for as_rtftables(split = , group_by = ), in R's order.
+_SPLITS = ("none", "rows", "group_safe", "group_force", "by_value")
+_GROUP_BYS = ("auto", "indent", "value", "filled")
+
+
 def _as_text(value) -> str:
-    """Render a cell as text, treating None/NaN as the empty string."""
-    if value is None:
-        return ""
-    if isinstance(value, float) and value != value:  # NaN
-        return ""
-    return str(value)
+    """Render a cell as text, as R's ``as.character()`` does; a missing value
+    (None / NaN / pd.NA) is the empty string."""
+    return r_as_character(value)
 
 
 def _detect_group_mode(values: list[str]) -> str:
@@ -1321,7 +1345,7 @@ def as_rtftables(
     blank_row_first: bool = False,
     blank_row_end: bool = False,
     count_blank_rows: bool = False,
-    align_count_pct: bool = False,
+    align_count_pct=False,
     cell_format=None,
     na: str = "",
     collapse_repeats=None,
@@ -1357,17 +1381,17 @@ def as_rtftables(
             :mod:`rtfreporter.pagination`): a function taking a single
             :class:`~rtfreporter.pagination.Frame` and returning a list of
             :class:`~rtfreporter.pagination.Frame` (one per page).  The
-            The built-in strategies are named by string; a callable is the
-            custom-split hook (R's ``split = <function>``).
+            built-in strategies are named by string, and a unique prefix is
+            enough (``"group_s"``), as with R's ``match.arg()``; a callable is
+            the custom-split hook (R's ``split = <function>``).
         split_rows: For ``split="rows"`` -- an int page size or explicit cut
             positions.
         max_rows: Max data rows per page (required by the group splits).
         group_col: The grouping column (index or name) for group/value splits,
             ``collapse_repeats`` grouping, and between-group blank rows.
         group_by: How a group boundary is detected on ``group_col`` -- one of
-            ``"auto"`` (default), ``"indent"``, ``"value"``, ``"filled"``.  Only
-            ``"auto"`` (value-change detection) is implemented; the others raise
-            ``NotImplementedError``.
+            ``"auto"`` (default), ``"indent"``, ``"value"``, ``"filled"`` (a
+            unique prefix is enough).
         page_by: Column(s) whose value starts a page and names it (R
             ``page_by``), the OUTER level: every row of a value is gathered onto
             its pages, in the body's order, and the split, ``max_rows``, the
@@ -1377,8 +1401,10 @@ def as_rtftables(
             first column the key does not occupy.  Under ``split="by_value"``
             the group is the outer axis and names the pages; otherwise the
             pages are named by the key's values (joined with ``", "``).
-        sort_by, sort_desc: Column(s) to sort rows by, and per-column descending
-            flags, applied before pagination.
+        sort_by, sort_desc: Column(s) to sort rows by, applied before
+            pagination; ``sort_desc`` is ``None`` (ascending), one flag for
+            every key, or one flag per key.  The sort is stable, and a missing
+            key goes last whatever the direction.
         first_rows: The rows of the first page (``None``: the split says): the
             rest is paginated as the other arguments say, a group the cut
             falls in going on with its ``cont_label`` row.  ``rtf_tables(
@@ -1390,10 +1416,15 @@ def as_rtftables(
             rows from ``blank_rows`` are placed before the split so they count,
             and the ``blank_row_first`` / ``blank_row_end`` page edges count
             unless they fall against a blank row (R #362).
-        align_count_pct: When ``True``, realign ``count (pct)`` cells to a
-            uniform width in every column except the first (see
-            the built-in cell format ``"count_pct"``).  Applied before pagination;
-            superseded by ``cell_format`` when both are given.
+        align_count_pct: The cell alignment to apply before pagination.
+            ``False`` (default): none.  ``True``: the built-in cell format
+            ``"count_pct"``, which realigns ``"n (xx.x)"`` count/percent cells
+            to a uniform width in every column except the first.  The **name
+            of any built-in** (``"count_paren"``, ``"count_paren_bare"``,
+            ``"value_paren"``, ``"right_align"``, ``"count_pct"``; the
+            ``fmt_`` prefix is optional), a function of your own, or a list of
+            either: then it behaves exactly like ``cell_format``.  Ignored
+            when ``cell_format`` is given, which takes precedence.
         na: The text printed for a missing value (``None`` / ``nan``) in any
             column, e.g. ``"-"``; ``""`` (default) leaves the cell empty.
             Applied to the whole body before the split and before
@@ -1454,6 +1485,9 @@ def as_rtftables(
     # every argument as given, for the list recursion below (R #1178)
     given = {k: v for k, v in locals().items() if k not in ("x", "table_kwargs")}
     check_index(index)
+    if not callable(split):
+        split = match_arg(split, _SPLITS, "split")
+    group_by = match_arg(group_by, _GROUP_BYS, "group_by")
     is_list = isinstance(x, (list, tuple)) and not (x and isinstance(x[0], dict))
     if first_rows is not None:
         first_rows = _check_first_rows(first_rows, "as_rtftables")
@@ -1683,20 +1717,19 @@ def as_rtftables(
     # page inherits the cleaned-up cells.  `cell_format` takes precedence;
     # `align_count_pct=True` is the shorthand for the built-in "n (xx.x)"
     # realigner (see R as_rtftables()).
-    if cell_format is not None or align_count_pct:
-        from .format_count_pct import (
-            apply_cell_format,
-            realign_count_pct_df,
-            resolve_cell_format,
-        )
+    from .format_count_pct import (
+        apply_cell_format,
+        resolve_align_count_pct,
+        resolve_cell_format,
+    )
 
-        rows = [list(r) for r in rows]
-        if cell_format is not None:
-            fl = resolve_cell_format(cell_format, len(column_names))
-            if fl is not None:
-                apply_cell_format(rows, column_names, fl, na=na)
-        elif align_count_pct:
-            realign_count_pct_df(rows, column_names, na=na)
+    fmt = cell_format if cell_format is not None else resolve_align_count_pct(align_count_pct)
+    if fmt is not None:
+        arg = "cell_format" if cell_format is not None else "align_count_pct"
+        fl = resolve_cell_format(fmt, len(column_names), arg)
+        if fl is not None:
+            rows = [list(r) for r in rows]
+            apply_cell_format(rows, column_names, fl, na=na)
 
     # border_group (R 0.9.0): the rule under each row group's last row.  The
     # rows that end a group are found on the whole body, before it is cut

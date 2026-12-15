@@ -36,6 +36,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from ._rtext import match_arg
+
 
 class _BlankRowSentinel:
     """A distinct, importable blank-row position marker.
@@ -118,8 +120,7 @@ class BlankRowsByRule:
     where: str = "before"
 
     def positions(self, column_names: list[str], rows: list[list]) -> set[int]:
-        if self.where not in ("before", "after"):
-            raise ValueError('`where` must be "before" or "after".')
+        match_arg(self.where, ("before", "after"), "where")
         idx = _col_index(self.col, column_names)
         rx = re.compile(self.pattern)
         out: set[int] = set()
@@ -145,11 +146,13 @@ def blank_rows_by_change(
         include_before_first: Also blank before the first row (default ``True``).
         include_after_last: Also blank after the last row (default ``True``).
     """
+    group_by = match_arg(group_by, ("value", "indent", "filled", "auto"), "group_by")
     return BlankRowsByChange(cols, group_by, include_before_first, include_after_last)
 
 
 def blank_rows_by_rule(col, pattern: str, where: str = "before") -> BlankRowsByRule:
     """Build a spec that inserts a blank row before/after regex matches in ``col``."""
+    where = match_arg(where, ("before", "after"), "where")
     return BlankRowsByRule(col, pattern, where)
 
 

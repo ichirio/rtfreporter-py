@@ -63,7 +63,7 @@ def test_as_rtftables_split_group_force():
 
 
 def test_as_rtftables_split_unknown_strategy():
-    with pytest.raises(ValueError, match="Unknown split"):
+    with pytest.raises(ValueError, match="`split` should be one of"):
         rr.as_rtftables(_df(), split="nonsense")
 
 

@@ -43,7 +43,7 @@ def test_add_header_row_page_containing_non_table_raises():
 
 
 def test_add_header_row_bad_position():
-    with pytest.raises(ValueError, match='"top" or "bottom"'):
+    with pytest.raises(ValueError, match='`position` should be one of'):
         rr.add_header_row(_tbl(), ["a", "b", "c", "d"], position="middle")
 
 
