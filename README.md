@@ -37,8 +37,7 @@ pip install "rtfreporter[all]"   # + pandas, polars, great_tables
 
 ```python
 import pandas as pd
-from rtfreporter import (as_rtftables, generate_rtfreport, rtf_document,
-                         rtf_footer, rtf_header, rtf_section, rtf_tables,
+from rtfreporter import (as_rtftables, rtf_document, rtf_footer, rtf_header,
                          stub_spec)
 
 # the summary statistics: CDISC pilot ADSL, as on the R package's home page
@@ -57,27 +56,28 @@ dm = pd.DataFrame({
 table = as_rtftables(dm, stub=stub_spec(["variable", "stat"], label=""))
 
 # 2. the report: the document around the table
-report = rtf_document(program="/studies/XYZ-001/programs/tfl/t_dm.py",
-                      tokens={"STUDY": "XYZ-001"})
-report = rtf_section(
-    report,
-    header=rtf_header([
-        {"l": "Ichirio Pharma", "r": "DRAFT"},
-        {"l": "Protocol: {STUDY} (CDISC pilot data)",
-         "r": "Page {PAGE} of {TOTAL_PAGES}"},
-        {"c": ""},
-        {"c": "Table 14.1.1"},
-        {"c": "Demographic Characteristics"},
-        {"c": "<Safety Analysis Set>"}]),
-    footer=rtf_footer([
-        {"l": "N = number of subjects in the analysis set; "
-              "percentages are based on N."},
-        {"l": "SD = standard deviation."},
-        {"l": "{PROGRAM_FULL}    Generated on: {DATETIME}"}]))
-report = rtf_tables(report, table)
+report = (
+    rtf_document(program="/studies/XYZ-001/programs/tfl/t_dm.py",
+                 tokens={"STUDY": "XYZ-001"})
+    .rtf_section(
+        header=rtf_header([
+            {"l": "Ichirio Pharma", "r": "DRAFT"},
+            {"l": "Protocol: {STUDY} (CDISC pilot data)",
+             "r": "Page {PAGE} of {TOTAL_PAGES}"},
+            {"c": ""},
+            {"c": "Table 14.1.1"},
+            {"c": "Demographic Characteristics"},
+            {"c": "<Safety Analysis Set>"}]),
+        footer=rtf_footer([
+            {"l": "N = number of subjects in the analysis set; "
+                  "percentages are based on N."},
+            {"l": "SD = standard deviation."},
+            {"l": "{PROGRAM_FULL}    Generated on: {DATETIME}"}]))
+    .rtf_tables(table)
+)
 
 # 3. the RTF file
-generate_rtfreport(report, "t_dm.rtf")
+report.generate_rtfreport("t_dm.rtf")
 ```
 
 A great_tables `GT`, a polars frame or a matplotlib / seaborn / plotnine plot

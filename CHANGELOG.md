@@ -67,6 +67,10 @@ are to become a package of their own.
 
 ### Changed
 
+- Docs site: the Quickstart (home page and README) builds the report as one
+  chain of the same-name methods, `rtf_document(...).rtf_section(...)
+  .rtf_tables(table)`, instead of reassigning `report` step by step, and
+  writes it with `report.generate_rtfreport()`; the RTF is unchanged.
 - Docs site: the home page Quickstart (and the README's) is the R package's
   home-page table, made with `as_rtftables(stub=stub_spec(...))`: arm headers
   with `(N=xx)` on a second line, each statistic indented under its variable,
