@@ -156,6 +156,32 @@ class Figure:
             h = native_h
         return {"w": w, "h": h, "native_w": native_w, "native_h": native_h}
 
+    def __str__(self) -> str:
+        """What ``print()`` shows (R ``print.rtfplot()``): the image type and
+        file, the native size and resolution, the display size and the
+        alignment."""
+        import os
+
+        from .config import _opt
+
+        disp = self.display_twips()
+        if self.dpi_x and self.dpi_x > 0:
+            dpi = f"{round(self.dpi_x):g} x {round(self.dpi_y or self.dpi_x):g} dpi"
+        else:
+            fallback = float(_opt("figure.default_dpi") or _DEFAULT_DPI)
+            dpi = f"dpi unknown, assuming {fallback:g}"
+
+        def tw(t):
+            return f"{t / 1440:.2f} in ({t} twips)"
+
+        return "\n".join([
+            f"<rtfplot> {self.img_type.upper()}: {os.path.basename(self.path)}",
+            f"  Native size:  {self.img_width} x {self.img_height} px  ({dpi})",
+            f"  Display:      {tw(disp['w'])} wide x {tw(disp['h'])}",
+            f"  Align:        {self.align}"])
+
+    __repr__ = __str__
+
 
 # -- Drawing an in-memory plot ----------------------------------------------
 #

@@ -305,4 +305,48 @@ local({
   put(nm, "figure-example", .wck_figure_doc(png))
 })
 
+# ---- print-methods --------------------------------------------------------------
+local({
+  nm <- "print_methods"
+  df <- data.frame(
+    Characteristic = c("Age (years)", "  Mean (SD)", "Sex", "  Female"),
+    A = c("", "75.1 (8.2)", "", "53 (54%)"),
+    B = c("", "74.4 (7.9)", "", "48 (49%)"), check.names = FALSE)
+  demo <- function() as_rtftable(df,
+    col_header = c("Characteristic", "Drug A\nN = 98", "Placebo\nN = 98"),
+    col_rel_width = c(50, 25, 25))
+  co <- function(x, ...) utils::capture.output(print(x, ...))
+  out <- list()
+  out$demo_print <- co(demo())
+  out$demo_format <- format(demo())
+  out$demo_summary <- utils::capture.output(summary(demo()))
+  sp <- rtftable(data.frame(g = c("A", "B"), n1 = c("1", "2"), n2 = c("3", "4")),
+    col_header = list(list(list(pos = 1, label = ""), list(pos = c(2, 3), label = "Treated")),
+                      c("Group", "x", "y")),
+    border = rtfreporter:::.rtf_table_border(spanning = rtf_border(bottom = rtf_border_line())))
+  out$spanning <- format(sp)
+  out$right <- format(rtftable(data.frame(k = c("a", "b"), v = c("1", "1000")),
+    col_header = c("k", "v"), col_spec = list(list(col = 2, align = "right"))))
+  local({ old <- options(rtfreporter.print_ascii = TRUE); on.exit(options(old))
+          out$ascii <<- format(demo()) })
+  long <- rtftable(data.frame(k = as.character(1:20), v = as.character(1:20)),
+                   col_header = c("k", "v"))
+  out$more <- format(long, n = 5L)
+  out$multi <- co(rtftable(list(data.frame(x = c("p", "q"), y = c("1", "2")),
+                                data.frame(x = c("r", "s"), y = c("3", "4"))),
+                           col_header = c("x", "y")))
+  out$all <- co(rtftable(data.frame(Visit = paste("V", 1:15), a = 1:15)), n = Inf)
+  d <- data.frame(Visit = "V1", a = 1, b = 2, c = 3, e = 4)
+  out$stack <- co(rtftable(d, col_header = rtf_col_header(
+    list(col_cell(1, ""), col_cell(2:3, "Placebo\n(N=86)"), col_cell(4:5, "Drug X\n(N=90)")),
+    c("Visit", "Value", "Change", "Value", "Change"))))
+  png <- file.path(dir_of(nm), "demo.png")
+  grDevices::png(png, width = 120, height = 80); graphics::par(mar = c(0, 0, 0, 0))
+  graphics::plot.new(); grDevices::dev.off()
+  out$plot <- co(rtfplot(png, width_twips = 9000L))
+  out$plot_native <- co(rtfplot(png))
+  out$plot_h <- co(rtfplot(png, height_twips = 1440L, align = "left"))
+  put_json(nm, "print", out)
+})
+
 cat("wrote", root, "\n")
