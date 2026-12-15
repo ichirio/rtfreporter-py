@@ -320,25 +320,25 @@ Landscape, because a listing is wide; a title block, a footnote block, and the
 file:
 
 ```python
-from rtfreporter import (generate_rtfreport, rtf_document, rtf_footer,
-                         rtf_header, rtf_section, rtf_style, rtf_tables)
+from rtfreporter import rtf_document, rtf_footer, rtf_header, rtf_style
 
 pages = as_rtftables(adsl, listing=spec, max_rows=8)
 
-doc = rtf_document(
-    page=rtf_page(orientation="landscape", paper_size="A4",
-                  margin_top_in=0.5, margin_bottom_in=0.5,
-                  margin_left_in=0.5, margin_right_in=0.5),
-    style=rtf_style(font_size_half_points=16),
+doc = (
+    rtf_document(
+        page=rtf_page(orientation="landscape", paper_size="A4",
+                      margin_top_in=0.5, margin_bottom_in=0.5,
+                      margin_left_in=0.5, margin_right_in=0.5),
+        style=rtf_style(font_size_half_points=16),
+    )
+    .rtf_section(
+        header=rtf_header([["Listing 16.2.7.1"], ["Adverse Events"],
+                           ["<Safety Analysis Set>"]]),
+        footer=rtf_footer([{"l": "ECOG: Eastern Cooperative Oncology Group"}]),
+    )
+    .rtf_tables(pages)
 )
-doc = rtf_section(
-    doc,
-    header=rtf_header([["Listing 16.2.7.1"], ["Adverse Events"],
-                       ["<Safety Analysis Set>"]]),
-    footer=rtf_footer([{"l": "ECOG: Eastern Cooperative Oncology Group"}]),
-)
-doc = rtf_tables(doc, pages)
-generate_rtfreport(doc, "listing-16-2-7-1.rtf", overwrite=True)
+doc.generate_rtfreport("listing-16-2-7-1.rtf", overwrite=True)
 ```
 
 That is the whole pipeline: `adsl` in, one `.rtf` out, with the column

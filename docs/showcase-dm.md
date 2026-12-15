@@ -105,8 +105,7 @@ per arm. `stub=stub_spec(...)` folds the two hierarchy columns into a single ind
 clinical stub.
 
 ```python
-from rtfreporter import (as_rtftables, generate_rtfreport, rtf_document, rtf_section,
-                         rtf_tables, stub_spec)
+from rtfreporter import as_rtftables, rtf_document, stub_spec
 
 pages = as_rtftables(
     body,
@@ -120,10 +119,12 @@ pages = as_rtftables(
     blank_rows="between_groups",
 )
 
-doc = rtf_document(page=DM_PAGE)
-doc = rtf_tables(doc, pages)
-doc = rtf_section(doc, header=DM_HEADER, footer=DM_FOOTER)
-generate_rtfreport(doc, "showcase_dm.rtf", overwrite=True)
+doc = (
+    rtf_document(page=DM_PAGE)
+    .rtf_tables(pages)
+    .rtf_section(header=DM_HEADER, footer=DM_FOOTER)
+)
+doc.generate_rtfreport("showcase_dm.rtf", overwrite=True)
 ```
 
 `blank_rows="between_groups"` inserts a separator wherever the group changes.
