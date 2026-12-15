@@ -43,16 +43,21 @@ def test_ae_recipe_matches_r(tmp_path):
         "Drug A": ["3 (5.0%)", "1 (1.7%)", "8 (13.3%)", "4 (6.7%)", "2 (3.3%)"],
         "Drug B": ["2 (3.4%)", "0", "6 (10.3%)", "3 (5.2%)", "5 (8.6%)"],
     }
+    big_n = {"Drug A": 60, "Drug B": 58}
+    ae_hdr = {arm: f"{arm}\nN={n}\nn (%)" for arm, n in big_n.items()}
+    pages = rr.as_rtftables(ae, stub=rr.stub_spec(["SOC", "PT"]), group_by="indent",
+                            blank_rows="between_groups", split="group_safe", max_rows=20,
+                            cell_format="count_paren_bare", border="tfl")
+    pages = rr.set_col_header(pages, ae_hdr)
     doc = rr.rtf_tables(
-        rr.rtf_document(page=rr.rtf_page(orientation="landscape")),
-        rr.as_rtftables(ae, stub=rr.stub_spec(["SOC", "PT"]), group_by="indent",
-                        blank_rows="between_groups", split="group_safe",
-                        max_rows=20, border="tfl"),
+        rr.rtf_document(page=rr.rtf_page(orientation="landscape")), pages,
         titles=[["Table 14.3.1",
                  "Adverse Events by System Organ Class and Preferred Term",
                  "<Safety Analysis Set>"]],
-        footnotes=[["Percentages use the number of treated subjects."]],
     )
+    # a string: one footnote line for every page, as R's character vector
+    doc = rr.rtf_footnotes(doc, "Percentages use the number of treated subjects (N).",
+                           border=rr.rtf_border(top=True))
     assert _rendered(doc, tmp_path) == _golden("ae")
 
 
@@ -78,17 +83,29 @@ def test_pk_recipe_matches_r(tmp_path):
 
 def test_lb_recipe_matches_r(tmp_path):
     lb = {
-        "PARAMCD": ["ALT"] * 3 + ["AST"] * 3,
-        "Baseline": ["Normal", "Grade 1", "Grade 2"] * 2,
-        "Normal": ["40", "5", "1", "38", "6", "2"],
-        "Grade 1": ["8", "12", "3", "9", "11", "4"],
-        "Grade 2": ["1", "4", "7", "2", "3", "6"],
+        "PARAM": ["Alanine Aminotransferase (U/L)"] * 3
+        + ["Aspartate Aminotransferase (U/L)"] * 3,
+        "Baseline": ["Low", "Normal", "High"] * 2,
+        "A_Low": ["3", "1", "0", "2", "0", "0"],
+        "A_Normal": ["2", "45", "2", "3", "47", "1"],
+        "A_High": ["0", "3", "4", "0", "2", "5"],
+        "B_Low": ["2", "2", "0", "4", "1", "0"],
+        "B_Normal": ["1", "44", "3", "0", "43", "2"],
+        "B_High": ["0", "2", "4", "0", "3", "5"],
     }
-    doc = rr.rtf_tables(
-        rr.rtf_document(page=rr.rtf_page(orientation="landscape")),
-        rr.as_rtftables(lb, group_col="PARAMCD", drop_cols="PARAMCD",
-                        blank_rows="between_groups", border="tfl"),
-        titles=[["Table 14.4.1", "Shift from Baseline in Laboratory Grade",
-                 "<Safety Analysis Set>"]],
+    pages = rr.as_rtftables(lb, page_by="PARAM", drop_cols="PARAM", border="tfl")
+    pages = rr.set_col_header(
+        pages,
+        [rr.col_cell(("A_Low", "A_High"), "Drug A\nN=60"),
+         rr.col_cell(("B_Low", "B_High"), "Drug B\nN=58")],
+        ["Baseline"] + ["Low", "Normal", "High"] * 2,
     )
+    doc = rr.rtf_document(page=rr.rtf_page(orientation="landscape"))
+    doc = rr.rtf_section(doc, header=rr.rtf_header(rows=[{"l": "Parameter: {PARAM}"}]))
+    doc = rr.rtf_tables(doc, pages,
+                        titles=[["Table 14.3.4.1",
+                                 "Shift from Baseline to Worst Post-baseline Category",
+                                 "<Safety Analysis Set>"]])
+    doc = rr.rtf_footnotes(doc, "Low / Normal / High: the site's reference range categories.",
+                           border=rr.rtf_border(top=True))
     assert _rendered(doc, tmp_path) == _golden("lb")

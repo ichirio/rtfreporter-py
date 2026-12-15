@@ -106,9 +106,9 @@ spec = listing_spec([
                 label="Disposition/\nLocation/\nPreferred Term"),
     listing_col("AETOXGR", label="Grade at\nInitial\nDiagnosis"),
     listing_col(["AESEV", "AESER"], width=18,
-                label="Severity/\nSerious\nEvent"),
+                label="Histologic Grade/\nPrior Radiation\nTherapy"),
     listing_col(["AEACN", "AEACNOTH"], width=20,
-                label="Action Taken/\nOther Action\nTaken"),
+                label="Best Response to\nthe 1st Line/\nthe Last Line"),
     listing_col("ECOGBL", label="ECOG\nPerformance\nat Baseline"),
 ])
 ```
@@ -332,13 +332,13 @@ doc = (
         style=rtf_style(font_size_half_points=16),
     )
     .rtf_section(
-        header=rtf_header([["Listing 16.2.7.1"], ["Adverse Events"],
+        header=rtf_header([["Listing 16.2.4.2.1.2"], ["Baseline Characteristics"],
                            ["<Safety Analysis Set>"]]),
         footer=rtf_footer([{"l": "ECOG: Eastern Cooperative Oncology Group"}]),
     )
     .rtf_tables(pages)
 )
-doc.generate_rtfreport("listing-16-2-7-1.rtf", overwrite=True)
+doc.generate_rtfreport("listing-16-2-4-2-1-2.rtf", overwrite=True)
 ```
 
 That is the whole pipeline: `adsl` in, one `.rtf` out, with the column

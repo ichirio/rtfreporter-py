@@ -1005,7 +1005,8 @@ def rtf_titles(
 ) -> RtfDocument:
     """Assign per-page titles (mirrors R ``rtf_titles()``).
 
-    ``titles`` is a list of one block per page, or a single block common to all.
+    ``titles`` is a list of one block per page, or a single block common to
+    all; a string is a one-line block for every page (R's character vector).
 
     Args:
         font_size_half_points, row_height_twips, markup, align: Style for the
@@ -1061,7 +1062,8 @@ def rtf_footnotes(
     positioned left / centre / right -- the same row model
     :func:`~rtfreporter.rtf_footer` uses.  A bare string lands in whichever
     slot ``align`` selects.  ``None`` per element suppresses the footnote for
-    that page.
+    that page.  A string on its own is a one-line block for every page (R's
+    character vector): ``rtf_footnotes(doc, "Percentages use N.")``.
 
     Args:
         border: ``None`` (default) for **no rule** -- unlike the page footer,
@@ -1228,8 +1230,12 @@ def _broadcast_blocks(blocks, n: int, require_list: bool = False):
     """Normalise a ``titles`` / ``footnotes`` argument to length ``n`` or ``None``."""
     if blocks is None:
         return None
+    if isinstance(blocks, str):
+        # one line: one block common to every page (R's character vector, #594)
+        return [blocks] * n
     if require_list and not isinstance(blocks, (list, tuple)):
-        raise TypeError("`titles`/`footnotes` must be a list (one block per page).")
+        raise TypeError("`titles`/`footnotes` must be a string (one block for every page) "
+                        "or a list (one block per page).")
     if isinstance(blocks, (list, tuple)):
         if len(blocks) == n:
             return list(blocks)

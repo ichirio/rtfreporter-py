@@ -8,6 +8,13 @@ while a figure has a size of its own and has to be told what to do about it.
 This article is about that: getting a plot into the document, deciding how big
 it is on the page, and knowing what the file underneath is.
 
+The figures below are written with the study's running header and footer:
+the study and the page number, then the output's number, title and
+population at the top; its footnotes, then the program's full path and the
+run date and time at the bottom. They are written with rtfreporter's own
+functions, `rtf_document().rtf_section(header=rtf_header(...),
+footer=rtf_footer(...))`, then `rtf_figures()`.
+
 ## A plot object goes straight in
 
 `rtf_figures()` takes the plot itself. There is no file to write first:
@@ -15,7 +22,7 @@ it is on the page, and knowing what the file underneath is.
 ```python
 import matplotlib.pyplot as plt
 import numpy as np
-from rtfreporter import rtf_document, rtf_figures
+from rtfreporter import rtf_document, rtf_footer, rtf_header
 
 rng = np.random.default_rng(20260909)
 weeks = np.arange(13)
@@ -26,12 +33,27 @@ ax.set_xlabel("Study week")
 ax.set_ylabel("Mean change from baseline")
 ax.legend(frameon=False)
 
-doc = rtf_figures(
-    rtf_document(), [fig],
-    titles=[["Figure 14.2.1", "Mean Change from Baseline by Week", "Full Analysis Set"]],
-    footnotes=[["Error bars omitted for clarity."]],
+doc = (
+    rtf_document(program="/studies/XYZ-001/programs/tfl/f_change.py",
+                 tokens={"STUDY": "XYZ-001"})
+    .rtf_section(
+        header=rtf_header([
+            {"l": "Ichirio Pharma", "r": "DRAFT"},
+            {"l": "Protocol: {STUDY} (CDISC pilot data)",
+             "r": "Page {PAGE} of {TOTAL_PAGES}"},
+            {"c": ""},
+            {"c": "Figure 14.2.1"},
+            {"c": "Mean Change from Baseline by Week"},
+            {"c": "<Full Analysis Set>"}]),
+        footer=rtf_footer([
+            {"l": "Error bars omitted for clarity."},
+            {"l": "{PROGRAM_FULL}    Generated on: {DATETIME}"}]))
+    .rtf_figures([fig])               # one figure page
 )
 ```
+
+With the plot read from a PNG file instead of drawn, this page is R's, byte
+for byte, apart from the run date (`tests/test_samples_vs_r.py`).
 
 `rtfplot()` is the same thing one step lower down, for when one figure in a
 list of several needs settings of its own:
