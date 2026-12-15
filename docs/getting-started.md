@@ -21,7 +21,8 @@ a document, and [`generate_rtfreport()`](reference.md) writes the file:
 
 ```python
 import pandas as pd
-from rtfreporter import as_rtftables, generate_rtfreport, rtf_document, rtf_tables
+from rtfreporter import (as_rtftables, generate_rtfreport, rtf_document,
+                          rtf_tables)
 
 # a fictional listing: 60 subjects in two arms
 lst = pd.DataFrame({
@@ -31,7 +32,8 @@ lst = pd.DataFrame({
 })
 
 pages = as_rtftables(lst, split="group_force", group_col="Arm", max_rows=25)
-doc = rtf_tables(rtf_document(), pages, titles=[["Listing 16.2.1", "Subjects by Arm"]])
+doc = rtf_tables(rtf_document(), pages,
+                 titles=[["Listing 16.2.1", "Subjects by Arm"]])
 generate_rtfreport(doc, "l_subj.rtf")
 ```
 
@@ -90,7 +92,8 @@ nothing to write:
 ```python
 from rtfreporter import fmt_count_pct, fmt_round, round_num
 
-fmt_count_pct([5, 12], [5 / 40, 12 / 40])   # ['  5 (12.5)', ' 12 (30.0)'] (no-break spaces)
+# ['  5 (12.5)', ' 12 (30.0)'], padded with no-break spaces
+fmt_count_pct([5, 12], [5 / 40, 12 / 40])
 fmt_round([1.25, 3.0], 1, rounding="sas")   # ['1.3', '3.0']
 round_num(2.5, 0, rounding="r")             # 2.0 (half to even, as R's round())
 ```
@@ -113,7 +116,8 @@ lab = pd.DataFrame({
     "Week 8": ["21.9 (5.5)", "103.2 (40.1)"],
 })
 tbl = set_decimal_split(as_rtftable(lab), cols=["Week 0", "Week 4", "Week 8"])
-pages = paginate_cols(tbl, at="Week 8", keep="Parameter")  # two pages, Parameter on both
+# two pages, Parameter on both
+pages = paginate_cols(tbl, at="Week 8", keep="Parameter")
 ```
 
 [`rtf_style()`](styling.md) sets fonts, sizes and borders for a whole document.
@@ -124,14 +128,18 @@ Nothing here is specific to a trial. A fictional sales summary, for example:
 
 ```python
 import pandas as pd
-from rtfreporter import as_rtftables, generate_rtfreport, rtf_document, rtf_tables
+from rtfreporter import (as_rtftables, generate_rtfreport, rtf_document,
+                          rtf_tables)
 
 sales = pd.DataFrame({
     "Region": ["North", "South", "East", "West"],
-    "Q1____Units": [120, 95, 143, 88], "Q1____Revenue": ["1,440", "1,140", "1,716", "1,056"],
-    "Q2____Units": [131, 102, 150, 91], "Q2____Revenue": ["1,572", "1,224", "1,800", "1,092"],
+    "Q1____Units": [120, 95, 143, 88],
+    "Q1____Revenue": ["1,440", "1,140", "1,716", "1,056"],
+    "Q2____Units": [131, 102, 150, 91],
+    "Q2____Revenue": ["1,572", "1,224", "1,800", "1,092"],
 })
-doc = rtf_tables(rtf_document(), as_rtftables(sales), titles=[["Quarterly Sales by Region"]])
+doc = rtf_tables(rtf_document(), as_rtftables(sales),
+                 titles=[["Quarterly Sales by Region"]])
 generate_rtfreport(doc, "sales.rtf")
 ```
 
@@ -147,7 +155,8 @@ from rtfreporter import rtf_document, rtf_footer, rtf_header, rtf_section
 
 doc = rtf_section(
     rtf_document(),
-    header=rtf_header([{"l": "Study XYZ-001", "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
+    header=rtf_header([{"l": "Study XYZ-001",
+                        "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
     footer=rtf_footer([{"c": "CONFIDENTIAL"}]),
 )
 ```

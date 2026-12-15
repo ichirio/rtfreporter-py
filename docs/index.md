@@ -32,9 +32,12 @@ doc = rtf_document()
 doc = rtf_tables(doc, as_rtftables(dm),
                  titles=[["Table 14.1.1", "Demographic Characteristics"]],
                  footnotes=[["Fictional data."]])
-doc = rtf_section(doc, header=rtf_header([{"l": "Study XYZ-001",
-                                           "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
-                  footer=rtf_footer([{"c": "CONFIDENTIAL"}]))
+doc = rtf_section(
+    doc,
+    header=rtf_header([{"l": "Study XYZ-001",
+                        "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
+    footer=rtf_footer([{"c": "CONFIDENTIAL"}]),
+)
 generate_rtfreport(doc, "t_dm.rtf")
 ```
 
