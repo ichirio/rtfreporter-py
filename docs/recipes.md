@@ -22,7 +22,7 @@ does not, and vice versa.
 | `split` / `max_rows` | yes | yes | yes | -- |
 | `page_by` (a page per value) | -- | -- | -- | yes |
 | `drop_cols` (hidden carrier) | -- | -- | -- | yes |
-| `cell_format` (n, % aligned) | -- | yes | -- | -- |
+| `cell_format` (n, % aligned) | -- | yes | -- | yes |
 | `set_col_header()` (N=xx) | -- | yes | -- | yes |
 | `set_decimal_split()` | -- | -- | yes | -- |
 | `paginate_cols()` (too wide) | -- | -- | yes | -- |
@@ -151,31 +151,61 @@ across, by arm. The parameter is a column that is never printed -- the
 "carrier" idiom. Name it in `page_by` **and** in `drop_cols`: the first gives
 each parameter its own page, the second keeps it off the table. The page
 header writes the parameter's name with `{PARAM}`, the page's value of that
-column.
+column. Each arm's `N=xx` heads a "Worst Post-baseline" row over its Low /
+Normal / High, then a Total column; a Total row closes the table. The cells
+are n (%), lined up by `cell_format="count_paren_bare"` on the count columns.
+The denominator is the subjects in the arm with a baseline and at least one
+post-baseline value of the parameter -- the Total row's Total, which can be
+smaller than N -- and a footnote says so.
 
 ```python
-lb = {
-    "PARAM": ["Alanine Aminotransferase (U/L)"] * 3     # carrier: makes the
-           + ["Aspartate Aminotransferase (U/L)"] * 3,  # pages, not printed
-    "Baseline": ["Low", "Normal", "High"] * 2,
-    "A_Low": ["3", "1", "0", "2", "0", "0"],             # Drug A, post-baseline
-    "A_Normal": ["2", "45", "2", "3", "47", "1"],
-    "A_High": ["0", "3", "4", "0", "2", "5"],
-    "B_Low": ["2", "2", "0", "4", "1", "0"],             # Drug B, post-baseline
-    "B_Normal": ["1", "44", "3", "0", "43", "2"],
-    "B_High": ["0", "2", "4", "0", "3", "5"],
+# Counts: baseline Low / Normal / High down, worst post-baseline Low / Normal
+# / High across, for the subjects with a baseline and at least one
+# post-baseline value of the parameter (fewer than N where some lack one).
+lb_counts = {
+    "Alanine Aminotransferase (U/L)": {
+        "A": [3, 2, 0,  1, 43, 3,  0, 2, 4],     # 58 of N=60
+        "B": [2, 1, 0,  2, 42, 2,  0, 3, 4]},    # 56 of N=58
+    "Aspartate Aminotransferase (U/L)": {
+        "A": [2, 3, 0,  0, 47, 2,  0, 1, 5],     # 60 of N=60
+        "B": [4, 0, 0,  1, 42, 3,  0, 2, 5]},    # 57 of N=58
 }
-big_n = {"A": 60, "B": 58}                    # each parameter's 3 x 3 sums to N
+big_n = {"A": 60, "B": 58}
+cats = ["Low", "Normal", "High", "Total"]
+
+
+def shift_cells(x):
+    """n (%) with a Total row and column; the denominator is the table's total."""
+    m = [x[0:3], x[3:6], x[6:9]]
+    m = [r + [sum(r)] for r in m]
+    m.append([sum(col) for col in zip(*m)])
+    total = m[3][3]
+    return [["0" if v == 0 else f"{v} ({100 * v / total:.1f}%)" for v in r] for r in m]
+
+
+lb = {"PARAM": [], "Baseline": []} | {f"{a}_{c}": [] for a in "AB" for c in cats}
+for param, arms in lb_counts.items():
+    cells = {a: shift_cells(arms[a]) for a in "AB"}
+    for i, base in enumerate(cats):
+        lb["PARAM"].append(param)                # carrier: makes the pages,
+        lb["Baseline"].append(base)              # not printed
+        for a in "AB":
+            for j, c in enumerate(cats):
+                lb[f"{a}_{c}"].append(cells[a][i][j])
 
 lb_pages = as_rtftables(lb,
                         page_by="PARAM",      # a page per parameter ...
                         drop_cols="PARAM",    # ... but never print it
+                        # PARAM and Baseline as they are; n (%) in columns
+                        cell_format=[None, None] + ["count_paren_bare"] * 8,
                         border="tfl")
-lb_pages = set_col_header(
+lb_pages = set_col_header(                    # rows top first
     lb_pages,
-    [col_cell(("A_Low", "A_High"), f"Drug A\nN={big_n['A']}"),
-     col_cell(("B_Low", "B_High"), f"Drug B\nN={big_n['B']}")],
-    ["Baseline"] + ["Low", "Normal", "High"] * 2,
+    [col_cell(("A_Low", "A_Total"), f"Drug A\nN={big_n['A']}"),
+     col_cell(("B_Low", "B_Total"), f"Drug B\nN={big_n['B']}")],
+    [col_cell(("A_Low", "A_High"), "Worst Post-baseline"),
+     col_cell(("B_Low", "B_High"), "Worst Post-baseline")],
+    ["Baseline"] + cats + cats,
 )
 
 lb_doc = rtf_document(page=rtf_page(orientation="landscape"))
@@ -185,8 +215,11 @@ lb_doc = rtf_tables(lb_doc, lb_pages,
                     titles=[["Table 14.3.4.1",
                              "Shift from Baseline to Worst Post-baseline Category",
                              "<Safety Analysis Set>"]])
-lb_doc = rtf_footnotes(lb_doc, "Low / Normal / High: the site's reference range categories.",
-                       border=rtf_border(top=True))
+lb_doc = rtf_footnotes(lb_doc, [[                # one block, on every page
+    "Low / Normal / High: the site's reference range categories.",
+    "Percentages use the subjects in the arm with a baseline and at "
+    "least one post-baseline value (the Total row's Total)."]],
+    border=rtf_border(top=True))
 generate_rtfreport(lb_doc, "t-14-3-4-1.rtf", overwrite=True)
 ```
 

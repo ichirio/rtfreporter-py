@@ -98,10 +98,10 @@ def test_selector_errors_and_forms():
         rr.rtftable({n: ["1"] for n in names}, col_header=[rr.col_cell(rr.col_key("zz"), "Z")])
     t = rr.rtftable({n: ["1"] for n in names},
                     col_header=[rr.col_cell(lambda nm: ["b____x", "a____y"], "BY")])
-    assert (t.col_header[0].spans[0].start, t.col_header[0].spans[0].end) == (1, 2)
+    assert (t.col_header[0].spans[1].start, t.col_header[0].spans[1].end) == (1, 2)
     t = rr.rtftable({n: ["1"] for n in names},
                     col_header=[rr.col_cell(rr.col_key("y", sep="____", part=-1), "Y")])
-    assert t.col_header[0].spans[0].start == 2
+    assert t.col_header[0].spans[1].start == 2
 
 
 def test_unnamed_label_row_must_fit():

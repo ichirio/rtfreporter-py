@@ -81,6 +81,11 @@ does the same job as its R counterpart:
 | `rtf_tables(doc, list(A = t1, B = t2))`, a named list of pages | `rtf_tables(doc, {"A": t1, "B": t2})`: a dict whose values are tables (or lists of pages, or data frames) | a dict whose values are columns is one table, so the values say which it is |
 | `rtf_titles(doc, c("Table 1", "Safety"))`, a character vector: one block for every page | `rtf_titles(doc, [["Table 1", "Safety"]])`, or a string for a one-line block | Python has no vector apart from a list, and a list is R's list: one block per page (a flat list of strings that does not match the page count is still read as one block, as before) |
 | `rtf_section(doc, page = c(1, 3), secinfo = list(list(header = h1), list(header = h3)))` | `rtf_section(doc, page=[1, 3], header=[h1, h3])` | keyword arguments instead of the list, as for one section |
+| `style_body(rows = function(data))`: a function of the whole data frame | `style_body(rows=lambda d: d["Statistic"] == "Mean")`: called once with the body as a pandas DataFrame (a dict of column lists without pandas), returning one bool per row; a function that fails on the frame or returns one bool is a predicate instead, called with each row as a dict | a function of the frame is R's form; the per-row predicate is Python's usual one, and one function can be both |
+| `as_rtftables(read_meta = "labels")`: a column's `label` attribute heads it | `df.attrs["labels"]`, a dict of column -> label, on a pandas DataFrame | case (1), cannot be the same for polars: pandas keeps such metadata in `attrs`, but polars has no column-metadata API, so a polars frame has no labels to read |
+| `combine_sections(a, "B" = b, c)`: named and unnamed groups in any order | `combine_sections(a, {"B": b}, c)`: a dict names its groups at any position, so R's order is kept; `combine_sections(A=a, B=b)` when every group is named | Python cannot put a keyword argument between positional ones |
+| `assemble_rtf(toc = "toc.xlsx")`, `assemble_folder(spec_file = "toc.xlsx")`: readxl / writexl | the same, through openpyxl: `pip install rtfreporter[xlsx]` | the xlsx library of each ecosystem; a `.csv` needs nothing |
+| `rtf_tables(doc, gt::gt_group(g1, g2))`, `as_rtftables(<gt_group>)`: one table's pages | `rtf_tables(doc, [g1, g2])`, `as_rtftables([g1, g2])`: a list of great_tables `GT` objects | great_tables has no multi-table container |
 | `generate_rtfreport(doc, file_path = "t.rtf")` | `file_path=` (and `rtf_document(file=)`) also takes a `pathlib.Path` | Python's path type |
 | `doc \|> rtf_tables(t) \|> generate_rtfreport()`, `tbl \|> style_zone(...)` | also `doc.rtf_tables(t).generate_rtfreport()`, `tbl.style_zone(...)`: a method of the same name on `RtfDocument` (`rtf_titles`, `rtf_footnotes`, `rtf_tables`, `rtf_figures`, `rtf_section`, `rtf_layout`, `rtf_config`, `rtf_text_tokens`, `generate_rtfreport`) and `RtfTable` (`set_col_header`, `add_header_row`, `collapse_repeats`, `paginate_cols`, `set_decimal_split`, `style_body`, `style_cols`, `style_header`, `style_zone`, `header_map`, `rtf_columns`, `rtf_header_source`), which calls the function with the object first | case (2): Python has no pipe operator, and nesting the calls reads inside out (#64) |
 
@@ -108,25 +113,13 @@ An argument R checks is checked here too, with R's message
 - `rtf_col_header()` counts its label rows from 1 in its message ("rows 1, 2
   have 2, 3 labels"): they are the arguments in order, not positions.
 
-## Provisional choices (pending a decision)
-
-These follow R as far as Python allows; the shape is not settled yet and may
-change before it is:
-
-| R | Python (provisional) |
-|---|---|
-| `style_body(rows = function(data))`: called once with the whole data frame | both forms: a predicate called once per row with a dict, and R's function of the whole frame; today only the per-row predicate |
-| `as_rtftables(read_meta = "labels")` on a data frame: each column's `label` attribute | `df.attrs["labels"]` (a dict of column -> label) for pandas, the column metadata for polars; today the token is accepted and reads nothing |
-| `combine_sections(a, "B" = b, c)`: named and unnamed groups in any order | `combine_sections(*groups, {"B": b})`: positional groups plus a dict, since Python cannot interleave positional and keyword arguments; today only keyword groups |
-| `assemble_rtf()` / `assemble_folder()` read an `.xlsx` spec or table of contents | through openpyxl, as an optional extra; today a `.csv` or a frame |
-| `gt_group` page values | a list of great_tables `GT` objects; today not available (see below) |
-
 ## Page values from R-only sources (case 1: cannot be the same)
 
 In R a `{<column>}` token can also take its page's value from the source
 object: a tfrmt `page_plan` note on a `gt_group` member, or an rtables page's
-`page_titles`.  Python has no `gt_group` (great_tables has no multi-table
-container) and no rtables, so these sources do not exist here.  Page values
+`page_titles`.  A list of great_tables `GT` objects takes the place of a
+`gt_group` (see above), but tfrmt and rtables do not exist in Python, so these
+sources do not exist here.  Page values
 come from what the port does have: `split="by_value"` with `group_col`,
 `page_by`, and the `by_value` + stub path (#39).
 

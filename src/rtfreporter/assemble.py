@@ -306,13 +306,13 @@ def _normalize_toc(toc, input_files: list[str]) -> list[dict] | None:
             else:
                 raise TypeError(
                     '`toc` must be "auto", a list of labels, a table (rows with the keys '
-                    "file, label, heading, level) or the path of one (.csv)."
+                    "file, label, heading, level) or the path of one (.xlsx / .csv)."
                 )
         return out
 
     raise TypeError(
         '`toc` must be None, "auto", a list of labels, a table (rows with the keys '
-        "file, label, heading, level) or the path of one (.csv)."
+        "file, label, heading, level) or the path of one (.xlsx / .csv)."
     )
 
 
@@ -775,7 +775,8 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
             none), ``level`` (the entry's level, default 2; every level is printed
             flush left, R #1068) and ``order``.
             :func:`assemble_folder` makes one from a folder, ready to edit.
-            The path of such a table (a ``.csv``, e.g. the one
+            The path of such a table (an ``.xlsx`` -- read with openpyxl,
+            ``pip install rtfreporter[xlsx]`` -- or a ``.csv``, e.g. the one
             ``assemble_folder(spec_file=)`` wrote) works too.
         toc_title: The title of the TOC page, centred, in bold.  A newline in it
             is a line break, and the tokens are filled as in a page's title
@@ -1239,9 +1240,31 @@ def _spec_to_toc(spec) -> list:
 _SPEC_FIELDS = ("order", "file", "table", "heading", "label", "level", "pages")
 
 
+def _spec_ext(path: str, arg: str) -> str:
+    ext = os.path.splitext(str(path))[1].lower()
+    if ext not in (".xlsx", ".csv"):
+        raise ValueError(f"{arg} must end in .xlsx or .csv.")
+    return ext
+
+
+def _openpyxl(what: str):
+    try:
+        import openpyxl
+    except ImportError:
+        raise ImportError(f"{what} an .xlsx spec needs the 'openpyxl' package; install it "
+                          "(pip install rtfreporter[xlsx]) or use a .csv path.") from None
+    return openpyxl
+
+
 def _write_spec(spec: list[dict], path: str) -> str:
-    if not path.lower().endswith(".csv"):
-        raise ValueError("`spec_file` must end in .csv.")
+    if _spec_ext(path, "`spec_file`") == ".xlsx":
+        wb = _openpyxl("Writing").Workbook()
+        ws = wb.active
+        ws.append(list(_SPEC_FIELDS))
+        for row in spec:
+            ws.append([row.get(k) for k in _SPEC_FIELDS])
+        wb.save(path)
+        return path
     with open(path, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(_SPEC_FIELDS))
         w.writeheader()
@@ -1250,11 +1273,28 @@ def _write_spec(spec: list[dict], path: str) -> str:
     return path
 
 
+def _read_xlsx(path: str) -> list[dict]:
+    """The first sheet, its first row the column names (R ``readxl::read_xlsx()``);
+    an empty cell is ``None``."""
+    wb = _openpyxl("Reading").load_workbook(path, read_only=True, data_only=True)
+    try:
+        it = wb.worksheets[0].iter_rows(values_only=True)
+        head = next(it, None)
+        if head is None:
+            return []
+        names = [str(h) for h in head]
+        return [dict(zip(names, r, strict=False)) for r in it
+                if any(v is not None for v in r)]
+    finally:
+        wb.close()
+
+
 def _read_spec(path: str) -> list[dict]:
-    if not path.lower().endswith(".csv"):
-        raise ValueError("Spec file must end in .csv.")
-    with open(path, newline="", encoding="utf-8") as fh:
-        rows = list(csv.DictReader(fh))
+    if _spec_ext(path, "Spec file") == ".xlsx":
+        rows = _read_xlsx(path)
+    else:
+        with open(path, newline="", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
     out = []
     for r in rows:
         row = dict(r)
@@ -1264,6 +1304,8 @@ def _read_spec(path: str) -> list[dict]:
         for k in ("table", "heading"):
             if row.get(k) == "":
                 row[k] = None
+        if isinstance(row.get("table"), float) and row["table"].is_integer():
+            row["table"] = int(row["table"])
         out.append(row)
     return out
 
@@ -1324,7 +1366,8 @@ def assemble_folder(dir, output_file=None, spec_file=None, recursive: bool = Fal
         dir: The folder to scan.
         output_file: Path of the assembled ``.rtf`` to write, or ``None``
             (default): return the table of contents only.
-        spec_file: Also write the table of contents to this ``.csv``.
+        spec_file: Also write the table of contents to this ``.xlsx`` (with
+            openpyxl, ``pip install rtfreporter[xlsx]``) or ``.csv``.
         recursive: Scan sub-folders too.
         toc_title, toc_leader, overwrite, **kwargs: Passed to
             :func:`assemble_rtf` (``cover``, ``book_page`` ... go in
@@ -1344,6 +1387,8 @@ def assemble_folder(dir, output_file=None, spec_file=None, recursive: bool = Fal
 
     check_flag(recursive, "recursive")
     _check_folder_kwargs(kwargs)
+    if spec_file is not None:
+        _spec_ext(spec_file, "`spec_file`")
     spec = _assemble_spec(dir=dir, recursive=recursive)
     if spec_file is not None:
         _write_spec(spec, spec_file)

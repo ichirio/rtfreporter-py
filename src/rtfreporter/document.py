@@ -418,19 +418,33 @@ class RtfDocument:
         """
         sections = [dict(sec) for sec in self._sections]
         base = _auto_section_base(self)
+        # an auto section's footer is the running header's section's (R:
+        # default_sec$footer)
+        default = next((sec for sec in reversed(self._sections) if not sec.get("explicit")),
+                       None)
+        base_footer = default.get("footer") if default else None
+        added = False
         for p in layout_pages:
             auto = p.get("auto_section")
             if auto is None or p["number"] in explicit:
                 continue
             header = _auto_section_header(base, auto["label"], auto["label_align"])
-            footer = None
+            footer = base_footer
             for sec in [sec for sec in sections if sec["from_page"] == p["number"]]:
                 # the running header's own section, with no page of its own to
                 # show on, goes; an inherited footer stays
                 sections.remove(sec)
                 footer = footer or sec.get("footer")
             sections.append({"header": header, "footer": footer,
-                             "from_page": p["number"], "explicit": False})
+                             "from_page": p["number"], "explicit": False, "auto": True})
+            added = True
+        if added:
+            # R keeps the running header (its "_default" section) only as the
+            # template of the auto sections: once there is one, the running
+            # header is no section of its own, and the first section starts
+            # on page 1 (.resolve_sections()) -- so pages before the first
+            # heading show that heading's band
+            sections = [sec for sec in sections if sec.get("explicit") or sec.get("auto")]
         return sections
 
     def _report(self) -> _Report:
@@ -782,7 +796,9 @@ def rtf_tables(
     Args:
         doc: The :class:`RtfDocument` to add to.
         tables: A single table input (an :class:`~rtfreporter.RtfTable`, dict of
-            columns, or DataFrame) or a list/tuple of them (one page each).  A
+            columns, DataFrame, or great_tables ``GT``) or a list/tuple of
+            them (one page each).  A list of ``GT`` objects is R's
+            ``gt_group``: the pages of one table, a member each.  A
             dict whose values are tables (or lists of pages, or DataFrames) is
             R's named list, ``{"A": t1, "B": t2}``: a value of one page is
             named by its key, which ``auto_title`` / ``auto_section`` print;
@@ -868,16 +884,34 @@ def rtf_tables(
         group = [1] * len(items)
         in_group = list(range(1, len(items) + 1))
     else:
+        # a great_tables GT is its pages (as_rtftables()), and a list of GT
+        # objects is R's gt_group: the pages of one table (R .rtf_content())
+        from .gt_adapter import is_gt
+
+        one_table = (isinstance(tables, (list, tuple)) and bool(tables)
+                     and all(is_gt(t) for t in tables)) or is_gt(tables)
         if _is_named_contents(tables):
             items = _named_contents(tables)
+        elif one_table:
+            from .adapters import as_rtftables
+
+            items = as_rtftables(list(tables) if isinstance(tables, tuple) else tables)
         else:
-            items = [t if isinstance(t, RtfTable) else rtftable(t)
-                     for t in _as_table_list(tables)]
+            items = []
+            for t in _as_table_list(tables):
+                if is_gt(t):
+                    from .adapters import as_rtftables
+
+                    items.extend(as_rtftables(t))
+                else:
+                    items.append(t if isinstance(t, RtfTable) else rtftable(t))
         # An item that is a later page of its table (as_rtftables() marked it)
         # goes on the table before it; any other begins a table of its own.
         group, in_group = [], []
         for it in items:
             pi = it.page_index if it.page_index is not None and it.page_index > 1 else 1
+            if one_table and group:
+                pi = in_group[-1] + 1
             if group and pi > 1:
                 group.append(group[-1])
                 in_group.append(in_group[-1] + 1)

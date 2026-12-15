@@ -181,13 +181,13 @@ doc <- rtf_document(
   rtf_section(
     header = rtf_header(list(
       c(l = "Ichirio Pharma",                      r = "DRAFT"),
-      c(l = "Protocol: {STUDY} (CDISC pilot data)", r = "Page {PAGE} of {TOTAL_PAGES}"),
+      c(l = "Protocol: {STUDY}",                   r = "Page {PAGE} of {TOTAL_PAGES}"),
       c(c = ""),
       c(c = "Figure 14.2.1"),
-      c(c = "Mean Change from Baseline by Week"),
+      c(c = "Mean (SE) Change from Baseline in Symptom Score by Week"),
       c(c = "<Full Analysis Set>"))),
     footer = rtf_footer(list(
-      c(l = "Error bars omitted for clarity."),
+      c(l = "SE = standard error; the bars are the mean +/- 1 SE."),
       c(l = "{PROGRAM_FULL}    Generated on: {DATETIME}")))) |>
   rtf_figures(list(file.path(out_dir, "fg_change.png")))
 generate_rtfreport(doc, out("fg_change"), overwrite = TRUE)
