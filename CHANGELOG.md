@@ -102,6 +102,22 @@ The version is **0.5.0.dev0**.
 
 ### Changed
 
+- **Removed** the old differently-named `RtfDocument` methods and `to_rtf()`, as
+  decided in #64 (no aliases or deprecation: the package is not on PyPI yet).
+  Use R's names, as functions or as the same-name methods:
+
+  | Removed | Use |
+  |---|---|
+  | `RtfDocument.titles()` | `rtf_titles()` |
+  | `RtfDocument.footnotes()` | `rtf_footnotes()` |
+  | `RtfDocument.add_table()`, `add_tables()` | `rtf_tables()` |
+  | `RtfDocument.add_figure()` | `rtf_figures()` |
+  | `RtfDocument.add_section()` | `rtf_section()` (`from_page=` is `page=`) |
+  | `RtfDocument.save()`, `save()` | `generate_rtfreport()` |
+  | `RtfDocument.to_rtf()`, `to_rtf()` | `generate_rtfreport()` with no file, which returns the RTF text |
+
+  `RtfTable.copy()` stays (case 1).  Docs, examples and tests use R's names.
+
 - `as_rtftables(blank_rows=)`: an integer position (and `BEFORE_FIRST` /
   `AFTER_LAST`) counts rows of the whole body, not of each page, as in R 0.9.0
   (R #1028).  Each blank is placed once, on the page its row lands on, at that

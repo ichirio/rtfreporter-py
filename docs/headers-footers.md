@@ -9,18 +9,18 @@ page — are not attached to individual pages. They are defined by **sections**.
 A **section** assigns a header and footer starting at a given page; that
 header/footer applies to every page **from there until the next section**. There
 is no separate per-page header mechanism. You create sections with
-[`add_section`](reference.md#rtfreporter.document.RtfDocument.add_section):
+[`rtf_section`](reference.md#rtfreporter.document.rtf_section):
 
 ```python
-from rtfreporter import RtfDocument, header, footer
+from rtfreporter import rtf_document, rtf_footer, rtf_header
 
 doc = (
-    RtfDocument()
-    .add_section(
+    rtf_document()
+    .rtf_section(
         header=rtf_header([{"l": "Protocol XYZ-001", "r": "Confidential"}]),
-        footer=rtf_footer([{"c": "ACME Pharma, Inc."}]),
+        footer=rtf_footer([{"c": "Example Pharma, Inc."}]),
     )
-    .add_table({"A": [1, 2, 3]})
+    .rtf_tables({"A": [1, 2, 3]})
 )
 ```
 
@@ -31,15 +31,15 @@ Two consequences worth remembering:
 - Sections are an overlay on the flat page list; content order alone determines
   page numbers.
 
-Start a second section at a later page with `from_page`:
+Start a second section at a later page with `page`:
 
 ```python
 doc = (
-    RtfDocument()
-    .add_section(header=rtf_header([{"c": "Section 1"}]), from_page=1)
-    .add_table({"A": [1]})
-    .add_section(header=rtf_header([{"c": "Section 2"}]), from_page=2)
-    .add_table({"A": [2]})
+    rtf_document()
+    .rtf_section(page=1, header=rtf_header([{"c": "Section 1"}]))
+    .rtf_tables({"A": [1]})
+    .rtf_section(page=2, header=rtf_header([{"c": "Section 2"}]))
+    .rtf_tables({"A": [2]})
 )
 ```
 

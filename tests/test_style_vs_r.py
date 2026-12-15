@@ -13,7 +13,7 @@ DF = {"Stat": ["n", "Mean", "SD", "Median"], "A": ["10", "5.1", "1.2", "5.0"],
 
 
 def _rtf(tbl):
-    return rr.rtf_tables(rr.rtf_document(), [tbl]).to_rtf()
+    return rr.rtf_tables(rr.rtf_document(), [tbl]).generate_rtfreport()
 
 
 def _golden(name):

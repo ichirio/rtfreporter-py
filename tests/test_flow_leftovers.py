@@ -21,7 +21,7 @@ def test_a_value_split_page_knows_its_column_value():
 def test_a_column_token_is_filled_from_the_pages_value():
     pages = rr.as_rtftables(DATA, split="by_value", group_col="PARAM")
     doc = rr.rtf_tables(rr.rtf_document(), pages, titles=[["Table of {PARAM}"]])
-    rtf = rr.to_rtf(doc)
+    rtf = rr.generate_rtfreport(doc)
     assert "Table of ALT" in rtf and "Table of AST" in rtf and "{PARAM}" not in rtf
 
 

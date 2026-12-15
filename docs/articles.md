@@ -11,7 +11,7 @@ roughly this order.
 - :material-file-document-edit: **[Document API guide](document-api.md)**
 
     The two equivalent ways to build a document — the R-style functional calls
-    and the fluent method chain — and when each reads better.
+    and the same-name methods, which chain as R's pipe does.
 
 - :material-page-layout-body: **[Page and document setup](page-setup.md)**
 

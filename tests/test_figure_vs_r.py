@@ -36,4 +36,4 @@ def test_the_committed_image_is_the_one_this_file_writes():
 def test_rtf_figures_matches_r(name, kw):
     doc = rr.rtf_figures(rr.rtf_document(), [str(PNG)], titles=["Figure 1"], **kw)
     expected = (DIR / f"{name}.rtf").read_text(encoding="ascii").replace("\r\n", "\n")
-    assert doc.to_rtf() == expected
+    assert doc.generate_rtfreport() == expected

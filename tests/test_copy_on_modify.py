@@ -66,7 +66,7 @@ def test_rtf_config_does_not_touch_the_input():
 
 def test_fluent_methods_also_copy(pages_a):
     base = rr.RtfDocument()
-    chained = base.add_tables(pages_a)
+    chained = base.rtf_tables(pages_a)
     assert len(base._pages) == 0
     assert len(chained._pages) == 1
 
@@ -74,9 +74,9 @@ def test_fluent_methods_also_copy(pages_a):
 def test_fluent_chain_still_accumulates(pages_a):
     doc = (
         rr.RtfDocument()
-        .add_section(header=rr.rtf_header([{"l": "H"}]))
-        .add_tables(pages_a)
-        .titles([["T"]])
+        .rtf_section(header=rr.rtf_header([{"l": "H"}]))
+        .rtf_tables(pages_a)
+        .rtf_titles([["T"]])
     )
     assert len(doc._sections) == 1
     assert len(doc._pages) == 1
@@ -90,8 +90,8 @@ def test_functional_and_fluent_render_identically(pages_a):
     doc = rr.rtf_tables(doc, pages_a)
     doc = rr.rtf_section(doc, header=header)
 
-    fluent = rr.RtfDocument().add_tables(pages_a).add_section(header=header)
-    assert rr.to_rtf(doc) == fluent.to_rtf()
+    fluent = rr.RtfDocument().rtf_tables(pages_a).rtf_section(header=header)
+    assert rr.generate_rtfreport(doc) == fluent.generate_rtfreport()
 
 
 def test_copies_do_not_share_page_dicts(pages_a):

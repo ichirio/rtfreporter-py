@@ -55,15 +55,15 @@ def test_style_zone_sets_body_border():
 
 
 def test_title_renders_as_paragraph():
-    doc = RtfDocument().add_table({"A": [1]}, title=["My Title"])
-    rtf = doc.to_rtf()
+    doc = RtfDocument().rtf_tables({"A": [1]}, titles=[["My Title"]])
+    rtf = doc.generate_rtfreport()
     assert r"\pard\qc" in rtf  # centered title paragraph
     assert "My Title" in rtf
 
 
 def test_footnote_table_has_separator_rule():
-    doc = RtfDocument().add_table({"A": [1]}, footnote=["Source: X"])
-    rtf = doc.to_rtf()
+    doc = RtfDocument().rtf_tables({"A": [1]}, footnotes=[["Source: X"]])
+    rtf = doc.generate_rtfreport()
     # footnote default format is a content-width table with a top rule.
     assert "Source: X" in rtf
     assert r"\clbrdrt\brdrs" in rtf
@@ -129,7 +129,7 @@ def test_figure_explicit_width(tmp_path):
 def test_figure_embedded_in_document(tmp_path):
     p = tmp_path / "fig.png"
     _make_png(p, 100, 100, dpi=96)
-    doc = RtfDocument().add_figure(str(p), width_twips=5000, title=["Figure 1"])
-    rtf = doc.to_rtf()
+    doc = RtfDocument().rtf_figures([str(p)], titles=[["Figure 1"]], width_twips=5000)
+    rtf = doc.generate_rtfreport()
     assert r"\pngblip" in rtf
     assert_valid_rtf(rtf)

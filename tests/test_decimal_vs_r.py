@@ -14,7 +14,7 @@ DF = {"Stat": ["n", "Mean", "SD", "Min, Max", "p-value", "Median", "CV"],
 
 
 def _rtf(tbl):
-    return rr.rtf_tables(rr.rtf_document(), [tbl]).to_rtf()
+    return rr.rtf_tables(rr.rtf_document(), [tbl]).generate_rtfreport()
 
 
 def _golden(name):

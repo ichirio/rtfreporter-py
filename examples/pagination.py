@@ -42,16 +42,18 @@ def build() -> RtfDocument:
     # oversized group across pages with a "(Cont.)" continuation marker.
     pages = as_rtftables_pages(df)
 
-    doc = RtfDocument().add_section(
-        header=rtf_header([{"l": "Protocol XYZ-123", "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
+    doc = RtfDocument().rtf_section(
+        header=rtf_header(
+            [{"l": "Protocol XYZ-123", "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]
+        ),
         footer=rtf_footer([{"c": "Confidential -- Draft"}]),
     )
     # Builders are copy-on-modify (as in R): rebind, never call for effect.
     for page in pages:
-        doc = doc.add_table(
+        doc = doc.rtf_tables(
             page,
-            title=["Table 14.3.1", "", "Listing of Adverse Events"],
-            footnote=["Adverse events coded using MedDRA."],
+            titles=[["Table 14.3.1", "", "Listing of Adverse Events"]],
+            footnotes=[["Adverse events coded using MedDRA."]],
         )
     return doc
 
@@ -71,7 +73,7 @@ def as_rtftables_pages(df: pd.DataFrame):
 
 def main() -> str:
     doc = build()
-    rtf = doc.to_rtf()
+    rtf = doc.generate_rtfreport()
 
     assert rtf.startswith("{\\rtf1"), "output must start with {\\rtf1"
     assert rtf.count("{") == rtf.count("}"), "RTF group braces must balance"
@@ -79,7 +81,7 @@ def main() -> str:
     assert rtf.count("\\page") + rtf.count("\\sect") >= 1, "expected multiple pages"
 
     out_path = os.path.join(os.path.dirname(__file__), "pagination.rtf")
-    doc.save(out_path)
+    doc.generate_rtfreport(out_path)
     n_pages = rtf.count("\\page") + rtf.count("\\sbkpage")
     print(f"Wrote {out_path} ({len(rtf):,} bytes, ~{n_pages} page breaks/sections)")
     return out_path

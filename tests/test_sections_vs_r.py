@@ -40,9 +40,9 @@ def _doc(explicit_page=None):
 
 
 def test_auto_sections_alone_match_r():
-    assert _doc().to_rtf() == _golden("auto_only")
+    assert _doc().generate_rtfreport() == _golden("auto_only")
 
 
 @pytest.mark.parametrize("page", [1, 2])
 def test_an_explicit_section_wins_its_page_as_in_r(page):
-    assert _doc(page).to_rtf() == _golden(f"explicit_page{page}")
+    assert _doc(page).generate_rtfreport() == _golden(f"explicit_page{page}")

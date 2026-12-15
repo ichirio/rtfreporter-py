@@ -17,7 +17,7 @@ each a program that ends in a rendered RTF.
 
 | Group | Symbols |
 |---|---|
-| [Document and rendering](#document-and-rendering) | `RtfDocument`, `rtf_document`, `rtf_config`, `rtf_page`, `rtf_style`, `RtfStyle`, `Page`, `rtf_watermark`, `Watermark`, `generate_rtfreport`, `rtf_text_tokens`, `to_rtf`, `save` |
+| [Document and rendering](#document-and-rendering) | `RtfDocument`, `rtf_document`, `rtf_config`, `rtf_page`, `rtf_style`, `RtfStyle`, `Page`, `rtf_watermark`, `Watermark`, `generate_rtfreport`, `rtf_text_tokens` |
 | [Package defaults](#package-defaults) | `rtfreporter_options`, `rtfreporter_reset_defaults` |
 | [Sections: headers and footers](#sections-headers-and-footers) | `rtf_section`, `rtf_header`, `rtf_footer`, `HeaderFooter` |
 | [Page content: tables and figures](#page-content-tables-and-figures) | `rtf_tables`, `rtf_figures`, `rtf_layout`, `rtf_titles`, `rtf_footnotes`, `rtftable`, `RtfTable`, `ColSpec`, `rtfplot`, `Figure` |
@@ -64,11 +64,6 @@ The entry point and the final render call.  Build a document by passing `rtf_doc
 ::: rtfreporter.document.generate_rtfreport
 
 ::: rtfreporter.text_tokens.rtf_text_tokens
-
-::: rtfreporter.document.to_rtf
-
-::: rtfreporter.document.save
-
 
 ## Package defaults
 

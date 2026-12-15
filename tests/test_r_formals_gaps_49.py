@@ -78,7 +78,7 @@ def test_rtf_document_and_rtf_config_take_rs_order():
 
 
 def _head(doc) -> list[str]:
-    return rr.to_rtf(doc).split("\n")[:2]
+    return rr.generate_rtfreport(doc).split("\n")[:2]
 
 
 @pytest.mark.parametrize(("font_lang", "head", "charset"), [
@@ -163,7 +163,7 @@ def test_border_group_rules_each_groups_last_row():
                             border_group=rr.rtf_border(bottom="double"),
                             border_last_row=rr.rtf_border(bottom=True))
     pages = rr.as_rtftables(DF, group_col=0, style=st, split="group_safe", max_rows=5)
-    rtf = rr.to_rtf(rr.rtf_tables(rr.rtf_document(), pages))
+    rtf = rr.generate_rtfreport(rr.rtf_tables(rr.rtf_document(), pages))
     assert _row_rules(rtf) == [
         ("G", "brdrs"), ("A", ""), ("A", ""), ("A", "brdrdb"), ("B", ""), ("B", "brdrs"),
         ("G", "brdrs"), ("C", ""), ("C", ""), ("C", "brdrs")]

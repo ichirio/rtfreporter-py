@@ -24,12 +24,14 @@ def fixed_time():
 
 
 def test_program_from_document_argument_and_option(fixed_time):
-    assert "prog/a.py" in _doc("{PROGRAM}", program="prog/a.py").to_rtf()
+    assert "prog/a.py" in _doc("{PROGRAM}", program="prog/a.py").generate_rtfreport()
     # an explicit program wins over the document's
-    assert "b.py" in _doc("{PROGRAM_NAME}", program="prog/a.py").to_rtf(program="x/b.py")
+    assert "b.py" in _doc("{PROGRAM_NAME}", program="prog/a.py").generate_rtfreport(
+        program="x/b.py"
+    )
     old = rr.rtfreporter_options(program="opt/c.py")
     try:
-        rtf = _doc("{PROGRAM_DIR}|{PROGRAM_NAME}").to_rtf()
+        rtf = _doc("{PROGRAM_DIR}|{PROGRAM_NAME}").generate_rtfreport()
     finally:
         rr.rtfreporter_options(**old)
     assert "opt|c.py" in rtf
@@ -38,11 +40,11 @@ def test_program_from_document_argument_and_option(fixed_time):
 def test_no_program_known_is_an_error(fixed_time, monkeypatch):
     monkeypatch.setattr(_run_tokens, "_find_program", lambda: None)
     with pytest.raises(ValueError, match="no program is known"):
-        _doc("{PROGRAM}").to_rtf()
+        _doc("{PROGRAM}").generate_rtfreport()
 
 
 def test_datetime_default_and_format(fixed_time):
-    rtf = _doc("{DATETIME}|{DATETIME:%Y-%m-%d %b %a}").to_rtf()
+    rtf = _doc("{DATETIME}|{DATETIME:%Y-%m-%d %b %a}").generate_rtfreport()
     assert "07Sep2026  09:05|2026-09-07 Sep Mon" in rtf
 
 
@@ -52,7 +54,7 @@ def test_datetime_is_one_time_for_the_whole_render():
 
 
 def test_book_page_is_an_empty_slot():
-    assert r"{\*\rtfreporterbookpage}" in _doc("p {BOOK_PAGE}").to_rtf()
+    assert r"{\*\rtfreporterbookpage}" in _doc("p {BOOK_PAGE}").generate_rtfreport()
 
 
 # -- {PROGRAM_FULL} (R #560) ---------------------------------------------------
@@ -62,7 +64,7 @@ def test_program_full_is_absolute_from_the_working_folder(fixed_time, tmp_path, 
     (tmp_path / "programs").mkdir()
     (tmp_path / "programs" / "t_dm.py").write_text("")
     monkeypatch.chdir(tmp_path)
-    rtf = _doc("{PROGRAM_FULL}|{PROGRAM}", program="programs/t_dm.py").to_rtf()
+    rtf = _doc("{PROGRAM_FULL}|{PROGRAM}", program="programs/t_dm.py").generate_rtfreport()
     full = str((tmp_path / "programs" / "t_dm.py").resolve())
     assert f"{full}|programs/t_dm.py" in rtf
 
@@ -100,7 +102,7 @@ def test_a_program_found_is_said_in_a_message(fixed_time, tmp_path, monkeypatch,
     script = tmp_path / "t_ae.py"
     script.write_text("")
     monkeypatch.setattr(_run_tokens, "_program_from_script", lambda: str(script))
-    rtf = _doc("{PROGRAM_NAME}").to_rtf()
+    rtf = _doc("{PROGRAM_NAME}").generate_rtfreport()
     assert "t_ae.py" in rtf
     err = capsys.readouterr().err
     assert "{PROGRAM} is" in err and "the script Python runs" in err
@@ -111,10 +113,10 @@ def test_a_program_said_is_quiet_and_not_searched(fixed_time, monkeypatch, capsy
         raise AssertionError("searched")
 
     monkeypatch.setattr(_run_tokens, "_find_program", boom)
-    _doc("{PROGRAM}", program="a.py").to_rtf()
+    _doc("{PROGRAM}", program="a.py").generate_rtfreport()
     assert capsys.readouterr().err == ""
     # a file with no {PROGRAM...} token searches for nothing
-    _doc("{DATETIME}").to_rtf()
+    _doc("{DATETIME}").generate_rtfreport()
 
 
 def test_the_program_is_found_once_per_file(fixed_time, monkeypatch, capsys):
@@ -129,7 +131,7 @@ def test_the_program_is_found_once_per_file(fixed_time, monkeypatch, capsys):
     doc = rr.rtf_tables(doc, [rr.rtftable({"A": ["1"]})] * 2,
                         titles=["{PROGRAM}", "{PROGRAM_NAME}"])
     doc = rr.rtf_section(doc, page=1, footer=rr.rtf_footer([{"l": "{PROGRAM}"}]))
-    doc.to_rtf()
+    doc.generate_rtfreport()
     assert len(calls) == 1
     assert capsys.readouterr().err.count("rtfreporter:") == 1
 
@@ -195,7 +197,7 @@ def test_complete_program(tmp_path):
 
 def test_program_is_completed_when_said(fixed_time, tmp_path):
     (tmp_path / "t_dm.py").write_text("")
-    rtf = _doc("{PROGRAM_NAME}", program=str(tmp_path / "t_dm")).to_rtf()
+    rtf = _doc("{PROGRAM_NAME}", program=str(tmp_path / "t_dm")).generate_rtfreport()
     assert "t_dm.py" in rtf
 
 
@@ -214,16 +216,16 @@ def test_program_fallback_is_the_last_resort(fixed_time, monkeypatch, capsys):
     doc = rr.rtf_document(program_fallback="t_fb")
     doc = rr.rtf_tables(doc, [rr.rtftable({"A": ["1"]})])
     doc = rr.rtf_section(doc, page=1, footer=rr.rtf_footer([{"l": "{PROGRAM}"}]))
-    assert "t_fb.py" in doc.to_rtf()
+    assert "t_fb.py" in doc.generate_rtfreport()
     assert "no file name was found: program_fallback" in capsys.readouterr().err
     # generate_rtfreport(program_fallback=) overrides the document's
-    assert "other.py" in doc.to_rtf(program_fallback="other.py")
+    assert "other.py" in doc.generate_rtfreport(program_fallback="other.py")
     # a program found wins over the fallback
     monkeypatch.setattr(_run_tokens, "_find_program", lambda: ("found.py", "x"))
-    assert "found.py" in doc.to_rtf()
+    assert "found.py" in doc.generate_rtfreport()
     # and one said wins over both, quietly
     capsys.readouterr()
-    assert "said.py" in doc.to_rtf(program="said.py")
+    assert "said.py" in doc.generate_rtfreport(program="said.py")
     assert capsys.readouterr().err == ""
 
 
