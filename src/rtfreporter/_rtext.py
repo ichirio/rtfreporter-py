@@ -96,3 +96,45 @@ def match_arg(value, choices, arg: str):
             return hits[0]
     shown = ", ".join(f"“{c}”" for c in choices)
     raise ValueError(f"`{arg}` should be one of {shown}.")
+
+
+# -- R's argument checks ------------------------------------------------------
+# One helper per check the R package repeats, with R's message (NULL / TRUE /
+# FALSE written as None / True / False, and positions 0-based).
+
+
+def _is_number(v) -> bool:
+    return not is_logical(v) and isinstance(v, (int, float)) or (
+        type(v).__module__ == "numpy" and type(v).__name__.startswith(("int", "float")))
+
+
+def _is_whole(v) -> bool:
+    return _is_number(v) and math.isfinite(v) and float(v) == int(v)
+
+
+def check_flag(v, arg: str) -> bool:
+    """One ``True`` / ``False`` (R ``isTRUE(x) || isFALSE(x)``)."""
+    if not is_logical(v):
+        raise ValueError(f"`{arg}` must be True or False.")
+    return bool(v)
+
+
+def check_twips(v, arg: str):
+    """``None`` or one non-negative whole number of twips."""
+    if v is None:
+        return None
+    if not _is_whole(v) or v < 0:
+        raise ValueError(f"`{arg}` must be a single non-negative integer (twips) or None.")
+    return int(v)
+
+
+def check_col_ref(ref, n: int, what: str):
+    """A column name, or a whole 0-based position: not ``True``, not ``0.5``."""
+    if isinstance(ref, str):
+        return ref
+    if not _is_whole(ref):
+        shown = ("None" if ref is None else str(bool(ref)) if is_logical(ref)
+                 else r_as_character(ref, na="NA"))
+        raise ValueError(f"{what} must be a column name or a whole position "
+                         f"(0..{n - 1}), not {shown}.")
+    return int(ref)

@@ -106,6 +106,10 @@ def _resolve_blocks(at, cols, by, names, carry) -> list[list[int]]:
         if at is None or (isinstance(at, (list, tuple)) and not at):
             raise ValueError("One of `at` (the columns to cut before), `cut_by` or `every` "
                              "is required.")
+        from ._rtext import check_col_ref
+
+        for a in (at if isinstance(at, (list, tuple)) else [at]):
+            check_col_ref(a, n0, "`paginate_cols(at)`")
         idx = sorted(set(_indices(at, names, "paginate_cols(at)")))
         if any(i < 1 for i in idx):
             raise ValueError("`at` must name columns 1..ncol-1 (0-based) -- there is "

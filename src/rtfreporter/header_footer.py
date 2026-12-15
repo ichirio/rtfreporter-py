@@ -152,6 +152,18 @@ def hf_row_empty(row: dict, tokens) -> bool:
 _FOOTER_RULE = Border(top=BorderSide(style="single", width=15))
 
 
+def _check_band_args(width, width_twips, row_height_twips, pad_l, pad_r, pad_t, pad_b):
+    """rtf_header() / rtf_footer()'s size checks, with R's messages."""
+    from ._rtext import check_twips
+    from .element_style import check_block_width
+
+    check_block_width(width, "width")
+    for nm, v in (("width_twips", width_twips), ("row_height_twips", row_height_twips),
+                  ("cell_padding_left_twips", pad_l), ("cell_padding_right_twips", pad_r),
+                  ("cell_padding_top_twips", pad_t), ("cell_padding_bottom_twips", pad_b)):
+        check_twips(v, nm)
+
+
 def rtf_header(
     rows,
     border: Border | None = _UNSET,
@@ -201,6 +213,9 @@ def rtf_header(
             ``"#7F7F7F"``; ``None`` leaves the text in the document's colour.
             The colour is added to the document's colour table.
     """
+    _check_band_args(width, width_twips, row_height_twips, cell_padding_left_twips,
+                     cell_padding_right_twips, cell_padding_top_twips,
+                     cell_padding_bottom_twips)
     border_default = border is _UNSET
     return HeaderFooter(
         rows=list(rows),
@@ -239,6 +254,9 @@ def rtf_footer(
     color: str | None = None,
 ) -> HeaderFooter:
     """Build a page-footer band (same shape as :func:`rtf_header`)."""
+    _check_band_args(width, width_twips, row_height_twips, cell_padding_left_twips,
+                     cell_padding_right_twips, cell_padding_top_twips,
+                     cell_padding_bottom_twips)
     border_default = border is _UNSET
     return HeaderFooter(
         rows=list(rows),

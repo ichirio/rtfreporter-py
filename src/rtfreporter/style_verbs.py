@@ -237,6 +237,10 @@ def style_body(x, rows=None, cols=None, bold=None, italic=None, underline=None,
             _check_flag(kw[arg], arg, "style_body")
     if align is not None:
         _check_align(align, "style_body")
+    if color is not None:
+        _check_color(color, "color", "style_body")
+    if background is not None:
+        kw["background"] = _fill_color(background, "background", "style_body")
     _check_border(border, "style_body")
     rows_idx = _resolve_rows(x, rows, "style_body")
     cols_idx = _col_indices(x, cols)

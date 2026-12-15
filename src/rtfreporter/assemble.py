@@ -1340,6 +1340,9 @@ def assemble_folder(dir, output_file=None, spec_file=None, recursive: bool = Fal
         ``output`` (the assembled file) and ``spec`` (the table of contents
         used).
     """
+    from ._rtext import check_flag
+
+    check_flag(recursive, "recursive")
     _check_folder_kwargs(kwargs)
     spec = _assemble_spec(dir=dir, recursive=recursive)
     if spec_file is not None:

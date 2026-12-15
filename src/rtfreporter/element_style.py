@@ -10,6 +10,8 @@ one chosen for a different size, and an explicit height always wins.
 
 from __future__ import annotations
 
+import math
+
 from . import _commands as C
 from ._escape import resolve_markup
 
@@ -132,7 +134,10 @@ def check_block_width(w, arg: str):
                 f'`{arg}` must be "content", "page", a fraction in (0, 1], or twips.'
             )
         return w
-    if isinstance(w, bool) or not isinstance(w, (int, float)) or w <= 0:
+    # a fraction of the width in (0, 1], or a whole number of twips above 1
+    # (R: 1.5 and Inf are neither)
+    if isinstance(w, bool) or not isinstance(w, (int, float)) or w <= 0 or \
+            not math.isfinite(w) or (w > 1 and w != int(w)):
         raise ValueError(
             f'`{arg}` must be "content", "page", a fraction in (0, 1], or twips.'
         )

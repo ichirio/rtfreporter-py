@@ -388,6 +388,7 @@ def fmt_value_paren(x, nbsp: str = NBSP, na: str = "",
             away from zero); ``None`` (default) reads the ``rounding`` option,
             as :func:`fmt_count_pct` does.  See :func:`~rtfreporter.round_num`.
     """
+    nbsp = _check_nbsp(nbsp)
     na = check_na_text(na)
     rnd = rounder(rounding)
     items = _seq(x)

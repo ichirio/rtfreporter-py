@@ -6,6 +6,7 @@ Defaults: landscape US Letter with uniform 0.75" margins.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from . import _commands as C
@@ -94,6 +95,18 @@ def rtf_page(
     Any argument left unset falls back to the ``rtfreporter.page.*`` option and
     then the factory default (see :func:`~rtfreporter.rtfreporter_options`).
     """
+    from ._rtext import _is_number
+
+    if paper_size is not _UNSET and paper_size is not None and not isinstance(paper_size, str):
+        raise ValueError('`paper_size` must be a single preset name (e.g. "A4") or None.')
+    for nm, v in (("width_in", width_in), ("height_in", height_in),
+                  ("margin_top_in", margin_top_in), ("margin_bottom_in", margin_bottom_in),
+                  ("margin_left_in", margin_left_in), ("margin_right_in", margin_right_in),
+                  ("header_dist_in", header_dist_in), ("footer_dist_in", footer_dist_in)):
+        if v is _UNSET or v is None:
+            continue
+        if not _is_number(v) or not math.isfinite(v) or v <= 0:
+            raise ValueError(f"`{nm}` must be a single positive number of inches, or None.")
     return Page(
         paper_size=_resolve(paper_size, "page.paper_size"),
         orientation=_resolve(orientation, "page.orientation"),

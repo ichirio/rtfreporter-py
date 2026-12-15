@@ -2,7 +2,8 @@
 
 `rtfreporter` (Python) follows the R package's function names, argument names,
 argument order, and defaults as closely as possible.  There are **two
-deliberate divergences**, both chosen for Pythonic ergonomics.
+deliberate divergences**, both chosen for Pythonic ergonomics; the sections
+after them list where a call's shape, or a result, cannot be R's.
 
 For how the two projects relate — the R-first development policy, the shared
 Discussions forum, and the adapter differences forced by the ecosystem — see
@@ -19,6 +20,9 @@ be used anywhere an index is accepted.  This applies to, among others:
   Validation requires `start >= 0` and `start <= end`.
 - `row_title`
 - `cell_styles` row keys
+- `col_key(part=)`, `rtf_header_source()`'s stub columns
+- `paginate_cols(at=, keep=, cut_by=)` and `auto_col_widths(protect_cols=)`
+- `as_rtftables(split_rows=)`: the rows to cut before
 
 For example, R's `col_cell(pos = c(2, 5), "Treatment")` becomes
 `col_cell((1, 4), "Treatment")` in Python.
@@ -73,9 +77,40 @@ does the same job as its R counterpart:
 
 ## R graphics devices (case 1: cannot be the same)
 
-EMF output (R's devEMF) and R's ragg / png devices are not supported in
-Python; figures are PNG.  `rtfplot()` and `rtf_figures()` keep R's
-`png_device` (only `"auto"`) and `render_format` (only `"png"`) for parity.
+`render_format` other than `"png"` and `png_device` other than `"auto"`: not
+available in Python (figures are PNG; other values are an error).
+
+## Missing values and sort order (case 1: cannot be the same)
+
+| R | Python | why |
+|---|---|---|
+| `catx()` prints a `NaN` as `"NaN"` and drops only `NA` | a float NaN is dropped like `None` / `pd.NA` | pandas marks a missing number with NaN, so printing it would put `NaN` in every listing built from a frame with gaps (`build_listing()` joins with `catx()`) |
+| a character `sort_by` follows the session's collation (`order()`; `"a" < "B"` in an English locale) | code-point order (`"B" < "a"`), as R gives under `LC_COLLATE=C` | R's own result changes with the locale, and Python's `locale` collation differs by platform; a byte-identical order needs both sides on code points |
+
+## Argument checks and their messages
+
+An argument R checks is checked here too, with R's message
+(`tests/test_arg_checks_vs_r.py` compares them), written in Python's terms:
+`None`, `True` and `False` for `NULL`, `TRUE` and `FALSE`, positions 0-based
+(`group_col` must be "a whole position (0..1)").  Two differ in kind:
+
+- `as_rtftables(split="rows")` needs `split_rows` (cut positions), as in R;
+  for equal-sized pages use `split="group_force"` with `max_rows`.
+- `rtf_col_header()` counts its label rows from 1 in its message ("rows 1, 2
+  have 2, 3 labels"): they are the arguments in order, not positions.
+
+## Provisional choices (pending a decision)
+
+These follow R as far as Python allows; the shape is not settled yet and may
+change before it is:
+
+| R | Python (provisional) |
+|---|---|
+| `style_body(rows = function(data))`: called once with the whole data frame | both forms: a predicate called once per row with a dict, and R's function of the whole frame; today only the per-row predicate |
+| `as_rtftables(read_meta = "labels")` on a data frame: each column's `label` attribute | `df.attrs["labels"]` (a dict of column -> label) for pandas, the column metadata for polars; today the token is accepted and reads nothing |
+| `combine_sections(a, "B" = b, c)`: named and unnamed groups in any order | `combine_sections(*groups, {"B": b})`: positional groups plus a dict, since Python cannot interleave positional and keyword arguments; today only keyword groups |
+| `assemble_rtf()` / `assemble_folder()` read an `.xlsx` spec or table of contents | through openpyxl, as an optional extra; today a `.csv` or a frame |
+| `gt_group` page values | a list of great_tables `GT` objects; today not available (see below) |
 
 ## Page values from R-only sources (case 1: cannot be the same)
 
