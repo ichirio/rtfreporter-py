@@ -1393,6 +1393,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#page-values-from-r-only-sources-case-1-cannot-be-the-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Page values from R-only sources (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#everything-else-matches-r" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1625,6 +1636,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#page-values-from-r-only-sources-case-1-cannot-be-the-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Page values from R-only sources (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#everything-else-matches-r" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1790,6 +1812,13 @@ does the same job as its R counterpart:</p>
 <p>EMF output (R's devEMF) and R's ragg / png devices are not supported in
 Python; figures are PNG.  <code>rtfplot()</code> and <code>rtf_figures()</code> keep R's
 <code>png_device</code> (only <code>"auto"</code>) and <code>render_format</code> (only <code>"png"</code>) for parity.</p>
+<h2 id="page-values-from-r-only-sources-case-1-cannot-be-the-same">Page values from R-only sources (case 1: cannot be the same)<a class="headerlink" href="#page-values-from-r-only-sources-case-1-cannot-be-the-same" title="Permanent link">&para;</a></h2>
+<p>In R a <code>{&lt;column&gt;}</code> token can also take its page's value from the source
+object: a tfrmt <code>page_plan</code> note on a <code>gt_group</code> member, or an rtables page's
+<code>page_titles</code>.  Python has no <code>gt_group</code> (great_tables has no multi-table
+container) and no rtables, so these sources do not exist here.  Page values
+come from what the port does have: <code>split="by_value"</code> with <code>group_col</code>,
+<code>page_by</code>, and the <code>by_value</code> + stub path (#39).</p>
 <h2 id="everything-else-matches-r">Everything else matches R<a class="headerlink" href="#everything-else-matches-r" title="Permanent link">&para;</a></h2>
 <p>The module-level functions (<code>rtf_document</code>, <code>rtf_tables</code>, <code>rtf_header</code>,
 <code>rtf_border</code>, <code>generate_rtfreport</code>, ...) mirror the R exports.  The Python class
