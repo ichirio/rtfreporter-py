@@ -40,9 +40,10 @@ def test_multiple_positions_sorted_unique():
     assert t.blank_rows == [2, 4]
 
 
-def test_positions_clamped_to_valid_range():
-    t = rtftable({"A": [1, 2]}, blank_rows=[99])
-    assert t.blank_rows == []  # out of range dropped
+def test_position_past_the_last_row_is_an_error():
+    # as R (#75): the error names the position and the table's rows
+    with pytest.raises(ValueError, match="position 99 out of range: the table has 2 rows"):
+        rtftable({"A": [1, 2]}, blank_rows=[99])
 
 
 def test_by_change_positions():

@@ -102,6 +102,11 @@ The version is **0.5.0.dev0**.
 
 ### Changed
 
+- `blank_rows=` (in `rtftable()` and `as_rtftables()`): a position past the
+  table's last row is an error naming the positions and the table's row count,
+  as in R (`` `blank_rows` position 9 out of range: the table has 5 rows ... ``);
+  before, it was dropped without a message (#75).
+
 - Docs: the home page, Get started and the README lead with `as_rtftables()` /
   `rtfplot()` (frames, table objects and plots straight to RTF), say why so
   little code is needed (no conversion code, ready-made cell formatting, built-in
