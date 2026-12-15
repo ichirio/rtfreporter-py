@@ -121,8 +121,7 @@ would rather write them yourself. See [Rendering and post-processing](output.md)
 ```python
 import pandas as pd
 from rtfreporter import (
-    as_rtftables, generate_rtfreport, rtf_document, rtf_footer,
-    rtf_header, rtf_page, rtf_section, rtf_tables, stub_spec,
+    as_rtftables, rtf_document, rtf_footer, rtf_header, rtf_page, stub_spec,
 )
 
 df = pd.DataFrame({
@@ -139,15 +138,16 @@ pages = as_rtftables(
     blank_rows="between_groups",
 )
 
-doc = rtf_document(page=rtf_page(paper_size="letter", orientation="landscape"))
-doc = rtf_tables(doc, pages, titles=["Table 14.1.1", "", "Demographics"])
-doc = rtf_section(
-    doc,
-    header=rtf_header([{"l": "Protocol ABC-2026-001",
-                        "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
-    footer=rtf_footer([{"c": "CONFIDENTIAL"}]),
+doc = (
+    rtf_document(page=rtf_page(paper_size="letter", orientation="landscape"))
+    .rtf_tables(pages, titles=["Table 14.1.1", "", "Demographics"])
+    .rtf_section(
+        header=rtf_header([{"l": "Protocol ABC-2026-001",
+                            "r": "Page {AUTO_PAGE} of {AUTO_TOTAL_PAGES}"}]),
+        footer=rtf_footer([{"c": "CONFIDENTIAL"}]),
+    )
 )
-generate_rtfreport(doc, "demographics.rtf", overwrite=True)
+doc.generate_rtfreport("demographics.rtf", overwrite=True)
 ```
 
 ## Where to next

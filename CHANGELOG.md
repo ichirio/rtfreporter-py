@@ -102,6 +102,12 @@ The version is **0.5.0.dev0**.
 
 ### Changed
 
+- Docs and examples: the other blocks that rebuilt the document one
+  reassignment at a time (`doc = rtf_tables(doc, ...)`) chain the same-name
+  methods as the Quickstart does: Adding content, Document API (the worked
+  example), Figures, Listings, Pagination, Section splitting, the DM showcase,
+  and `examples/assemble.py`, `showcase_dm.py`, `showcase_ae.py`.  The RTF
+  they write is byte-identical.
 - Docs site: the Quickstart (home page and README) builds the report as one
   chain of the same-name methods, `rtf_document(...).rtf_section(...)
   .rtf_tables(table)`, instead of reassigning `report` step by step, and

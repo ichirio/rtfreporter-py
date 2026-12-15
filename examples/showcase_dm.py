@@ -28,14 +28,11 @@ import pandas as pd
 from rtfreporter import (
     col_cell,
     fmt_count_pct,
-    generate_rtfreport,
     rtf_col_header,
     rtf_document,
     rtf_footer,
     rtf_header,
     rtf_page,
-    rtf_section,
-    rtf_tables,
 )
 
 try:  # allow both `python examples/showcase_dm.py` and `import examples.showcase_dm`
@@ -160,9 +157,11 @@ def build_document(adsl: pd.DataFrame, body: pd.DataFrame):
         col_rel_width=DM_WIDTHS,
         blank_rows="between_groups",
     )
-    doc = rtf_document(page=DM_PAGE)
-    doc = rtf_tables(doc, pages)
-    doc = rtf_section(doc, header=DM_HEADER, footer=DM_FOOTER)
+    doc = (
+        rtf_document(page=DM_PAGE)
+        .rtf_tables(pages)
+        .rtf_section(header=DM_HEADER, footer=DM_FOOTER)
+    )
     return doc
 
 
@@ -214,9 +213,11 @@ def build_document_via_gt(adsl: pd.DataFrame, body: pd.DataFrame):
         col_spec=_col_spec(),
         col_rel_width=DM_WIDTHS,
     )
-    doc = rtf_document(page=DM_PAGE)
-    doc = rtf_tables(doc, pages)
-    doc = rtf_section(doc, header=DM_HEADER, footer=DM_FOOTER)
+    doc = (
+        rtf_document(page=DM_PAGE)
+        .rtf_tables(pages)
+        .rtf_section(header=DM_HEADER, footer=DM_FOOTER)
+    )
     return doc
 
 
@@ -225,11 +226,11 @@ def main() -> str:
     body = build_body(adsl)
     doc = build_document(adsl, body)
     out = os.path.join(HERE, "showcase_dm.rtf")
-    generate_rtfreport(doc, out, overwrite=True)
+    doc.generate_rtfreport(out, overwrite=True)
 
     # Second route: the identical body handed over as a great_tables object.
     gt_out = os.path.join(HERE, "showcase_dm_gt.rtf")
-    generate_rtfreport(build_document_via_gt(adsl, body), gt_out, overwrite=True)
+    build_document_via_gt(adsl, body).generate_rtfreport(gt_out, overwrite=True)
     print(f"wrote {gt_out}")
     print(f"wrote {out}")
     # Replace the non-breaking padding with a dot so the body is readable on

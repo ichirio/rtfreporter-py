@@ -186,18 +186,21 @@ They share the page model, so a document is a sequence of content pages:
 
 ```python
 import pandas as pd
-from rtfreporter import generate_rtfreport, rtf_header, rtf_section, rtf_tables
+from rtfreporter import rtf_header
 
-cars = pd.DataFrame({"mpg": [21.0, 22.8, 21.4], "cyl": [6, 4, 6], "hp": [110, 93, 110]})
+cars = pd.DataFrame({"mpg": [21.0, 22.8, 21.4], "cyl": [6, 4, 6],
+                     "hp": [110, 93, 110]})
 
-report = rtf_document()
-report = rtf_section(report, page=1, header=rtf_header(
-    [{"l": "Protocol XYZ-123", "r": "Page {AUTO_PAGE}"}]))
-report = rtf_tables(report, [cars], titles=[["Table 14.1.1", "Vehicle characteristics"]])
-report = rtf_figures(report, [fig, lambda: plt.hist(cars["mpg"])],
-                     titles=[["Figure 14.2.1", "Mean change by week"],
-                             ["Figure 14.2.2", "Distribution of MPG"]])
-generate_rtfreport(report, "figures.rtf", overwrite=True)
+report = (
+    rtf_document()
+    .rtf_section(page=1, header=rtf_header(
+        [{"l": "Protocol XYZ-123", "r": "Page {AUTO_PAGE}"}]))
+    .rtf_tables([cars], titles=[["Table 14.1.1", "Vehicle characteristics"]])
+    .rtf_figures([fig, lambda: plt.hist(cars["mpg"])],
+                 titles=[["Figure 14.2.1", "Mean change by week"],
+                         ["Figure 14.2.2", "Distribution of MPG"]])
+)
+report.generate_rtfreport("figures.rtf", overwrite=True)
 ```
 
 Three pages -- one table, two figures -- under one running header. The images
