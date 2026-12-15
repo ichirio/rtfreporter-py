@@ -660,10 +660,22 @@ def _resolve_blank_rows(blank_rows, column_names, rows) -> list[int]:
                     "is not allowed. Use the AFTER_LAST sentinel to add a blank "
                     "row after the last data row."
                 )
+            if iv > nrows - 1:
+                out.append(iv)
             # Public i ("after data row i") -> internal i + 1 ("before row i+1").
             positions.add(iv + 1)
 
+    out: list[int] = []
     add(blank_rows)
+    if out:
+        # past the table's last row: an error naming the positions, as in R
+        # (R .check_blank_positions(), #853)
+        raise ValueError(
+            f"`blank_rows` position{'s' if len(out) > 1 else ''} "
+            f"{', '.join(str(v) for v in out)} out of range: the table has {nrows} "
+            f"row{'' if nrows == 1 else 's'} (positions 0..{nrows - 1}, or AFTER_LAST "
+            "for after the last row)."
+        )
     return sorted(p for p in positions if 0 <= p <= nrows)
 
 
