@@ -5,9 +5,8 @@ compared byte for byte with R's, and the page structure with R's values
 
 import re
 
-from helpers import p5_golden, p5_json, p5_out
-
 import rtfreporter as rr
+from helpers import p5_golden, p5_json, p5_out
 from rtfreporter.render import compute_cellx, render_rtftable
 
 N = "pk_conc_example"

@@ -4,9 +4,8 @@ of one group is "Wk1...1", "Wk1...2"); a Python list has no names, so each
 page carries the base name on ``.name`` (R ``.page_name_base()``).  Output is
 compared byte for byte with R (data-raw/xcheck/p5_r.R)."""
 
-from helpers import p5_golden, p5_json, p5_out
-
 import rtfreporter as rr
+from helpers import p5_golden, p5_json, p5_out
 
 N = "paginate_names"
 R = p5_json(N, "names")

@@ -6,9 +6,9 @@ compared byte for byte with R (data-raw/xcheck/p5_r.R)."""
 import re
 
 import pytest
-from helpers import p5_golden, p5_out
 
 import rtfreporter as rr
+from helpers import p5_golden, p5_out
 
 N = "blank_row_normalize"
 

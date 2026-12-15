@@ -6,9 +6,9 @@ Output is compared byte for byte with R (data-raw/xcheck/p5_r.R)."""
 import re
 
 import pytest
-from helpers import p5_golden, p5_json, p5_out
 
 import rtfreporter as rr
+from helpers import p5_golden, p5_json, p5_out
 
 N = "border_group"
 BG = {"Item": ["Age", " Mean", " SD", "Sex", " Female", " Male", "Race", " Asian", " White"],

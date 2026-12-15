@@ -222,6 +222,14 @@ class RtfDocument:
 
     __str__ = __repr__
 
+    def plot(self, max_pages: int = 12):
+        """Page thumbnails: the bands, title, content and footnote of each
+        page (R ``plot.rtf_document()``).  Needs matplotlib; returns the
+        matplotlib Figure."""
+        from ._print import plot_document
+
+        return plot_document(self, max_pages=max_pages)
+
     # -- copy-on-modify ------------------------------------------------------
 
     def _copy(self) -> RtfDocument:

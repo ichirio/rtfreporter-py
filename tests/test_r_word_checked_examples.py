@@ -8,9 +8,8 @@ R's."""
 
 import csv
 
-from helpers import p5_dir, p5_golden, p5_out
-
 import rtfreporter as rr
+from helpers import p5_dir, p5_golden, p5_out
 
 N = "word_checked_examples"
 VISITS = ["Day 1", "Day 7", "Day 14", "Day 28", "Day 42", "Day 56",

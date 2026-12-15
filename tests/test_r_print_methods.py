@@ -8,9 +8,9 @@ the text carries no trailing empty line.  R's ``.resolve_meta_tokens()`` and
 import re
 
 import pytest
-from helpers import p5_dir, p5_json
 
 import rtfreporter as rr
+from helpers import p5_dir, p5_json
 
 N = "print_methods"
 R = p5_json(N, "print")

@@ -5,9 +5,9 @@ the books are compared byte for byte with R's (data-raw/xcheck/p5_r.R)."""
 import re
 
 import pytest
-from helpers import p5_dir
 
 import rtfreporter as rr
+from helpers import p5_dir
 
 N = "numpages_cache"
 

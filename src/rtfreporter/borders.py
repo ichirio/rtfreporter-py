@@ -95,6 +95,12 @@ class BorderSide:
             raise ValueError("`width` must be a positive integer (twips).")
         _check_color(self.color)
 
+    def plot(self, ax=None):
+        """A swatch of the line (R ``plot.rtf_border_line()``). Needs matplotlib; returns the Axes."""
+        from ._print import plot_border_side
+
+        return plot_border_side(self, ax=ax)
+
 
 def as_border_side(x, arg: str) -> BorderSide | None:
     """Resolve whatever a caller wrote for one side into a :class:`BorderSide`.
@@ -163,6 +169,12 @@ class Border:
     def is_empty(self) -> bool:
         return all(getattr(self, slot) is None for slot in BORDER_SLOTS)
 
+    def plot(self, ax=None):
+        """Which edges carry a border (R ``plot.rtf_border()``). Needs matplotlib; returns the Axes."""
+        from ._print import plot_border
+
+        return plot_border(self, ax=ax)
+
 
 @dataclass(frozen=True)
 class TableBorder:
@@ -183,6 +195,12 @@ class TableBorder:
     outer: Border | None = None
     inside_h: BorderSide | None = None
     inside_v: BorderSide | None = None
+
+    def plot(self, ax=None):
+        """Which zone gives which border (R ``plot.rtf_table_border()``). Needs matplotlib; returns the Axes."""
+        from ._print import plot_table_border
+
+        return plot_table_border(self, ax=ax)
 
 
 # -- Constructors -------------------------------------------------------------

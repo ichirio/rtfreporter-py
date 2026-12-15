@@ -6,9 +6,9 @@ elements, a slot named twice) cannot arise with a dict.  The LibreOffice
 rendering check of R is not ported (it tests LibreOffice, not the RTF)."""
 
 import pytest
-from helpers import p5_golden, p5_json, p5_out
 
 import rtfreporter as rr
+from helpers import p5_golden, p5_json, p5_out
 
 N = "font_slots"
 JA = {"latin": "Times New Roman", "east_asian": "MS Mincho"}
