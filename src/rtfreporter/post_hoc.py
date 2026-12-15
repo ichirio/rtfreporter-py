@@ -327,37 +327,51 @@ def collapse_repeats(x, cols):
 # -- combine_sections() -------------------------------------------------------
 
 
-def combine_sections(**groups) -> list[RtfTable]:
-    """Flatten named tables/page-lists into one list ready for auto-sectioning.
+def combine_sections(*groups, **named) -> list[RtfTable]:
+    """Flatten tables / page lists into one list ready for auto-sectioning
+    (R ``combine_sections()``).
 
-    Mirrors R's ``combine_sections()``: each keyword argument's **name** is
-    placed on its group's **first** page (``.name``) and the remaining pages are
-    blanked (``None``), so one logical (possibly paginated) table renders as one
-    section.  Each value is an :class:`RtfTable` or a list of them (e.g. an
-    :func:`~rtfreporter.as_rtftables` result).
+    Each group is an :class:`RtfTable` or a list of them (e.g. an
+    :func:`~rtfreporter.as_rtftables` result).  A named group's **name** is
+    put on its **first** page (``.name``) and its other pages are left
+    unnamed, so one logical (possibly paginated) table renders as one
+    section; an unnamed group continues the section before it.
+
+    R's ``combine_sections(dm, "Adverse Events" = ae, ae2)`` mixes named and
+    unnamed groups in any order; here a dict names groups at any position::
+
+        combine_sections(dm, {"Adverse Events": ae}, ae2)
+
+    and keyword arguments are the short form when every group is named:
+    ``combine_sections(Demographics=dm, Labs=lb)`` (they come after the
+    positional groups).
 
     Returns:
         A single flat list of :class:`RtfTable` pages (copies).
     """
+    seq: list[tuple[str, object]] = []
+    for g in groups:
+        if isinstance(g, dict):
+            seq.extend((str(k), v) for k, v in g.items())
+        else:
+            seq.append(("", g))
+    seq.extend(named.items())
     out: list[RtfTable] = []
-    for label, g in groups.items():
+    for i, (label, g) in enumerate(seq, start=1):
         if isinstance(g, RtfTable):
             g = [g]
         if not isinstance(g, (list, tuple)):
-            raise TypeError(
-                f"`combine_sections()` argument '{label}' must be an RtfTable or a "
-                "list of RtfTables."
-            )
+            raise TypeError("Each argument to `combine_sections()` must be an RtfTable or a "
+                            "list of RtfTables.")
         if len(g) == 0:
             continue
         if not all(isinstance(p, RtfTable) for p in g):
-            raise TypeError(
-                f"`combine_sections()` argument '{label}' must contain only RtfTable "
-                "objects."
-            )
-        for i, p in enumerate(g):
+            where = f"'{label}'" if label else f"#{i}"
+            raise TypeError(f"`combine_sections()` argument {where} must contain only "
+                            "RtfTable objects.")
+        for k, p in enumerate(g):
             c = p.copy()
-            c.name = label if i == 0 else None
+            c.name = label if (k == 0 and label) else None
             out.append(c)
     return out
 

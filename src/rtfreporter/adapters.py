@@ -81,19 +81,40 @@ def _coerce_input(x, read_meta, header_sep, index=None) -> _Coerced:
             column_widths_twips=res.column_widths_twips,
         )
 
-    # a data frame reads only "labels" (which pandas / polars have no
-    # standard place for, so it is accepted and has nothing to read); a typo
-    # is an error, as in R
-    gt_adapter.resolve_meta_tokens(read_meta, gt_adapter.FRAME_META_TOKENS, "data frame")
+    # a data frame reads only "labels": a column's label (R: its `label`
+    # attribute) from pandas' ``df.attrs["labels"]``; a typo is an error, as
+    # in R
+    frame_tokens = gt_adapter.resolve_meta_tokens(
+        read_meta, gt_adapter.FRAME_META_TOKENS, "data frame")
     if hasattr(x, "column_names") and hasattr(x, "rows") and not hasattr(x, "columns"):
         # a Frame (build_listing, stub_cols)
         column_names, rows, multi = list(x.column_names), [list(r) for r in x.rows], False
     else:
         got = read_input(x, index=index, what="as_rtftables() input")
         column_names, rows, multi = got.column_names, got.rows, got.multi_columns
+    # a column's label wins over its name (R .df_display_names()), and the
+    # names shown feed the spanning header of delimited names
+    disp = _frame_labels(x, column_names) if "labels" in frame_tokens else column_names
     # a pandas MultiIndex's levels always make a spanning header
-    auto_header = _split_names_to_col_header(column_names, MULTI_SEP if multi else header_sep)
+    auto_header = _split_names_to_col_header(disp, MULTI_SEP if multi else header_sep)
+    if auto_header is None and disp != column_names:
+        auto_header = [HeaderRow(kind="labels", labels=list(disp))]
     return _Coerced(column_names, rows, auto_header)
+
+
+def _frame_labels(x, column_names: list[str]) -> list[str]:
+    """Each column's display name: its label when the frame carries one
+    (pandas: ``df.attrs["labels"]``, a dict of column -> label; a label that
+    is not one non-empty string is ignored, as in R), else its name."""
+    attrs = getattr(x, "attrs", None)
+    labels = attrs.get("labels") if isinstance(attrs, dict) else None
+    if not isinstance(labels, dict):
+        return column_names
+    out = []
+    for c in column_names:
+        lb = labels.get(c)
+        out.append(lb if isinstance(lb, str) and lb else c)
+    return out
 
 
 
@@ -1405,8 +1426,11 @@ def as_rtftables(
             ``"titles"``, ``"footnotes"``, ``"footnote_marks"``, ``"styles"``,
             R's names and order).  ``True`` includes ``"footnote_marks"``, so
             gt's footnote marks (``^{1}``) are on by default, as in R; a list
-            without it gives the bare footnote texts.  Ignored for plain-frame
-            input.
+            without it gives the bare footnote texts.  A data frame reads
+            ``"labels"``: a column's label, from pandas'
+            ``df.attrs["labels"]`` (a dict of column -> label), heads the
+            column instead of its name (R: the column's ``label``
+            attribute).
         split: ``"none"`` (default), ``"rows"``, ``"by_value"``,
             ``"group_safe"``, or ``"group_force"`` -- or a custom split
             **callable** (the R ``split=<function>`` hook, see
