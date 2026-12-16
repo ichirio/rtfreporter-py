@@ -18,6 +18,7 @@ table width by ``share(page) / share(reference)`` -- page 1's share under
 
 from __future__ import annotations
 
+import numbers
 import warnings
 from dataclasses import replace
 
@@ -240,7 +241,7 @@ def _two_level_header(names, sep, carry_pos):
 def _every_at(first: RtfTable, every, keep) -> list[int] | None:
     """The columns to cut before, every ``every`` columns a block does not
     keep (R ``.every_at()``); ``None`` for a table no wider than one block."""
-    if isinstance(every, bool) or not isinstance(every, (int, float)) \
+    if isinstance(every, bool) or not isinstance(every, numbers.Real) \
             or every != int(every) or every < 1:
         raise ValueError("`every` is a positive number of columns.")
     k = int(every)

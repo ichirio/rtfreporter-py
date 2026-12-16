@@ -10,6 +10,7 @@ leaf row.  Non-breaking spaces are used for the indent so viewers preserve it.
 
 from __future__ import annotations
 
+import numbers
 from dataclasses import dataclass
 
 from ._rtext import match_arg
@@ -32,7 +33,7 @@ def _resolve_group_summary(group_summary) -> set[str]:
             got = ", ".join("None" if v is None else f'"{v}"' for v in vals)
         else:
             got = "a " + ("logical" if isinstance(vals, bool) else
-                          "numeric" if isinstance(vals, (int, float)) else
+                          "numeric" if isinstance(vals, numbers.Real) else
                           "list" if isinstance(vals, (list, tuple)) else
                           type(vals).__name__)
         raise ValueError(head + got)
