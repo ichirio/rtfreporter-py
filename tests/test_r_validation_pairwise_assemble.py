@@ -37,7 +37,7 @@ def _expand_grid(**axes) -> list[dict]:
     names = list(axes)
     out = []
     for combo in itertools.product(*[axes[n] for n in reversed(names)]):
-        out.append(dict(zip(reversed(names), combo)))
+        out.append(dict(zip(reversed(names), combo, strict=True)))
     return [{n: r[n] for n in names} for r in out]
 
 
@@ -202,13 +202,13 @@ def test_decision_table_assemble_rtf_contents_shape_and_levels_x_cover_x_leader(
     rr.generate_rtfreport(doc3, f3, overwrite=True)
     tbl = [{"file": f, "label": lab, "heading": h, "level": lv}
            for f, lab, h, lv in zip([f1, f2, f3], ["L1", "L2", "L3"], ["H1", "H1", "H2"],
-                                    [1, 2, 3])]
+                                    [1, 2, 3], strict=True)]
     csv_path = str(d / "toc.csv")
     with open(csv_path, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(tbl[0]))
         w.writeheader()
         w.writerows(tbl)
-    reord = [{**r, "order": o} for r, o in zip(tbl, [3, 1, 2])]
+    reord = [{**r, "order": o} for r, o in zip(tbl, [3, 1, 2], strict=True)]
     kinds = {
         "null": dict(toc=None, files=True, labels=[], li=[], heads=[], body=["P", "Q", "R"]),
         "auto": dict(toc="auto", files=True,
