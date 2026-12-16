@@ -1,0 +1,10 @@
+{
+  "line_color": ["<rtf_border_line: double, 20 twips, color=#FF0000>"],
+  "line_plain": ["<rtf_border_line: single, 15 twips>"],
+  "border": ["<rtf_border>", "  top     : single, 15 twips", "  bottom  : dot, 10 twips, color=#00FF00", "  left    : none", "  right   : none"],
+  "border_inside": ["<rtf_border>", "  top     : single, 15 twips", "  bottom  : none", "  left    : none", "  right   : none", "  inside_h: double, 15 twips"],
+  "table_border": ["<rtf_table_border>", "  header    : T=single/15 B=single/15/#123456 L=none R=none", "  spanning  : none", "  body      : T=dot/15 B=none L=none R=none", "  first_row : none", "  last_row  : none"],
+  "style_tfl": ["<rtf_table_style>", "  borders:", "    header    : <rtf_border>", "    spanning  : none", "    body      : none", "    first_row : none", "    last_row  : none", "  header_align : (inherit align)", "  header_bold  : FALSE", "  align        : (per column)", "  bold         : FALSE", "  cell_padding : L=(default) R=(default)"],
+  "style_center": ["<rtf_table_style>", "  borders:", "    header    : <rtf_border>", "    spanning  : none", "    body      : none", "    first_row : none", "    last_row  : none", "  header_align : center", "  header_bold  : FALSE", "  align        : (per column)", "  bold         : FALSE", "  cell_padding : L=(default) R=(default)"],
+  "style_pad": ["<rtf_table_style>", "  borders:", "    header    : none", "    spanning  : none", "    body      : none", "    first_row : none", "    last_row  : none", "    group     : <rtf_border>", "  header_align : (inherit align)", "  header_bold  : FALSE", "  align        : left", "  bold         : TRUE", "  cell_padding : L=72 R=(default)", "  cell_padding : T=20 B=(default)"]
+}
