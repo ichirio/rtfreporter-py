@@ -67,7 +67,7 @@ def test_listing_whole_report_matches_r_article():
     ns = {}
     for block in _blocks_upto("listings.md", "The whole report"):
         exec(block, ns)
-    assert _read("listing-16-2-4-2-1-2.rtf") == _golden("ls_report")
+    assert _read("listing-16-2-4-2.rtf") == _golden("ls_report")
 
 
 def test_get_started_sae_listing_matches_r_gallery():
