@@ -125,7 +125,8 @@ class Figure:
             self.img_width, self.img_height = _read_jpeg_dims(raw)
             density = _read_jpeg_density(raw)
         else:
-            raise ValueError(f"{self.path!r} is not a PNG or JPEG image.")
+            # R: "rtfplot supports PNG, JPEG and EMF files only." (no EMF here)
+            raise ValueError("rtfplot supports PNG and JPEG files only.")
         if density is not None:
             self.dpi_x, self.dpi_y = density
         if self.align not in ("left", "center", "right"):

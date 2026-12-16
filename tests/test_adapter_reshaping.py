@@ -72,19 +72,19 @@ def test_drop_reindexes_spanning_header():
 def test_collapse_blanks_repeats():
     df = pd.DataFrame({"g": ["A", "A", "B"], "v": [1, 2, 3]})
     t = rr.as_rtftable(df, collapse_repeats="g")
-    assert [r[0] for r in t.rows] == ["A", "", "B"]
+    assert [r[0] for r in t.rows] == ["A", None, "B"]  # R: NA
 
 
 def test_collapse_multiple_columns():
     df = pd.DataFrame({"a": ["x", "x"], "b": ["y", "y"]})
     t = rr.as_rtftable(df, collapse_repeats=["a", "b"])
-    assert t.rows[1][0] == "" and t.rows[1][1] == ""
+    assert t.rows[1][0] is None and t.rows[1][1] is None
 
 
 def test_collapse_resets_on_change():
     df = pd.DataFrame({"g": ["A", "B", "B"]})
     t = rr.as_rtftable(df, collapse_repeats="g")
-    assert [r[0] for r in t.rows] == ["A", "B", ""]
+    assert [r[0] for r in t.rows] == ["A", "B", None]
 
 
 # -- group-by / blank rows ----------------------------------------------------
