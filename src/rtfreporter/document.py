@@ -174,7 +174,11 @@ class RtfDocument:
         if file is not None and (not isinstance(file, str) or not file):
             raise ValueError("`file` must be a single string: the RTF file's path.")
 
-        self.page = _as_page(page) or Page()
+        # no page: the page options, read here, when the document is made (R);
+        # a dict: rtf_page() of its settings, as R's named list
+        if page is None:
+            page = rtf_page()
+        self.page = _as_page(page)
         #: The program ``{PROGRAM}`` names (R ``rtf_document(program=)``).
         self.program = _check_program(program)
         #: The program named when none is said or found (R #566).
@@ -196,8 +200,12 @@ class RtfDocument:
             check_font(_opt("font"), "rtfreporter_options(font)")
             self.font_table = _font_names([_opt("font")])
         #: A language per font slot, ``{"east_asian": "ja"}`` (R ``font_lang``);
-        #: ``None`` takes the ``font_lang`` option.
-        self.font_lang = _check_font_lang(font_lang)
+        #: ``None`` takes the ``font_lang`` option, read here (as R reads it)
+        #: and again at render while it is still ``None``.
+        from .config import _opt
+
+        self.font_lang = _check_font_lang(font_lang if font_lang is not None
+                                          else _opt("font_lang"))
         #: The RTF file :func:`generate_rtfreport` writes when it is given no
         #: ``file_path`` (R ``rtf_document(file=)``).
         self.file = file
