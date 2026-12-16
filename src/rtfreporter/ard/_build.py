@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import numbers
+
 from ._core import Ard
 from ._ops import Count, Summary, _names
 from ._reader import Frame, read_frame
@@ -282,7 +284,7 @@ def ard(data, *, by=None, operations, levels=None, denominator=None, subject=Non
                     v = r[j]
                     if is_missing(v):
                         continue
-                    if isinstance(v, bool) or not isinstance(v, (int, float)):
+                    if isinstance(v, bool) or not isinstance(v, numbers.Real):
                         raise TypeError(f"`Summary` needs numbers; `{var}` has {v!r}.")
                     vals.append(v)
                 res = stats(vals, op.stats)

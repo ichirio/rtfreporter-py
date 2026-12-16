@@ -21,6 +21,7 @@ from __future__ import annotations
 import csv
 import inspect
 import math
+import numbers
 import os
 import re
 from dataclasses import dataclass
@@ -426,13 +427,13 @@ def _toc_hanging(item: dict) -> int:
     h = item.get("hanging")
     if h is True:
         return 720
-    if isinstance(h, (int, float)) and not isinstance(h, bool):
+    if isinstance(h, numbers.Real) and not isinstance(h, bool):
         return int(h)
     return 0
 
 
 def _is_number(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return isinstance(v, numbers.Real) and not isinstance(v, bool)
 
 
 def _toc_style(x=None, where: str = "toc_style") -> dict:

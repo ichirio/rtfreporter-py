@@ -273,7 +273,7 @@ def _sort_rows(rows, sort_idx, sort_desc, levels=None):
 
 
 def _sort_key(v):
-    if isinstance(v, (int, float)) and not isinstance(v, bool):
+    if isinstance(v, numbers.Real) and not isinstance(v, bool):
         return (0, v)
     return (0, str(v))
 
@@ -463,7 +463,7 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
 
 def _check_first_rows(first_rows, fn="rtf_tables"):
     """``first_rows``: a whole number of rows, 1 or more (R ``.check_first_rows()``)."""
-    ok = (isinstance(first_rows, (int, float)) and not isinstance(first_rows, bool)
+    ok = (isinstance(first_rows, numbers.Real) and not isinstance(first_rows, bool)
           and first_rows == first_rows and first_rows not in (float("inf"), float("-inf"))
           and first_rows == int(first_rows) and 1 <= first_rows <= 2147483647)
     if not ok:
@@ -1411,11 +1411,13 @@ def _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
 
 def _is_named_sources(x) -> bool:
     """A dict whose values are data frames or great_tables ``GT`` objects:
-    R's named list of sources -- not a dict of columns (one table)."""
+    R's named list of sources -- not a dict of columns (one table).  A value
+    is a data frame by the rule ``rtftable()`` and ``rtf_tables()`` use."""
     from .gt_adapter import is_gt
+    from .table import _is_frame_like
 
     return isinstance(x, dict) and bool(x) and all(
-        hasattr(v, "columns") or is_gt(v) for v in x.values())
+        _is_frame_like(v) or is_gt(v) for v in x.values())
 
 
 #: The arguments the caller named in this as_rtftables() call: a listing

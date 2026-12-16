@@ -7,6 +7,7 @@ its embedded DPI.
 
 from __future__ import annotations
 
+import numbers
 import os
 import struct
 import tempfile
@@ -214,7 +215,7 @@ def _rtfplot_is_object(x) -> bool:
 
 def _rtfplot_render(x, width, height, dpi) -> str:
     for nm, v in (("render_width", width), ("render_height", height), ("render_dpi", dpi)):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+        if isinstance(v, bool) or not isinstance(v, numbers.Real) or not v > 0:
             raise ValueError(f"`{nm}` must be a single positive number.")
     mod = type(x).__module__.split(".")[0]
     if mod in ("altair", "plotly"):
