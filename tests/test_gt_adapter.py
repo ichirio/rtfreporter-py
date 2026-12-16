@@ -428,3 +428,15 @@ def test_footnote_marks_off_without_token(base_df):
     tbl = rr.as_rtftable(t, read_meta=tokens)
     assert tbl.footnotes == ["a note"]
     assert tbl.rows[0][2] == "1"
+
+
+def test_grand_summary_rows_on_top_go_first():
+    # side="top": the grand summary is printed above the body, as great_tables
+    # prints it in its HTML (and R .gt_insert_summary_rows())
+    df = pd.DataFrame({"id": ["a", "b"], "x": [1, 2]})
+    t = (GT(df, rowname_col="id")
+         .tab_style(style=style.text(weight="bold"), locations=loc.body(columns="x", rows=[1]))
+         .grand_summary_rows(fns={"All": lambda d: d[["x"]].sum()}, side="top"))
+    tbl = rr.as_rtftable(t)
+    assert [r[0] for r in tbl.rows] == ["All", "a", "b"]
+    assert tbl.cell_styles[2]["bold"][1] is True  # the body styles move down too
