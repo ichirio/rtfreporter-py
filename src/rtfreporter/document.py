@@ -290,6 +290,12 @@ class RtfDocument:
             from_page: 1-based first page of the section.  ``None`` uses the
                 next page to be added.
         """
+        # a band is an rtf_header() / rtf_footer(), its rows (a list, a dict
+        # or the text) or None (R .check_secinfo())
+        for k, v in (("header", header), ("footer", footer)):
+            if v is not None and not isinstance(v, (HeaderFooter, list, tuple, dict, str)):
+                raise TypeError(f"`{k}` must be an rtf_{k}() or None, not a "
+                                f"{type(v).__name__}.")
         new = self._copy()
         # a section given its page is explicit: it wins that page over an
         # auto section (R #548); one with no page is the running header the
@@ -1086,8 +1092,9 @@ def rtf_figures(
                 drawn = not isinstance(fig, (str, os.PathLike))
                 fig = rtfplot(fig, **fig_kwargs, **(draw_args if drawn else {}))
             except (ValueError, TypeError, OSError) as e:
-                if single and isinstance(e, ValueError):
-                    # R: one value that is no figure
+                if single and (fig is None or isinstance(fig, (numbers.Real, bytes))):
+                    # R: one value that is no figure (a drawing function, a
+                    # path or a plot object is one, and its error names it)
                     raise ValueError(
                         "`figures` must be a figure or a list of file paths, plot "
                         "objects or rtfplot() objects") from e
@@ -1256,9 +1263,8 @@ def rtf_section(
         n = len(page)
 
         def each(v, nm):
-            if isinstance(v, str):
-                raise TypeError(f"When page is a vector, `{nm}` must be a list of section "
-                                "objects (or one).")
+            # (a string is one band, or one watermark, for every page named,
+            # as in R)
             if isinstance(v, (list, tuple)):
                 if len(v) != n:
                     raise ValueError(f"Length of page ({n}) must match length of {nm} "
@@ -1272,6 +1278,19 @@ def rtf_section(
         return doc
     return doc._add_section(header=header, footer=footer, from_page=page,
                            watermark=watermark)
+
+
+def _resolve_text_block_format(x, default):
+    """A title / footnote format: "text" or "table"; ``None`` the default
+    (R ``.resolve_text_block_format()``)."""
+    if x is None:
+        return default
+    x = str(x)
+    if x not in ("text", "table"):
+        raise ValueError(
+            f'`title_format` / `footnote_format` must be "text" or "table"; got \'{x}\'.'
+        )
+    return x
 
 
 def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = None,
@@ -1623,6 +1642,10 @@ def _generate(report: _Report) -> str:
     specs = list(report.font_table) if report.font_table else [report.doc_defaults.font]
     doc_fonts = F.collect_fonts(specs, _collect_fonts(report), font_lang)
     font_index_map = F.font_map(doc_fonts, specs[0], font_lang)
+    # the document's font, the watermark's when it names none (R primary_font)
+    primary_font = specs[0]
+    if isinstance(primary_font, dict) and "name" in primary_font:
+        primary_font = primary_font["name"]
 
     orientation_cmd = r"\landscape" if geo["orientation"] == "landscape" else ""
     lines: list[str] = [
@@ -1652,8 +1675,8 @@ def _generate(report: _Report) -> str:
     doc_pad_t = fmt.cell_padding_top_twips if fmt.cell_padding_top_twips is not None else 0
     doc_pad_b = fmt.cell_padding_bottom_twips if fmt.cell_padding_bottom_twips is not None else 0
     doc_markup = resolve_markup(fmt.markup)
-    title_format = fmt.title_format
-    footnote_format = fmt.footnote_format
+    title_format = _resolve_text_block_format(fmt.title_format, "text")
+    footnote_format = _resolve_text_block_format(fmt.footnote_format, "text")
 
     resolved = _resolve_sections(report)
     prev_header = None
@@ -1674,7 +1697,7 @@ def _generate(report: _Report) -> str:
 
         watermark_rtf = render_watermark_rtf(
             rs["watermark"] if "watermark" in rs else report.watermark,
-            geo["width_twips"], geo["height_twips"], default_font=fmt.font)
+            geo["width_twips"], geo["height_twips"], default_font=primary_font)
 
         # A page's values for the {<column>} tokens its bands name: a band that
         # names one is written for each page, as a static {PAGE} is (R

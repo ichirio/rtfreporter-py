@@ -227,7 +227,10 @@ def test_rtf_section_page_and_band_lengths_must_match():
         rr.rtf_section(rr.rtf_document(), page=[1, 2], header=[None])
 
 
-# R: "rtf_section(page = vector, scalar secinfo) errors"
+# R: "rtf_section(page = vector, scalar secinfo) errors": a secinfo that is
+# no list has no Python form (the section is keyword arguments).  A string
+# header with a page vector is one band for every page named, as in R
+# (FT-DC3011, tests/test_r_tm_gaps_g2.py); a value that is no band stops.
 def test_rtf_section_page_vector_needs_section_objects():
-    with pytest.raises(TypeError, match="list of section objects"):
-        rr.rtf_section(rr.rtf_document(), page=[1, 2], header="oops")
+    with pytest.raises(TypeError, match=r"`header` must be an rtf_header\(\) or None"):
+        rr.rtf_section(rr.rtf_document(), page=[1, 2], header=42)

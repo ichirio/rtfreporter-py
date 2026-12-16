@@ -1361,7 +1361,10 @@ def rtftable(
             raise ValueError("`col_rel_width` length must match column count.")
 
     if cell_styles is not None and len(cell_styles) != len(rows):
-        raise ValueError("`cell_styles` length must equal the number of data rows.")
+        raise ValueError(
+            f"`cell_styles` length ({len(cell_styles)}) must equal the number of "
+            f"data rows ({len(rows)})."
+        )
 
     return RtfTable(
         column_names=column_names,
@@ -1479,8 +1482,8 @@ def _normalize_multi_col_header(col_header, names_list, ncols):
                 _normalize_col_header([h] if isinstance(h, str) else h, ncols, ref)
                 for h in col_header]
     if not _is_header_rows_list(col_header):
-        raise ValueError("A header of several rows holds only label rows and rows of "
-                         "col_cell() cells.")
+        raise ValueError("Multi-row col_header must contain only character vectors "
+                         "(lists of strings) and cell-spec rows (col_cell()).")
     return shared()
 
 

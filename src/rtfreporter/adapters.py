@@ -14,6 +14,8 @@ and ``R/paginate.R``.  Turns a pandas DataFrame (core), a polars DataFrame, a
 
 from __future__ import annotations
 
+import contextvars
+import functools
 import numbers
 from dataclasses import dataclass, replace
 from typing import Any
@@ -1418,6 +1420,24 @@ def _is_named_sources(x) -> bool:
         _is_frame_like(v) or is_gt(v) for v in x.values())
 
 
+#: The arguments the caller named in this as_rtftables() call: a listing
+#: fills in only the ones left out (R's missing()).
+_AS_GIVEN: contextvars.ContextVar[frozenset] = contextvars.ContextVar(
+    "_AS_GIVEN", default=frozenset())
+
+
+def _record_given(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        token = _AS_GIVEN.set(frozenset(kwargs))
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _AS_GIVEN.reset(token)
+    return wrapper
+
+
+@_record_given
 def as_rtftables(
     x,
     *,
@@ -1615,7 +1635,7 @@ def as_rtftables(
                     "first_rows": first_rows if i == 0 else None}
             if args["first_rows"] is not None and (callable(split) or page_by is not None):
                 args["first_rows"] = None
-            out.extend(as_rtftables(item, **args, **table_kwargs))
+            out.extend(as_rtftables.__wrapped__(item, **args, **table_kwargs))
         return out
     if _is_named_sources(x):
         # R's named list, list(a = df1, b = df2): each source converted as
@@ -1624,7 +1644,7 @@ def as_rtftables(
         for i, (key, item) in enumerate(x.items()):
             args = {**given, "stub": spec,
                     "first_rows": first_rows if i == 0 else None}
-            for p in as_rtftables(item, **args, **table_kwargs):
+            for p in as_rtftables.__wrapped__(item, **args, **table_kwargs):
                 if key not in (None, ""):
                     p.name = str(key) if p.name is None else f"{key}.{p.name}"
                 out.append(p)
@@ -1668,16 +1688,20 @@ def as_rtftables(
         keys = [c.name for c in lspec.cols if c.collapse_repeats]
         if keys and collapse_repeats is None:
             collapse_repeats = keys
-        if not blank_row_first and lspec.blank_row_first:
+        # The listing fills in what the caller left out, never what they set
+        # (R: missing(split) / missing(group_by) / missing(blank_row_first)).
+        named = _AS_GIVEN.get()
+        if "blank_row_first" not in named and lspec.blank_row_first:
             blank_row_first = True
         rec = lspec.record_col
         if rec is not None and rec in x.column_names:
             collapse_record = rec
             if group_col is None:
                 group_col = rec
-            if group_by == "auto":
+            if "group_by" not in named:
                 group_by = "value"
-            if not callable(split) and split == "none" and max_rows is not None:
+            if ("split" not in named and not callable(split) and split == "none"
+                    and max_rows is not None):
                 split = "group_safe"
             if drop_cols is None:
                 drop_cols = [rec]
@@ -1687,8 +1711,8 @@ def as_rtftables(
     coerced = _coerce_input(x, read_meta, header_sep, index)
     if listing_meta is not None:
         coerced.auto_header = [HeaderRow(kind="labels", labels=listing_meta["col_header"])]
-        if "col_spec" not in table_kwargs:
-            table_kwargs = {**table_kwargs, "col_spec": listing_meta["col_spec"]}
+        # the listing's alignments, merged column by column under yours (R)
+        coerced.col_spec = listing_meta["col_spec"]
         if "col_rel_width" in table_kwargs or "column_widths_twips" in table_kwargs:
             listing_meta = None
     column_names = coerced.column_names
@@ -1719,7 +1743,8 @@ def as_rtftables(
     gt_rel_width = coerced.col_rel_width
     gt_widths_twips = coerced.column_widths_twips
     user_styles = table_kwargs.get("cell_styles")
-    if styles is None and user_styles is not None and len(user_styles) == len(rows):
+    # ... and replaces the source's own styles (R: user > gt).
+    if user_styles is not None and len(user_styles) == len(rows):
         styles = list(table_kwargs.pop("cell_styles"))
 
     # by_value + a stub: each group is its own section, so the body is split
@@ -1728,6 +1753,8 @@ def as_rtftables(
     # Built on the whole body, a constant intermediate level would collapse
     # into one stub row spanning every group, and the groups would fragment.
     if split == "by_value" and spec is not None:
+        if isinstance(group_col, str) and group_col not in column_names:
+            raise ValueError(f"`group_col` column '{group_col}' not found in the table.")
         gi = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else 0
         gval = [_as_text(r[gi]) for r in rows]
         tk = {k: v for k, v in table_kwargs.items()
@@ -1834,6 +1861,8 @@ def as_rtftables(
     drop_idx = sorted(set(_resolve_indices(drop_cols, column_names, "drop_cols")))
     if drop_idx and len(drop_idx) >= len(column_names):
         raise ValueError("`drop_cols` must leave at least one column to display.")
+    if isinstance(group_col, str) and group_col not in column_names:
+        raise ValueError(f"`group_col` '{group_col}' not found in the table.")
     group_idx =_resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names, "group_col") if group_col is not None else None
     sort_idx = _resolve_indices(sort_by, column_names, "sort_by")
     collapse_idx = _resolve_indices(collapse_repeats, column_names, "collapse_repeats")
@@ -2056,6 +2085,10 @@ def as_rtftables(
                 by.append(label)
                 by_val.append(vals)
         pages = _order_and_name_pages(collected, grp, by, by_val)
+    if not pages:
+        # An empty body is one empty page, whatever the split (R
+        # test-cov-paginate.R: group_safe / by_value / page_by).
+        pages = [(rows, None, False, None, None, None, 1, None)]
 
     # auto_width: measure the WHOLE table once (all pages share the widths, so
     # paginated pages line up).  Carrier columns are dropped from the printed

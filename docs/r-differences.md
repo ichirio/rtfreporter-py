@@ -101,9 +101,11 @@ does the same job as its R counterpart:
 ## R graphics devices (case 1: cannot be the same)
 
 `render_format` other than `"png"` and `png_device` other than `"auto"`: not
-available in Python (figures are PNG; other values are an error).  For the
-same reason `rtfplot()` reads PNG and JPEG files, not EMF ("rtfplot supports
-PNG and JPEG files only.", R's message without EMF).
+available in Python (figures are PNG; other values are an error).  So there
+is no `png_device` option either: `rtfreporter_options()` lists R's options in
+R's order without it (and without `ard_pipe`, which belongs to the ARD
+builders).  For the same reason `rtfplot()` reads PNG and JPEG files, not EMF
+("rtfplot supports PNG and JPEG files only.", R's message without EMF).
 
 ## Missing values and sort order (case 1: cannot be the same)
 
@@ -120,10 +122,17 @@ An argument R checks is checked here too, with R's message
 (`group_col` must be "a whole position (0..1)"), a nested key as a dict has it
 (`toc_style.title.size`, R `toc_style$title$size`) and a dict row's keys as
 `columns=` (R `columns =`).  R's `NA` has no Python value (`None` is R's
-`NULL`), so a check R makes of `NA` has no Python case.  Two differ in kind:
+`NULL`), so a check R makes of `NA` has no Python case.  These differ in kind:
 
 - `as_rtftables(split="rows")` needs `split_rows` (cut positions), as in R;
   for equal-sized pages use `split="group_force"` with `max_rows`.
+- `rtftable(col_rel_width=)` of the wrong length is refused when the table
+  is built; R takes it and refuses it at render ("`col_rel_width` length (2)
+  must match ncol (4).").  A table cannot be made that only fails later.
+- The `page.orientation` option is checked when `rtf_document()` takes it, R
+  checks it in `generate_rtfreport()`; the message is the same.
+- A listing's `wrap` function must return "a non-empty list of lines" (R: "a
+  non-empty character vector of lines"); a str is one line, as R's string.
 - `rtf_col_header()` counts its label rows from 1 in its message ("rows 1, 2
   have 2, 3 labels"): they are the arguments in order, not positions.
 
