@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import inspect
 import math
+import numbers
 import re
 import unicodedata
 from dataclasses import dataclass, field, replace
@@ -45,7 +46,7 @@ def listing_take(x: str, width: int) -> str:
     character)."""
     if not isinstance(x, str):
         raise ValueError("`listing_take()`: `x` must be one string.")
-    if isinstance(width, bool) or not isinstance(width, (int, float)) or width != width \
+    if isinstance(width, bool) or not isinstance(width, numbers.Real) or width != width \
             or width < 0:
         raise ValueError("`listing_take()`: `width` must be one number of 0 or more "
                          "(a display width).")
@@ -197,7 +198,7 @@ def listing_wrap(text, width, sep: str = "/", layout: str = "stack"):
     layout = match_arg(layout, ("stack", "flow"), "layout")
     if sep is not None and not isinstance(sep, str):
         raise ValueError("`sep` must be a single string, or None.")
-    if width is not None and not (isinstance(width, (int, float)) and width == width
+    if width is not None and not (isinstance(width, numbers.Real) and width == width
                                   and width >= 1):
         raise ValueError("`width` must be a single positive number, or None.")
     if isinstance(text, (list, tuple)):
@@ -296,12 +297,12 @@ def listing_col(vars, sep=None, width=None, label=None, name=None, rel_width=Non
         raise ValueError("`sep` must be a single string, or None.")
     if width is not None:
         # (a whole, finite number: 1.5 is not cut to 1)
-        if isinstance(width, bool) or not isinstance(width, (int, float)) or width < 1 \
+        if isinstance(width, bool) or not isinstance(width, numbers.Real) or width < 1 \
                 or not math.isfinite(width) or width != round(width):
             raise ValueError("`width` must be a single positive number of characters, or None.")
         width = int(width)
     if rel_width is not None:
-        if isinstance(rel_width, bool) or not isinstance(rel_width, (int, float)) \
+        if isinstance(rel_width, bool) or not isinstance(rel_width, numbers.Real) \
                 or rel_width <= 0 or not math.isfinite(rel_width):
             raise ValueError("`rel_width` must be a single positive number, or None.")
         rel_width = float(rel_width)
@@ -429,7 +430,7 @@ def listing_spec(cols, type="multiline", sep=None, spacer=None, spacer_rel_width
                   (blank_row_first, "blank_row_first")):
         if v is not None and not isinstance(v, bool):
             raise ValueError(f"`{nm}` must be True or False, or None.")
-    if spacer_rel_width is not None and not (isinstance(spacer_rel_width, (int, float))
+    if spacer_rel_width is not None and not (isinstance(spacer_rel_width, numbers.Real)
                                              and spacer_rel_width > 0):
         raise ValueError("`spacer_rel_width` must be a single positive number, or None.")
     if align is not None:
@@ -762,17 +763,17 @@ def fit_listing_widths(data, spec: ListingSpec, page=None, font: str | None = No
         labels = {k: ("" if v is None else v) for k, v in labels.items()}
     # what a header is measured against: `labels`, then the data's own (R)
     labels = {**_attr_labels(data), **(labels or {})}
-    if not (isinstance(header_lines, (int, float)) and header_lines >= 1):
+    if not (isinstance(header_lines, numbers.Real) and header_lines >= 1):
         raise ValueError("`header_lines` must be a single number >= 1, or math.inf.")
     min_width = int(min_width)
     if min_width < 1:
         raise ValueError("`min_width` must be a single positive integer.")
-    if not (isinstance(probs, (int, float)) and 0 <= probs <= 1):
+    if not (isinstance(probs, numbers.Real) and 0 <= probs <= 1):
         raise ValueError("`probs` must be a single number in [0, 1].")
     if total_width is None:
         char_in = text_width_in("0", font=font, font_size_half_points=font_size_half_points)[0]
         total_width = int(math.floor(_writable_twips(page) / (char_in * 1440)))
-    if (isinstance(total_width, bool) or not isinstance(total_width, (int, float))
+    if (isinstance(total_width, bool) or not isinstance(total_width, numbers.Real)
             or not math.isfinite(total_width) or total_width != int(total_width)
             or total_width < 1):
         raise ValueError("`total_width` must be a single positive number of characters.")
