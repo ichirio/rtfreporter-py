@@ -1081,6 +1081,13 @@ def rtf_figures(
     n = len(figures)
     tlist = _broadcast_blocks(titles, n, name="titles", unit="figure") or [None] * n
     flist = _broadcast_blocks(footnotes, n, name="footnotes", unit="figure") or [None] * n
+    # A table (a dict of columns, a data frame, an rtftable ...) is not a
+    # figure: it goes in rtf_tables() (R rtf_figures()).
+    for i, fig in enumerate(figures):
+        if isinstance(fig, (dict, RtfTable)) or (hasattr(fig, "columns")
+                                                  and hasattr(fig, "shape")):
+            raise ValueError(f"Item {i + 1}: a '{type(fig).__name__}' is not a figure; "
+                             "a table goes in rtf_tables().")
     objs = []
     for i, fig in enumerate(figures):
         if not isinstance(fig, Figure):

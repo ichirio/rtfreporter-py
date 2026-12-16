@@ -50,14 +50,26 @@ class TocEntry:
     number: str | None = None
 
 
+def _check_toc_level(level, max: int, what: str) -> int:
+    """A TOC level: a whole number from 1 to `max` (a heading 2, an entry 3;
+    R ``.check_toc_level()``)."""
+    ok = (not isinstance(level, bool) and isinstance(level, (int, float))
+          and level == level and level not in (float("inf"), float("-inf"))
+          and level == round(level) and 1 <= level <= max)
+    if not ok:
+        raise ValueError(f"A TOC {what}'s `level` must be a whole number from 1 to {max}.")
+    return int(level)
+
+
 def _toc_heading(label: str, level: int = 1) -> TocHeading:
-    return TocHeading(label=str(label), level=int(level))
+    return TocHeading(label=str(label), level=_check_toc_level(level, 2, "heading"))
 
 
 def _toc_entry(label: str, file=None, level: int = 2, number=None) -> TocEntry:
     """``number``: the "Table N" the file's title reader found, for the
     hanging style's split of the label (R ``.toc_entry()``)."""
-    return TocEntry(label=str(label), file=file, level=int(level), number=number)
+    level = _check_toc_level(level, 3, "entry")
+    return TocEntry(label=str(label), file=file, level=level, number=number)
 
 
 # -- RTF post-processing helpers ---------------------------------------------
@@ -1231,7 +1243,8 @@ def _spec_to_toc(spec) -> list:
         if h and h.strip() and h != last_heading:
             toc.append(_toc_heading(h.strip(), level=1))
             last_heading = h
-        lvl = 2 if _na(row.get("level")) else int(row["level"])
+        # (not int(): a level of 2.5 is refused by _toc_entry(), not cut to 2)
+        lvl = 2 if _na(row.get("level")) else row["level"]
         # The number the title reader found (assemble_folder()'s `table`, or
         # the file's when the label is read here), for the hanging style.
         label = row["label"]
@@ -1309,7 +1322,9 @@ def _read_spec(path: str) -> list[dict]:
         row = dict(r)
         for k in ("order", "level", "pages"):
             if row.get(k) not in (None, ""):
-                row[k] = int(float(row[k]))
+                v = float(row[k])
+                # (a level of 2.5 stays 2.5, refused as R's read.csv() leaves it)
+                row[k] = int(v) if v.is_integer() else v
         for k in ("table", "heading"):
             if row.get(k) == "":
                 row[k] = None
