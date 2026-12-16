@@ -808,3 +808,193 @@ def test_add_header_row_forms_and_position():
     assert "position" in _err(rr.add_header_row, t3, ["A", "B", "C"], position="middle")
     assert "has 2 labels but the table has 3 columns" in _err(rr.add_header_row, t3, ["A", "B"])
     assert 'unknown column name "zz"' in _err(rr.add_header_row, t3, {"zz": "A"})
+
+
+# ---- stub_cols(), stub_spec() --------------------------------------------------------
+
+def _p(k, n=4):
+    return NB * (n * k)
+
+
+def _strip(v):
+    return v.lstrip(NB)
+
+
+def _c0(frame):
+    return [r[0] for r in frame.rows]
+
+
+# R: FT-TB5931 [FR-TB195] (stub_src is 0-based)
+def test_stub_label_rows_per_run():
+    d = {"a": ["A", "A", "A", "B", "B", "A"], "b": ["b1", "b1", "b2", "b2", "b2", "b2"],
+         "leaf": ["x", "y", "z", "w", "v", "u"], "n": [1, 2, 3, 4, 5, 6]}
+    out = rr.stub_cols(d, vars=["a", "b", "leaf"])
+    assert _c0(out) == ["A", _p(1) + "b1", _p(2) + "x", _p(2) + "y", _p(1) + "b2", _p(2) + "z",
+                        "B", _p(1) + "b2", _p(2) + "w", _p(2) + "v",
+                        "A", _p(1) + "b2", _p(2) + "u"]
+    assert _col(out, "n") == [None, None, 1, 2, None, 3, None, None, 4, 5, None, None, 6]
+    assert out.stub_src == [None, None, 0, 1, None, 2, None, None, 3, 4, None, None, 5]
+    lab = [_strip(v) for v in _c0(out)]
+    assert lab.count("A") == 2
+    assert lab.count("b2") == 3
+    assert lab.count("B") == 1
+    d4 = {"a": ["A"], "b": ["B"], "c": ["C"], "leaf": ["x"], "n": ["1"]}
+    o4 = rr.stub_cols(d4, vars=["a", "b", "c", "leaf"], indent=2)
+    assert _c0(o4) == ["A", NB * 2 + "B", NB * 4 + "C", NB * 6 + "x"]
+    assert _col(o4, "n") == [None, None, None, "1"]
+    d2 = {"a": ["A", "A", "B"], "b": ["b1", "b1", "b1"], "leaf": ["x", "y", "z"]}
+    o2 = rr.stub_cols(d2, vars=["a", "b", "leaf"])
+    assert [_strip(v) for v in _c0(o2)] == ["A", "b1", "x", "y", "B", "b1", "z"]
+
+
+# R: FT-TB5932 [FR-TB199]
+def test_stub_group_summary_modes():
+    d = {"a": ["A", "A", "A", "B"], "b": ["b1", "b1", "", "b2"], "leaf": ["x", "b1", "A", None],
+         "n": ["1", "2", "3", "4"]}
+    v = ["a", "b", "leaf"]
+    par = rr.stub_cols(d, vars=v, group_summary="parent")
+    assert _c0(par) == ["A", _p(1) + "b1", _p(2) + "x", "B", _p(1) + "b2", _p(2) + ""]
+    assert _col(par, "n") == ["3", "2", "1", None, None, "4"]
+    emp = rr.stub_cols(d, vars=v, group_summary="empty")
+    assert _c0(emp) == ["A", _p(1) + "b1", _p(2) + "x", _p(2) + "b1", _p(1) + "A", "B",
+                        _p(1) + "b2"]
+    assert _col(emp, "n") == [None, None, "1", "2", "3", None, "4"]
+    al = rr.stub_cols(d, vars=v, group_summary="all")
+    assert _c0(al) == ["A", _p(1) + "b1", _p(2) + "x", "B", _p(1) + "b2"]
+    assert _col(al, "n") == ["3", "2", "1", None, "4"]
+    assert al.stub_src == [2, 1, 0, None, 3]
+    for gs in (["empty", "parent"], ["parent", "empty"]):
+        assert rr.stub_cols(d, vars=v, group_summary=gs).rows == al.rows
+    none = rr.stub_cols(d, vars=v, group_summary="none")
+    assert rr.stub_cols(d, vars=v, group_summary=None).rows == none.rows
+    assert rr.stub_cols(d, vars=v, group_summary=[]).rows == none.rows
+    assert len(none.rows) == 8
+    assert _col(none, "n") == [None, None, "1", "2", "3", None, None, "4"]
+    assert _err(rr.stub_cols, d, vars=v, group_summary="bogus").endswith("got: bogus")
+
+
+# R: FT-TB5933 [FR-TB200]
+def test_stub_layout_merged_or_columns():
+    pd = pytest.importorskip("pandas")
+    d = {"v": ["1", "2", "3"], "group": ["A", "A", "B"], "label": ["x", "y", "z"]}
+    assert inspect.signature(rr.stub_cols).parameters["layout"].default == "merged"
+    mer = rr.stub_cols(d, vars=["group", "label"])
+    assert mer.column_names == ["group / label", "v"]
+    assert _c0(mer) == ["A", _p(1) + "x", _p(1) + "y", "B", _p(1) + "z"]
+    assert rr.stub_cols(d, vars=["group", "label"], layout="merged").rows == mer.rows
+    col = rr.stub_cols(d, vars=["group", "label"], layout="columns")
+    assert col.column_names == ["v", "group", "label"]
+    assert len(col.rows) == 5
+    assert _col(col, "group") == ["A", None, None, "B", None]
+    assert _col(col, "label") == [None, _p(1) + "x", _p(1) + "y", None, _p(1) + "z"]
+    assert _col(col, "v") == [None, "1", "2", None, "3"]
+    d2 = {"group": ["A", "A"], "label": ["x", "y"], "v": ["1", "2"]}
+    assert rr.stub_cols(d2, ["group", "label"], layout="columns").column_names == [
+        "group", "label", "v"]
+    c2 = rr.stub_cols(d2, ["group", "label"], layout="columns", indent=2)
+    assert _col(c2, "label")[1] == NB * 2 + "x"
+    lab = pd.DataFrame(d2)
+    lab.attrs["labels"] = {"group": "Group"}
+    pg = rr.as_rtftables(lab, stub=rr.stub_spec(["group", "label"], layout="columns"))[0]
+    assert _hdr(pg) == [["Group", "label", "v"]]
+    assert '`label_span` applies to layout = "merged" only' in _err(
+        rr.stub_cols, d2, ["group", "label"], layout="columns", label_span=True)
+    assert "`label` names the merged stub column" in _err(
+        rr.stub_cols, d2, ["group", "label"], layout="columns", label="L")
+
+
+# R: FT-TB5934 [FR-TB201] (label_rows / stub_src are 0-based)
+def test_stub_label_span():
+    d = {"g": ["G1", "G1", "G2"], "l": ["G1", "p", "q"], "n": ["1", "2", "3"]}
+    assert inspect.signature(rr.stub_cols).parameters["label_span"].default is False
+    assert not rr.stub_cols(d, ["g", "l"]).label_rows
+    out = rr.stub_cols(d, ["g", "l"], label_span=True)
+    assert out.stub_src == [0, 1, None, 2]
+    assert out.label_rows == [2]
+    r = _render(rr.rtftable(out))
+    assert [len(_cx(x)) for x in r] == [2, 2, 2, 1, 2]
+    assert _cx(r[3]) == [9360]
+    assert _tx(r[3]) == ["G2"]
+    assert len(_cx(r[1])) == 2
+    r0 = _render(rr.rtftable(out, read_attributes=False))
+    assert [len(_cx(x)) for x in r0] == [2] * 5
+    pg = rr.as_rtftables(d, stub=rr.stub_spec(["g", "l"], label_span=True))[0]
+    assert [len(_cx(x)) for x in _render(pg)] == [2, 2, 2, 1, 2]
+    nf = rr.stub_cols(d, ["g", "l"], label_span=True, group_summary="none")
+    assert nf.label_rows == [0, 3]
+    assert _err(rr.stub_cols, d, ["g", "l"], label_span=None) == (
+        "`label_span` must be True or False.")
+
+
+# R: FT-TB5935 [FR-TB202] (R's per-column label attributes ride pandas attrs
+# into as_rtftables(); a Frame carries no labels)
+def test_stub_keeps_labels_zero_rows_and_stub_src():
+    pd = pytest.importorskip("pandas")
+    d = {"g": ["G1", "G1"], "l": ["p", "q"], "n": ["1", "2"]}
+    for lay in ("merged", "columns"):
+        assert rr.stub_cols(d, ["g", "l"], layout=lay).stub_src == [None, 0, 1]
+    lab = pd.DataFrame(d)
+    lab.attrs["labels"] = {"n": "N label", "g": "Group"}
+    assert _hdr(rr.as_rtftables(lab, stub=rr.stub_spec(["g", "l"]))[0]) == [
+        ["Group / l", "N label"]]
+    assert rr.stub_cols(lab, ["g", "l"]).column_names == ["Group / l", "n"]
+    z = rr.stub_cols((["g", "l", "n"], []), ["g", "l"])
+    assert (len(z.rows), len(z.column_names)) == (0, 2)
+    assert z.column_names == ["g / l", "n"]
+    assert z.stub_src == []
+    zc = rr.stub_cols((["g", "l", "n"], []), ["g", "l"], layout="columns")
+    assert zc.column_names == ["g", "l", "n"]
+    assert len(zc.rows) == 0
+    assert zc.stub_src == []
+    assert rr.stub_cols(d, "l").stub_src == [0, 1]
+
+
+# R: FT-TB5936 [FR-TB207]
+def test_stub_spec_carries_every_setting():
+    sp = rr.stub_spec(["a", "b"], label="Lab", indent=2, group_summary="all", layout="merged",
+                      label_span=True)
+    assert isinstance(sp, rr.StubSpec)
+    assert (sp.vars, sp.label, sp.indent, sp.group_summary, sp.layout, sp.label_span) == (
+        ["a", "b"], "Lab", 2, "all", "merged", True)
+    assert list(inspect.signature(rr.stub_spec).parameters) == [
+        "vars", "label", "indent", "group_summary", "layout", "label_span"]
+    d = {"a": ["A", "A", "B"], "b": ["A", "x", "y"], "n": ["1", "2", "3"]}
+    pg = rr.as_rtftables(d, stub=sp)[0]
+    ref = rr.stub_cols(d, vars=["a", "b"], label="Lab", indent=2, group_summary="all",
+                       layout="merged", label_span=True)
+    assert pg.column_names == ["Lab", "n"]
+    assert _col(pg, "Lab") == _c0(ref)
+    assert _col(pg, "n") == _col(ref, "n")
+    assert _col(pg, "Lab")[1] == NB * 2 + "x"
+    assert len(pg.rows) == 4
+    assert [len(_cx(x)) for x in _render(pg)] == [2, 2, 2, 1, 2]
+    sc = rr.stub_spec(["a", "b"], layout="columns", indent=1, group_summary="none")
+    pc = rr.as_rtftables(d, stub=sc)[0]
+    assert pc.column_names == ["a", "b", "n"]
+    assert _col(pc, "b")[1] == NB + "A"
+    assert len(pc.rows) == 5
+
+
+# R: FT-TB5937 [FR-TB211]
+def test_print_stub_spec():
+    plain = str(rr.stub_spec(["SOC", "PT"])).split("\n")
+    assert plain[0] == "<rtf_stub_spec>"
+    assert re.search("vars +: SOC, PT", plain[1])
+    assert re.search("layout +: merged", plain[2])
+    assert re.search("indent +: 4", plain[3])
+    assert len(plain) == 4
+    full = str(rr.stub_spec(["SOC", "PT"], label="Term", indent=2, layout="merged",
+                            label_span=True)).split("\n")
+    assert re.search("indent +: 2", full[3])
+    assert re.search("label +: Term", full[4])
+    assert re.search("label_span +: TRUE", full[5])
+    assert len(full) == 6
+    only = str(rr.stub_spec(["SOC", "PT"], label="Term")).split("\n")
+    assert len(only) == 5
+    assert re.search("label +: Term", only[4])
+    assert not any("label_span" in x for x in only)
+    cols = str(rr.stub_spec(["SOC"], layout="columns", indent=0)).split("\n")
+    assert re.search("vars +: SOC", cols[1])
+    assert re.search("layout +: columns", cols[2])
+    assert re.search("indent +: 0", cols[3])
+    assert len(cols) == 4

@@ -83,7 +83,7 @@ def test_columns_merges_nothing():
 
 # R: "label_span with layout = columns is an error"
 def test_label_span_with_columns_is_an_error():
-    with pytest.raises(ValueError, match='applies to layout="merged" only'):
+    with pytest.raises(ValueError, match='applies to layout = "merged" only'):
         rr.stub_cols(_df(), vars=VARS, layout="columns", label_span=True)
 
 

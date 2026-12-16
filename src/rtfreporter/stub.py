@@ -32,9 +32,9 @@ def _resolve_group_summary(group_summary) -> set[str]:
     unknown = modes - {"empty", "parent"}
     if unknown:
         raise ValueError(
-            f"`group_summary` values must be a subset of "
-            f"{{'empty', 'parent', 'all', 'none'}}; got {sorted(unknown)}."
-        )
+            '`group_summary` must be a subset of c("empty", "parent") '
+            '(or "all" / "none" / NULL); got: '
+            + ", ".join(str(g) for g in group_summary if g not in ("empty", "parent")))
     return modes
 
 
@@ -86,18 +86,18 @@ def stub_cols(
         raise ValueError("`label_span` must be True or False.")
     if layout == "columns":
         if label_span:
-            raise ValueError('`label_span` applies to layout="merged" only; with '
-                             'layout="columns" the group value stays in its own column.')
+            raise ValueError('`label_span` applies to layout = "merged" only; with '
+                             'layout = "columns" the group value stays in its own column.')
         if label is not None:
             raise ValueError('`label` names the merged stub column, which '
-                             'layout="columns" does not create.')
+                             'layout = "columns" does not create.')
 
     names, rows = _coerce_data(data)
     idx = _resolve_indices(vars, names)
     if len(set(idx)) != len(idx):
         raise ValueError("`vars` must name distinct columns.")
-    if len(idx) < 2:
-        raise ValueError("`vars` needs at least two columns (parent, then leaf) to merge.")
+    if not idx:
+        raise ValueError("`vars` names no column.")
     if label is not None and not isinstance(label, str):
         raise ValueError("`label` must be None or a single string.")
     from ._rtext import _is_whole
@@ -107,6 +107,22 @@ def stub_cols(
     indent = int(indent)
 
     modes = _resolve_group_summary(group_summary)
+    # one column: nothing to fold; it is the stub as it is, first and named
+    # `label` (merged), every row its own (R)
+    if len(idx) == 1:
+        src1 = list(range(len(rows)))
+        if layout == "columns":
+            return Frame(column_names=list(names), rows=[list(r) for r in rows], stub_src=src1)
+        from .adapters import _frame_labels
+        from .catx import _as_text
+
+        j0 = idx[0]
+        if label is None:
+            label = _frame_labels(data, list(names))[j0]
+        keep1 = [j for j in range(len(names)) if j != j0]
+        return Frame(column_names=[label] + [names[j] for j in keep1],
+                     rows=[[_as_text(r[j0])] + [r[j] for j in keep1] for r in rows],
+                     stub_src=src1)
     empty_mode = "empty" in modes
     parent_mode = "parent" in modes
 
@@ -180,7 +196,11 @@ def stub_cols(
             out_rows.append(row)
     else:
         if label is None:
-            label = " / ".join(str(names[j]) for j in idx)
+            # a column's label (pandas df.attrs["labels"]) names it, as in R
+            from .adapters import _frame_labels
+
+            shown = _frame_labels(data, list(names))
+            label = " / ".join(str(shown[j]) for j in idx)
         out_names = [label] + [names[j] for j in keep]
         for k, s in enumerate(src):
             rest = [None] * len(keep) if s is None else [rows[s][j] for j in keep]

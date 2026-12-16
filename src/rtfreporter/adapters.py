@@ -1740,7 +1740,12 @@ def as_rtftables(
         column_names_pre = list(column_names)
         vars_idx = _resolve_indices(spec.vars, column_names)
         keep = [j for j in range(n0) if j not in vars_idx]
-        stubbed = stub_cols((column_names, rows), spec.vars, label=spec.label,
+        stub_label = spec.label
+        if (stub_label is None and spec.layout == "merged" and auto_header
+                and auto_header[-1].kind == "labels"):
+            # the vars' labels join into the stub's name (R)
+            stub_label = " / ".join(str(auto_header[-1].labels[j]) for j in vars_idx)
+        stubbed = stub_cols((column_names, rows), spec.vars, label=stub_label,
                             indent=spec.indent, group_summary=spec.group_summary,
                             layout=spec.layout, label_span=spec.label_span)
         column_names, rows = stubbed.column_names, stubbed.rows
