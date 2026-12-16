@@ -245,18 +245,14 @@ def _num(x) -> str:
 def meta_lines(tbl) -> list[str]:
     """The metadata block (R ``.rtftable_meta_lines()``)."""
     nr, nc = len(tbl.rows), len(tbl.column_names) or len(tbl.col_spec)
-    # R lists the labels of a header that was given; a header that is the
-    # column names (R: no col_header) is not listed
+    # R lists the labels of a header that was given
     if tbl.is_multi:
         out = [f"<rtftable> {len(tbl.section_sizes)} tables, {nr} body rows x {nc} columns"]
         given = tbl.col_header_list[0] is not None
         tbl = tbl.sections()[0]
-        hdr = tbl.col_header
     else:
         out = [f"<rtftable> {nr} row{'' if nr == 1 else 's'} x {nc} columns"]
-        hdr = tbl.col_header or []
-        given = not (len(hdr) == 1 and hdr[0].kind == "labels"
-                     and list(hdr[0].labels or []) == list(tbl.column_names))
+        given = tbl.col_header_given
     labs = leaf_labels(tbl) if given else None
     if labs is not None and any(labs):
         out.append("  Columns:    " + _fmt_label_line(labs))

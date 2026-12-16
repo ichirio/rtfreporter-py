@@ -101,3 +101,12 @@ def test_header_map_of_a_single_table_and_of_no_header():
     assert len(rr.header_map(rr.set_col_header(rr.rtftable(df), ["A", "B"]))) == 2
     # a table given no col_header has no header cells to show
     assert len(rr.header_map(rr.rtftable(df))) == 0
+
+
+# R: "header_map() takes a single table and an empty header" -- a header
+# that was given counts even when it is the column names: R gives 2 cells
+# and lists it in print()
+def test_a_given_header_equal_to_the_column_names_is_a_header():
+    t = rr.set_col_header(rr.rtftable({"a": ["1"], "b": ["2"]}), ["a", "b"])
+    assert len(rr.header_map(t)) == 2
+    assert "  Columns:    a | b" in repr(t).splitlines()
