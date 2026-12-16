@@ -551,10 +551,10 @@ def set_decimal_split(x, cols=_COLS_MISSING, ratio=None, decimal_mark: str = "."
             too.
     """
     if isinstance(x, (list, tuple)):
-        return [set_decimal_split(p, cols=cols, ratio=ratio, decimal_mark=decimal_mark,
-                                  pad_chars=pad_chars, min_chars=min_chars,
-                                  max_chars=max_chars, include_compound=include_compound)
-                for p in x]
+        return _map_pages(x, set_decimal_split, "set_decimal_split", cols=cols, ratio=ratio,
+                          decimal_mark=decimal_mark, pad_chars=pad_chars,
+                          min_chars=min_chars, max_chars=max_chars,
+                          include_compound=include_compound)
     if cols is _COLS_MISSING:
         raise ValueError("`set_decimal_split()`: `cols` is required. To clear a previously "
                          "set split, pass `cols=None` explicitly.")
@@ -576,14 +576,22 @@ def set_decimal_split(x, cols=_COLS_MISSING, ratio=None, decimal_mark: str = "."
     def widths(v, arg):
         if v is None:
             return None
-        v = [float(z) for z in v]
-        if len(v) != 2 or any(z < 0 for z in v):
+        try:
+            v = [float(z) for z in v]
+        except (TypeError, ValueError):
+            v = []
+        if len(v) != 2 or any(not z >= 0 for z in v):
             raise ValueError(f"`{arg}` must be two non-negative numbers "
                              "(integer half, decimal half).")
         return v
 
-    if max_chars is not None and not float(max_chars) > 0:
-        raise ValueError("`max_chars` must be a single positive number (or inf).")
+    if max_chars is not None:
+        try:
+            mc_ok = float(max_chars) > 0
+        except (TypeError, ValueError):
+            mc_ok = False
+        if not mc_ok:
+            raise ValueError("`max_chars` must be a single positive number (or inf).")
     out.decimal_split = {
         "cols": [int(c) for c in cols_idx], "ratio": ratio, "decimal_mark": decimal_mark,
         "pad_chars": widths(pad_chars, "pad_chars"), "min_chars": widths(min_chars, "min_chars"),

@@ -312,8 +312,8 @@ def _fmt_count_core(x, nbsp: str, bare: bool, na: str = "") -> list[str]:
                 inners[i] = m.group(3) if m.group(3) is not None else ""
     # Cells holding the missing-value token.  With na = "" (the default) `nat`
     # is all False and everything below behaves exactly as it did before.
-    nat = [bool(na) and counts[i] is None and not _is_na(items[i]) and xp[i].strip() == na
-           for i in range(n)]
+    # (A missing cell already reads as `na` here, so it counts as one too.)
+    nat = [bool(na) and counts[i] is None and xp[i].strip() == na for i in range(n)]
     do = [(counts[i] is not None and (haspar[i] or bare)) or nat[i] for i in range(n)]
     if not any(do):
         return out
