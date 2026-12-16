@@ -128,6 +128,9 @@ def py_test_counts():
     for line in out.splitlines():
         if "::" in line:
             counts[os.path.basename(line.split("::", 1)[0])] += 1
+            # each test function too ("file.py::name"), without its parameters
+            f, name = line.split("::", 1)
+            counts.setdefault("::".join([os.path.basename(f), name.split("[")[0]]), 0)
     return counts
 
 
@@ -166,9 +169,13 @@ def check(tests, blocks, reports, rcount, pycount):
         if b["status"] not in BLOCK_STATUS:
             errors.append(f"{b['r_file']} / {b['test_name']}: unknown status {b['status']!r}")
         if b["status"] in ("covered", "partial", "ported"):
-            f = b["python_test"].split("::")[0].removeprefix("tests/")
-            if f not in pycount:
-                errors.append(f"{b['r_file']} / {b['test_name']}: {f} collects no test")
+            for t in filter(None, (x.strip() for x in b["python_test"].split(";"))):
+                t = t.removeprefix("tests/")
+                f = t.split("::")[0]
+                if f not in pycount:
+                    errors.append(f"{b['r_file']} / {b['test_name']}: {f} collects no test")
+                elif "::" in t and t.split("[")[0] not in pycount:
+                    errors.append(f"{b['r_file']} / {b['test_name']}: no test {t}")
     for r in reports:
         if r["status"] not in REPORT_STATUS:
             errors.append(f"{r['report']}: unknown status {r['status']!r}")
