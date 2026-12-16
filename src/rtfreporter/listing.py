@@ -109,6 +109,9 @@ def _listing_wrap_words(text, width):
     out = []
     cur = ""
     for w in words:
+        # A token wider than the column on its own.  Split it here, before the
+        # running line is trimmed to measure it -- trimming would eat the
+        # trailing space that separates this word from the next.
         if listing_disp_width(_r_trim(w)) > width:
             if _r_trim(cur):
                 out.append(_r_trim(cur))
@@ -117,10 +120,15 @@ def _listing_wrap_words(text, width):
                 piece = listing_take(tok, width)
                 out.append(piece)
                 tok = tok[len(piece):]
-            cur = tok
+            cur = tok  # keeps any trailing separator
             continue
         if not cur:
             cur = w
+            # Measured WITHOUT trimming the running line, which is what the
+            # rule this came from did.  Trimming would let a line end one
+            # character wider (the trailing space is invisible) and would
+            # silently change every existing listing's line counts; that is a
+            # separate decision, not part of fixing #364.
         elif listing_disp_width(cur) + listing_disp_width(w) <= width:
             cur = cur + w
         else:
@@ -155,13 +163,19 @@ def _listing_wrap_sep_word(text, width, sep, layout="stack"):
     if text is None or (isinstance(text, float) and math.isnan(text)):
         text = ""
     text = str(text)
+    # A "\n" already in the data is a line break the author asked for; honour
+    # it before any width is considered.
     chunks = text.split("\n")
     if width is None or (isinstance(width, float) and math.isnan(width)):
+        # No width, no layout: with nothing to lay the column out against,
+        # both `layout`s return the text as it stands.
         chunks = [_r_trim(c) for c in chunks]
         return [""] if all(not c for c in chunks) else chunks
     out = []
     for ch in chunks:
         parts = listing_split_after(ch, sep)
+        # "flow": refill the pieces first, so a break survives only where the
+        # line ran out of room.  "stack" keeps every separator break.
         if layout == "flow":
             parts = _listing_flow(parts, width)
         for p in parts:
@@ -204,8 +218,10 @@ def listing_wrap_code(name: str = "my_wrap") -> str:
                        _listing_wrap_sep_word))
     for old in sorted(parts, key=len, reverse=True):
         src = src.replace(old, parts[old])
+    from . import __version__
+
     head = (
-        f'# The "multiline" wrapping rule from rtfreporter, to edit.\n#\n'
+        f'# The "multiline" wrapping rule from rtfreporter {__version__}, to edit.\n#\n'
         f"#   listing_spec(cols, wrap={name})\n#\n"
         "# Keep the contract: called with (text, width, sep, layout); `width` may\n"
         '# be None; `layout` is "stack" or "flow"; return a non-empty list of lines.\n#\n'
@@ -388,7 +404,9 @@ def listing_spec(cols, type="multiline", sep=None, spacer=None, spacer_rel_width
         if not callable(wrap):
             raise ValueError("`wrap` must be a function(text, width, sep, layout) returning "
                              "the lines, or None for the type's own rule.")
-        if len(inspect.signature(wrap).parameters) < 4:
+        params = inspect.signature(wrap).parameters.values()
+        if (len(params) < 4 and not any(q.kind is inspect.Parameter.VAR_POSITIONAL
+                                        for q in params)):
             raise ValueError("`wrap` must accept four arguments: text, width, sep, layout.")
     if record is True:
         record_col = ".rtf_record"
@@ -450,6 +468,17 @@ def _min_wrap_width(text, sep) -> int:
     return max(listing_disp_width(tokens)) if tokens else 0
 
 
+def _attr_labels(data) -> dict:
+    """The data's own column labels: pandas ``df.attrs["labels"]`` (R: each
+    column's ``label`` attribute); one that is not a non-empty string is
+    ignored."""
+    attrs = getattr(data, "attrs", None)
+    lab = attrs.get("labels") if isinstance(attrs, dict) else None
+    if not isinstance(lab, dict):
+        return {}
+    return {k: v for k, v in lab.items() if isinstance(v, str) and v}
+
+
 def _var_label(v, labels=None):
     if labels and v in labels and isinstance(labels[v], str) and labels[v]:
         return labels[v]
@@ -460,7 +489,8 @@ def _wrap_call(fn, text, width, sep, layout):
     if fn is None:
         fn = _listing_wrap_sep_word
     out = fn(text, width, sep, layout)
-    if isinstance(out, str) or not out or not all(isinstance(s, str) for s in out):
+    if (isinstance(out, str) or not isinstance(out, (list, tuple)) or not out
+            or not all(isinstance(s, str) for s in out)):
         raise ValueError("The listing's `wrap` function must return a non-empty list "
                          "of lines.")
     return list(out)
@@ -568,6 +598,7 @@ def build_listing(data, spec: ListingSpec):
         raise ValueError("`data` has already been through build_listing() -- building it "
                          "again would join columns that are already joined.")
     names, rows = _coerce_data(data)
+    attr_labels = _attr_labels(data)
     spec = replace(spec, cols=[replace(c) for c in spec.cols])
     n, k = len(rows), len(spec.cols)
     lines = []
@@ -577,7 +608,7 @@ def build_listing(data, spec: ListingSpec):
         lay = spec.layout if cl.layout is None else cl.layout
         whole[cl.name] = _combine(names, rows, cl, sepj)  # checks the variables exist
         parts = _cell_parts(names, rows, cl)
-        cl.label = _resolve_label(cl, sepj, lay, wrap_fn=spec.wrap)
+        cl.label = _resolve_label(cl, sepj, lay, attr_labels, wrap_fn=spec.wrap)
         lines.append([_wrap_cell(spec.wrap, p, cl.width, sepj, lay) for p in parts])
 
     nl = [max([len(L[i]) for L in lines] + [1]) for i in range(n)]
@@ -682,6 +713,8 @@ def fit_listing_widths(data, spec: ListingSpec, page=None, font: str | None = No
         if not isinstance(labels, dict) or not labels:
             raise ValueError("`labels` must be a dict mapping SOURCE column names to labels.")
         labels = {k: ("" if v is None else v) for k, v in labels.items()}
+    # what a header is measured against: `labels`, then the data's own (R)
+    labels = {**_attr_labels(data), **(labels or {})}
     if not (isinstance(header_lines, (int, float)) and header_lines >= 1):
         raise ValueError("`header_lines` must be a single number >= 1, or math.inf.")
     min_width = int(min_width)
@@ -767,7 +800,12 @@ def fit_listing_widths(data, spec: ListingSpec, page=None, font: str | None = No
         if cl.label is None:
             sepj = spec.sep if cl.sep is None else cl.sep
             lay = spec.layout if cl.layout is None else cl.layout
-            cl.label = _resolve_label(cl, sepj, lay, labels, wrap=False, wrap_fn=spec.wrap)
+            joined = _resolve_label(cl, sepj, lay, labels, wrap=False, wrap_fn=spec.wrap)
+            # a variable label with a break of its own makes the joined string
+            # look hand-laid-out, so it would print as written: freeze the
+            # header the derived path prints at this width instead (R #997)
+            cl.label = (_resolve_label(cl, sepj, lay, labels, wrap_fn=spec.wrap)
+                        if "\n" in joined else joined)
     spec.fit = {"total_width": total_width, "gutter": gutter,
                 "demand": {c.name: round(d, 1) for c, d in zip(spec.cols, demand, strict=True)},
                 "fixed": fixed}
@@ -790,6 +828,8 @@ def listing_code(spec: ListingSpec, name: str | None = None, indent: int = 4) ->
         raise ValueError(f"`spec` must be a listing_spec(); got '{type(spec).__name__}'.")
     if name is not None and (not isinstance(name, str) or not name):
         raise ValueError("`name` must be a single non-empty string, or None.")
+    if isinstance(indent, bool) or not isinstance(indent, int) or indent < 0:
+        raise ValueError("`indent` must be a single non-negative whole number.")
     pad = " " * int(indent)
     tpl = _template(spec.type)
     col_lines = []

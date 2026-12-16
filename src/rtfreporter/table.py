@@ -436,10 +436,11 @@ def check_col_header_width(header, ncols: int, arg: str = "col_header") -> None:
         raise ValueError(
             f"`{arg}`: the label row has {len(row)} labels but the table has "
             f"{ncols} printed column{'' if ncols == 1 else 's'}.\n  A header row "
-            "carries one label per column.  After the column split each page "
+            "carries one label per column.  After `paginate_cols()` each page "
             "keeps only its own columns, so a header written for the whole table "
-            "no longer fits: set it BEFORE the split, or give each page its own "
-            "header (a named row -- a dict -- may be shorter)."
+            "no longer fits: set it BEFORE the column split (it is then sliced per "
+            "page, spanning cells included), pass it as "
+            "`paginate_cols(col_header=)`, or give each page its own header."
         )
 
 

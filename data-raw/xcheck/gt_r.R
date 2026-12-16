@@ -74,8 +74,8 @@ write_doc(as_rtftables(g4, split = "by_value", group_col = "SOC",
                        stub = stub_spec(c("SOC", "PT"))), "by_value_stub")
 # 7-10. gt's footnote marks and several stub columns (rtfreporter-py #68):
 # the marks on the cells, labels, spanners and titles, numbered as gt does,
-# and the footnote lines' ^{n}.  With two stub columns R reads the body from
-# the data, with no marks in it (R's open bug, rtfreporter#1160).
+# and the footnote lines' ^{n}.  With two stub columns the marks go on the
+# stub and body cells too (rtfreporter#1160, fixed in #1187).
 df7 <- data.frame(g = c("A", "A", "B"), id = c("a", "b", "c"),
                   x = c(1, 2, 3), y = c(4, 5, 6), stringsAsFactors = FALSE)
 write_doc(as_rtftables(gt(df7, rowname_col = c("g", "id"))), "two_stub")
