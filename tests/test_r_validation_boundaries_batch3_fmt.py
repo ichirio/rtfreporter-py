@@ -54,7 +54,7 @@ NB = r"^`nbsp` must be a single string"
 
 # R: FT-FM102 [FR-FM114 FR-FM115 FR-FM116 FR-FM117 FR-FM118 FR-FM121 FR-FM122 FR-FM124 FR-FM125 FR-FM126 FR-FM127 FR-FM128 FR-FM251 FR-FM252 FR-FM253]
 def test_fmt_round_classes_and_boundaries():
-    dg = r"^`fmt_round\(digits = \)` must be a single non-negative integer"
+    dg = r"^`fmt_round\(digits=\)` must be a single non-negative integer"
     nt = r"^`fmt_round\(\)` formats numeric input"
     r0 = {"digits": 0, "rounding": "r"}
     s0 = {"digits": 0, "rounding": "sas"}
@@ -114,7 +114,7 @@ def test_fmt_round_classes_and_boundaries():
 
 # R: FT-FM103 [FR-FM129 FR-FM131 FR-FM135 FR-FM136 FR-FM137 FR-FM138 FR-FM139 FR-FM141 FR-FM142 FR-FM145 FR-FM146 FR-FM147 FR-FM251 FR-FM252 FR-FM253]
 def test_fmt_signif_classes_and_boundaries():
-    dg = r"^`fmt_signif\(digits = \)` must be a single positive integer"
+    dg = r"^`fmt_signif\(digits=\)` must be a single positive integer"
     r2 = {"digits": 2, "rounding": "r"}
     s2 = {"digits": 2, "rounding": "sas"}
     two = {"x": [123.456, 0.012345]}
@@ -161,8 +161,8 @@ def test_fmt_numeric_classes_and_boundaries():
     def v_is(v):
         return lambda x: x["v"] == v
 
-    dg = r"^`fmt_numeric\(digits = \)` must be a single non-negative integer"
-    sg = r"^`fmt_numeric\(signif = \)` must be a single positive integer"
+    dg = r"^`fmt_numeric\(digits=\)` must be a single non-negative integer"
+    sg = r"^`fmt_numeric\(signif=\)` must be a single positive integer"
     one = r"^Give exactly one of `signif` or `digits`"
     d1 = {"digits": 1}
     cases = [
@@ -182,10 +182,10 @@ def test_fmt_numeric_classes_and_boundaries():
         ("cols", "unknown", "nope", r"^`fmt_numeric\(cols\)` column 'nope' not found", d1),
         ("cols", "-1", -1, r"^`fmt_numeric\(cols\)` index -1 out of range", d1),
         ("cols", "n", 3, r"^`fmt_numeric\(cols\)` index 3 out of range", d1),
-        ("cols", "NaN", NAN, r"^`fmt_numeric\(cols\)` index NA out of range", d1),
+        ("cols", "NaN", NAN, r"^`fmt_numeric\(cols\)` must be a column name or a whole position .*not NA", d1),
         ("by", "valid", "g", v_is(["1.2", "2.35", ""]),
          {"formats": {"Mean": {"digits": 1}, ".default": {"digits": 2}}}),
-        ("by", "no formats", "g", r"^`fmt_numeric\(by = \)` needs a `formats` dict"),
+        ("by", "no formats", "g", r"^`fmt_numeric\(by=\)` needs a `formats` dict"),
         ("formats", "without by", {"Mean": {"digits": 1}}, one),
         ("na", "valid", "-", v_is(["1.2", "2.4", "-"]), d1),
         ("na", "a number", 1, NA, d1),
@@ -646,25 +646,25 @@ def test_collapse_repeats_classes_and_boundaries():
     def a_is(v):
         return lambda x: _col(x, "A") == v
 
-    # (a blanked repeat is "" here, R's NA: both print as an empty cell)
-    blank = a_is(["x", "", "y"])
+    # (a blanked repeat is None, R's NA: it prints as an empty cell)
+    blank = a_is(["x", None, "y"])
     rg = r"^`collapse_repeats` index"
     cases = [
         ("cols", "a name", "A", blank),
         ("cols", "a position", 0, blank),
         ("cols", "a list of name and position", ["A", 1],
-         lambda x: _col(x, "A") == ["x", "", "y"] and _col(x, "B") == ["1", "", "2"]),
+         lambda x: _col(x, "A") == ["x", None, "y"] and _col(x, "B") == ["1", None, "2"]),
         ("cols", "two names", ["A", "B"], blank),
         ("cols", "length 0", [], a_is(["x", "x", "y"])),
         ("cols", "None", None, a_is(["x", "x", "y"])),
         ("cols", "-1 (R 0)", -1, rg),
         ("cols", "n", 2, rg),
         ("cols", "negative", -2, rg),
-        ("cols", "NaN (R NA)", NAN, rg),
+        ("cols", "NaN (R NA)", NAN, r"^`collapse_repeats` must be a column name or a whole position .*not NA"),
         ("cols", "unknown", "NOPE", r"^`collapse_repeats` column 'NOPE' not found"),
         ("cols", "another case", "a", r"^`collapse_repeats` column 'a' not found"),
         ("x", "a list of pages", [tb, tb],
-         lambda x: len(x) == 2 and _col(x[1], "A") == ["x", "", "y"]),
+         lambda x: len(x) == 2 and _col(x[1], "A") == ["x", None, "y"]),
         ("x", "an empty list", [], _is([])),
         ("x", "a dict of columns (R a data.frame)", {"A": [1]},
          r"^`collapse_repeats\(\)` expects an RtfTable"),

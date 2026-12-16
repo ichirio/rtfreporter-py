@@ -151,7 +151,8 @@ def _check_col_cell_pos(pos) -> None:
     parts = list(pos) if isinstance(pos, (list, tuple)) else [pos]
     ok = 1 <= len(parts) <= 2 and all(
         isinstance(p, str) or
-        (isinstance(p, int) and not isinstance(p, bool)) for p in parts)
+        (isinstance(p, (int, float)) and not isinstance(p, bool) and float(p).is_integer())
+        for p in parts)
     if not ok:
         raise ValueError("`pos` must be a number or a column name of length 1 or 2, "
                          "or a selector function such as col_key().")
@@ -193,6 +194,9 @@ def col_cell(
     if border is not None and not isinstance(border, Border):
         raise TypeError("`border` must be None or a Border object.")
     _check_col_cell_pos(pos)
+    if isinstance(label, (list, tuple)):
+        # R: a longer label uses its first element, an empty one is ""
+        label = label[0] if label else ""
     return _ColCellSpec(
         pos=pos,
         label="" if label is None else str(label),
@@ -385,6 +389,9 @@ def _resolve_cell_ref(ref, names: list[str]) -> int:
         if ref not in names:
             raise ValueError(f'`pos` column name "{ref}" not found in data columns. '
                              "Available: " + ", ".join(f'"{n}"' for n in names) + ".")
+        if names.count(ref) > 1:
+            raise ValueError(f'`pos` column name "{ref}" is ambiguous '
+                             f"(matches {names.count(ref)} columns).")
         return names.index(ref)
     return int(ref)
 
@@ -453,7 +460,7 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
     if isinstance(col_header, (list, tuple)) and col_header and all(
         isinstance(c, str) for c in col_header
     ):
-        _check_label_row_length(col_header, 0, ncols, names)
+        _check_label_row_length(col_header, 1, ncols, names)
         return [HeaderRow(kind="labels", labels=_pad_labels(list(col_header), ncols))]
 
     # A single named label row (R #453).
@@ -466,7 +473,7 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
 
     # Otherwise a list of rows.
     rows: list[HeaderRow] = []
-    for i, row in enumerate(col_header):
+    for i, row in enumerate(col_header, start=1):
         if _is_span_row(row):
             rows.append(_span_header_row(row, names))
         elif isinstance(row, HeaderRow):
@@ -482,16 +489,16 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
     return rows
 
 
-def _check_label_row_length(row, i: int, ncols: int, names) -> None:
-    """A positional label row gives one label per column, or a single label
-    (R .check_label_row_length(); its row counted 0-based here)."""
+def _check_label_row_length(row, i: int, ncols: int, names: list[str]) -> None:
+    """A positional label row gives one label per column (R
+    ``.check_label_row_length()``, #594 E4); a single label is allowed."""
     if len(row) > 1 and len(row) != ncols:
-        cols = f" ({', '.join(map(str, names))})" if names else ""
-        first = names[0] if names else "col"
+        cols = f" ({', '.join(names)})" if names else ""
         raise ValueError(
-            f"`col_header` row {i} has {len(row)} label{'' if len(row) == 1 else 's'} "
-            f"but the table has {ncols} column{'' if ncols == 1 else 's'}{cols}.  Give "
-            f'one label per column, or name the ones to change: {{"{first}": "..."}}.')
+            f"`col_header` row {i} has {len(row)} label{'' if len(row) == 1 else 's'} but the "
+            f"table has {ncols} column{'' if ncols == 1 else 's'}{cols}.  Give one label per "
+            f"column, or name the ones to change: {{\"{names[0] if names else 'col'}\": "
+            '"..."}.')
 
 
 def _named_label_row(row: dict, names: list[str]) -> HeaderRow:
@@ -830,6 +837,9 @@ def _resolve_blank_rows(blank_rows, column_names, rows) -> list[int]:
                 "`blank_rows` string shorthand is only resolved by as_rtftables(); "
                 f"got {item!r}. Use blank_rows_by_change() here instead."
             )
+        elif not isinstance(item, numbers.Real):
+            # R .resolve_blank_rows(): none of the accepted forms
+            raise ValueError("Unrecognised `blank_rows` specification.")
         else:
             f = float(item)
             if not math.isfinite(f) or f != math.trunc(f):
@@ -1134,10 +1144,13 @@ def _check_rel_widths(w, ncols: int) -> list[float]:
 
     from ._rtext import _is_number
 
+    if isinstance(w, dict):
+        # a named vector, as default_col_widths() gives: its values in order (R)
+        w = list(w.values())
     w = list(w) if isinstance(w, (list, tuple)) else [w]
     if len(w) != ncols:
         raise ValueError(f"`col_rel_width` length ({len(w)}) must match ncol ({ncols}).")
-    if not all(_is_number(x) and math.isfinite(x) and x > 0 for x in w):
+    if not all(_is_number(x) and math.isfinite(x) and x >= 0 for x in w):
         raise ValueError("`col_rel_width` values must be positive.")
     return [float(x) for x in w]
 
@@ -1543,8 +1556,8 @@ def _normalize_multi_col_header(col_header, names_list, ncols):
                 _normalize_col_header([h] if isinstance(h, str) else h, ncols, ref)
                 for h in col_header]
     if not _is_header_rows_list(col_header):
-        raise ValueError("A header of several rows holds only label rows and rows of "
-                         "col_cell() cells.")
+        raise ValueError("Multi-row col_header must contain only character vectors "
+                         "(lists of strings) and cell-spec rows (col_cell()).")
     return shared()
 
 

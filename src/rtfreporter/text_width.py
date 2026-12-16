@@ -22,7 +22,6 @@ def _char_width_in(font_lower: str, size_pt: float) -> float:
     base_w = {
         "courier": _COURIER_CHAR_W_PT_AT_12,
         "courier_new": _COURIER_CHAR_W_PT_AT_12,
-        "courier new": _COURIER_CHAR_W_PT_AT_12,
         "arial": _ARIAL_CHAR_W_PT_AT_12,
     }.get(font_lower, _COURIER_CHAR_W_PT_AT_12)  # fallback: treat as Courier
     return (base_w * size_pt / 12) / 72
@@ -41,20 +40,81 @@ def _font_key(font: str | None) -> str:
     from .config import _opt
 
     f = latin(font) or latin(_opt("font")) or "courier_new"
-    return f.strip().lower()
+    # R: tolower(gsub("[ -]+", "_", trimws(f)))
+    return re.sub(r"[ -]+", "_", f.strip()).lower()
+
+
+# Per-character widths (1/1000 em) of printable ASCII, codes 32..126, from the
+# font metrics R ships with grDevices (afm/Helvetica.afm.gz, whose widths are
+# Arial's, and afm/Times-Roman.afm.gz); R measures Arial and Times New Roman
+# with them (#740).
+_AFM_WIDTHS = {
+    "arial": (
+        278, 278, 355, 556, 556, 889, 667, 222, 333, 333, 389, 584, 278, 333, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+        1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+        222, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+        556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584),
+    "times": (
+        250, 333, 408, 500, 500, 833, 778, 333, 333, 333, 500, 564, 250, 333, 250, 278,
+        500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 278, 278, 564, 564, 564, 444,
+        921, 722, 667, 667, 722, 611, 556, 722, 722, 333, 389, 722, 611, 889, 722, 722,
+        556, 722, 667, 556, 611, 722, 722, 944, 722, 722, 611, 333, 278, 333, 469, 500,
+        333, 444, 500, 444, 500, 444, 333, 500, 500, 278, 278, 500, 278, 778, 500, 500,
+        500, 500, 333, 389, 278, 500, 500, 722, 500, 500, 444, 480, 200, 480, 541),
+}
+
+
+def _prop_family(key: str) -> str | None:
+    """A proportional family whose widths are known (R ``.prop_family()``)."""
+    if key in ("arial", "arial_mt", "arialmt", "helvetica"):
+        return "arial"
+    if key in ("times_new_roman", "timesnewroman", "times", "times_roman"):
+        return "times"
+    return None
+
+
+def _afm_widths(family: str):
+    """The family's ASCII widths, or ``None`` (R ``.afm_widths()``: the average
+    width is used then)."""
+    return _AFM_WIDTHS.get(family)
+
+
+def _prop_width_in(items, w, size_pt: float, wide: bool) -> list[float]:
+    """Width in inches, character by character: printable ASCII from the
+    table, any other character the width of ``n`` (two of them for an East
+    Asian wide character in a font with an east_asian slot)."""
+    from ._fonts import ea_wide_count
+
+    n_w = w[ord("n") - 32]
+    out = []
+    for t in items:
+        t = "" if t is None else str(t)
+        units = float(sum(w[ord(ch) - 32] if 32 <= ord(ch) <= 126 else n_w for ch in t))
+        if wide:
+            units += ea_wide_count(t) * n_w
+        out.append(units / 1000 * size_pt / 72)
+    return out
 
 
 def text_width_in(text, font: str | dict | None = None, font_size_half_points: int = 18) -> list[float]:
     """Estimate the display width, in inches, of one or more strings.
 
-    Reliable for Courier New (monospace); an average-width approximation for
-    proportional fonts (Arial).
+    For Courier New (monospace) every character is one width.  Arial and
+    Times New Roman (proportional) are measured character by character, from
+    the font metrics R ships (Helvetica, whose widths are Arial's, and
+    Times-Roman): an ``i`` is narrower than a ``W``.  Characters outside
+    printable ASCII take the width of an ``n``.
 
     Args:
-        text: A string or an iterable of strings (``None`` is treated as ``""``).
-        font: ``"courier_new"``, ``"courier"``, or ``"arial"``.  ``None``
-            (default) is the package font option (``rtfreporter_options()``).
-            Unrecognised values fall back to Courier New.
+        text: A string or an iterable of strings (``None`` is treated as
+            ``""``; a number is written as R's ``as.character()`` writes it).
+        font: ``"Courier New"``, ``"Courier"``, ``"Arial"`` (or
+            ``"Helvetica"``) or ``"Times New Roman"`` (or ``"Times"``); case,
+            spaces and hyphens do not matter.  ``None`` (default) is the
+            package font option (``rtfreporter_options()``).  Unrecognised
+            values fall back to Courier New.
         font_size_half_points: Font size in half-points (18 = 9pt).
 
     Returns:
@@ -62,14 +122,23 @@ def text_width_in(text, font: str | dict | None = None, font_size_half_points: i
         string in yields a single-element list.
     """
     items = [text] if isinstance(text, str) or text is None else list(text)
+    # R as.character(): a number is its shortest form (12.5 -> "12.5")
+    items = [None if t is None else (t if isinstance(t, str) else r_as_character(t))
+             for t in items]
     size_pt = float(font_size_half_points) / 2
-    char_w = _char_width_in(_font_key(font), size_pt)
+    key = _font_key(font)
     # a font with an east_asian slot sets CJK twice as wide as its Latin
     # letters, so a wide character counts as two (R .text_columns())
     from ._fonts import ea_wide_count, is_slotted
 
     f = font if font is not None else _opt_font()
     wide = is_slotted(f) and "east_asian" in f
+    prop = _prop_family(key)
+    if prop is not None:
+        w = _afm_widths(prop)
+        if w is not None:
+            return _prop_width_in(items, w, size_pt, wide)
+    char_w = _char_width_in(key, size_pt)
 
     def cols(t):
         t = "" if t is None else str(t)

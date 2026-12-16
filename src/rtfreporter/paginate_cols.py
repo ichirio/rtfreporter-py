@@ -18,6 +18,7 @@ table width by ``share(page) / share(reference)`` -- page 1's share under
 
 from __future__ import annotations
 
+import numbers
 import warnings
 from dataclasses import replace
 
@@ -63,10 +64,14 @@ def _page_row_keys(pages):
 
 
 def _indices(refs, names, arg) -> list[int]:
-    if isinstance(refs, (str, int)):
+    from ._rtext import check_col_ref
+
+    if not isinstance(refs, (list, tuple, range)):
         refs = [refs]
     out = []
     for ref in refs:
+        # a name or a whole position: not True, not 1.5 (R .resolve_col_indices())
+        check_col_ref(ref, len(names), f"`{arg}`")
         try:
             out.append(_resolve_col(ref, names))
         except ValueError as exc:
@@ -236,13 +241,13 @@ def _two_level_header(names, sep, carry_pos):
 def _every_at(first: RtfTable, every, keep) -> list[int] | None:
     """The columns to cut before, every ``every`` columns a block does not
     keep (R ``.every_at()``); ``None`` for a table no wider than one block."""
-    if isinstance(every, bool) or not isinstance(every, (int, float)) \
+    if isinstance(every, bool) or not isinstance(every, numbers.Real) \
             or every != int(every) or every < 1:
         raise ValueError("`every` is a positive number of columns.")
     k = int(every)
     names = first.column_names
     car = keep if keep is not None else (first.row_title or [0])
-    ci = set(_indices(car, names, "paginate_cols(keep)"))
+    ci = set(_indices(car, names, "paginate_cols(carry)"))
     rest = [j for j in range(len(names)) if j not in ci]
     if len(rest) <= k:
         return None
@@ -294,7 +299,7 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
             by = cut_by
     carry = keep
     if not isinstance(fit, bool):
-        raise ValueError("`paginate_cols(fit=)` is True (page 1's scale on every block) or "
+        raise ValueError("`paginate_cols(fit = )` is True (page 1's scale on every block) or "
                          "False (each column keeps its width).")
     if not isinstance(allow_span_break, bool):
         raise ValueError("`paginate_cols(allow_span_break=)` is True or False.")
@@ -316,25 +321,26 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
         return []
     bad = [i for i, p in enumerate(pages) if not isinstance(p, RtfTable)]
     if bad:
-        raise TypeError("`paginate_cols()` on a list expects every element to be an RtfTable "
-                        f"(as returned by as_rtftables()); element {bad[0]} is "
+        # R's message, its element counted from 1 as the style verbs' is
+        raise TypeError("`paginate_cols()` on a list expects every element to be an rtftable "
+                        f"(as returned by as_rtftables()); element {bad[0] + 1} is "
                         f"'{type(pages[bad[0]]).__name__}'.")
     names = pages[0].column_names
     n0 = len(names)
     for i, p in enumerate(pages):
         if p.ncols != n0:
             raise ValueError(f"`paginate_cols()` needs every page to have the same columns; "
-                             f"page 0 has {n0} and page {i} has {p.ncols}.")
+                             f"page 1 has {n0} and page {i + 1} has {p.ncols}.")
 
     carry_idx = (sorted(set(pages[0].row_title or [0])) if carry is None
-                 else sorted(set(_indices(carry, names, "paginate_cols(keep)"))))
+                 else sorted(set(_indices(carry, names, "paginate_cols(carry)"))))
     blocks = _resolve_blocks(at, cols, by, names, set(carry_idx))
 
     hdr_names = isinstance(col_header, str) and col_header == "names"
     if hdr_names:
         if not isinstance(by, str):
-            raise ValueError('`col_header="names"` needs `cut_by` to be the separator in the '
-                             'column names (e.g. cut_by="____").')
+            raise ValueError('`col_header = "names"` needs `cut_by` to be the separator in the '
+                             'column names (e.g. cut_by = "____").')
     elif col_header is not None:
         from .table import check_col_header_width
 

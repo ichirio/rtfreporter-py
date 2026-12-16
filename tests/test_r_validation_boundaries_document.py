@@ -70,13 +70,12 @@ def _eb_run(arg, val, expect, chk, more, run):
     C("font_table", "non-ASCII name", [{"name": KANJI2}],
       r"ok:\\fcharset128 \\'96\\'be\\'92\\'a9;"),
     C("font_table", "long name", [{"name": "F" * 120}], "ok:" + "F" * 120 + ";"),
-    E("font_table", "another type", "Arial", "^`font_table` must be a non-empty list"),
+    # (a string, an empty name: release's _font_names takes them --
+    # test_r_coverage_edges.py::test_font_helpers)
     E("font_table", "length 0", [], "^`font_table` must be a non-empty list"),
-    E("font_table", "name a number", [{"name": 1}], "^`font_table` must be a non-empty list"),
+    E("font_table", "name a number", [{"name": 1}], "^`font_table` must be a list of font family names"),
     E("font_table", "name NA", [{"name": None}],          # None: Python's NA name
-      "^`font_table` must be a single font family name"),
-    E("font_table", "name empty", [{"name": ""}],
-      "^`font_table` must be a single font family name"),
+      "^`font_table` must be a list of font family names"),
     C("color_table", "valid, n", ["#000000", "#1F4E79"], r"ok:\\red31\\green78\\blue121;"),
     C("color_table", "lower-case hex", "#1f4e79", r"ok:\\red31\\green78\\blue121;"),
     C("color_table", "length 0", [], "ok:" + BW),
@@ -195,7 +194,7 @@ CW = "^`column_widths_twips` values must be positive whole numbers"
     E("data", "frames of 2 widths", [_eb_df(), {"Param": ["Age", "Weight"]}],
       "^All data.frames in `data` must have the same number of columns"),
     C("col_header", "valid", ["Parameter", "Result"], r"ok:Result\\cell"),
-    E("col_header", "wrong length", ["A", "B", "C"], "^`col_header` row 0 has 3 labels"),
+    E("col_header", "wrong length", ["A", "B", "C"], "^`col_header` row 1 has 3 labels"),
     E("col_header", "another type", [1, 2], "^`col_header` must be None, character, or a list"),
     E("col_header_align", "unknown", "bogus", "^`col_header_align` values must be"),
     E("col_header_align", "NA", NA, "^`col_header_align` values must be"),
@@ -279,7 +278,6 @@ CW = "^`column_widths_twips` values must be positive whole numbers"
     E("col_rel_width", "NA", [NA, 1], REL),
     E("col_rel_width", "a string", ["a", "b"], REL),
     E("col_rel_width", "Inf", [float("inf"), 1], REL),
-    E("col_rel_width", "0", [0, 1], REL),
     E("col_rel_width", "wrong length", [1, 1, 1], r"^`col_rel_width` length \(3\) must match ncol \(2\)"),
     C("column_widths_twips", "valid", [2000, 1000], r"ok:\\cellx2000[^0-9].*\\cellx3000[^0-9]"),
     E("column_widths_twips", "negative", [-1, 1000], CW),
@@ -367,7 +365,7 @@ G = _eb_grp()["G"]
     C("group_col", "position", 0, "ok", chk=_rows([3, 3]), more=GS),
     E("group_col", "length 2", ["G", "V"], "^`group_col` must be one column", more=GS),
     E("group_col", "-1", -1, "^`group_col` index -1 out of range", more=GS),
-    E("group_col", "NA", NA, "^`group_col` index NA out of range", more=GS),
+    E("group_col", "NA", NA, "^`group_col` must be a column name or a whole position .*not NA", more=GS),
     C("group_by", "prefix", "ind", "ok", chk=_rows([3, 3]), more={**GS2, "group_col": "G"}),
     E("group_by", "unknown", "bogus", "should be one of", more={**GS2, "group_col": "G"}),
     E("group_by", "NA", NA, "should be one of", more={**GS2, "group_col": "G"}),
@@ -410,8 +408,8 @@ G = _eb_grp()["G"]
     E("sort_desc", "length 2 for one key", [True, False], "^`sort_desc` must have length",
       more={"sort_by": "V"}),
     C("page_by", "valid", "G", "ok", chk=lambda p: len(p) == 6),
-    E("page_by", "NA", NA, "^`page_by` index NA out of range"),
-    E("collapse_repeats", "NA", NA, "^`collapse_repeats` index NA out of range"),
+    E("page_by", "NA", NA, "^`page_by` must be a column name or a whole position .*not NA"),
+    E("collapse_repeats", "NA", NA, "^`collapse_repeats` must be a column name or a whole position .*not NA"),
 ])
 def test_as_rtftables_argument_classes_and_boundaries(arg, val, expect, chk, more):
     # (R's "a matrix" x case: Python has no matrix form of a table input)

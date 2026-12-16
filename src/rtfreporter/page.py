@@ -46,6 +46,20 @@ class Page:
         if self.orientation is not None and self.orientation not in ("landscape", "portrait"):
             raise ValueError('`orientation` must be "landscape" or "portrait".')
 
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_page>)`` writes: the size, then the margins."""
+        def num(v):
+            return "?" if v is None else f"{v:.15g}"
+
+        if self.width_in is not None or self.height_in is not None:
+            size = f"{num(self.width_in)} x {num(self.height_in)} in"
+        else:
+            size = f"{self.paper_size or 'letter'} ({self.orientation or 'landscape'})"
+        return (f"<rtf_page> {size} \n"
+                f"  margins (in): top {num(self.margin_top_in)}, "
+                f"bottom {num(self.margin_bottom_in)}, left {num(self.margin_left_in)}, "
+                f"right {num(self.margin_right_in)}")
+
     def geometry(self) -> dict:
         """Resolve to twips: orientation, width, height, margins, band distances."""
         orientation, width_twips, height_twips = _resolve_geometry(

@@ -142,8 +142,8 @@ def test_decision_table_refused_accepted_returned_whole():
         msg="Give either `by` + `formats`, or `signif` / `digits` -- not both.")
     err("A", by="stat", digits=1, formats=full,
         msg="Give either `by` + `formats`, or `signif` / `digits` -- not both.")
-    err("A", by="stat", msg="`fmt_numeric(by = )` needs a `formats` dict.")
-    err("A", by="stat", formats={}, msg="`fmt_numeric(by = )` needs a `formats` dict.")
+    err("A", by="stat", msg="`fmt_numeric(by=)` needs a `formats` dict.")
+    err("A", by="stat", formats={}, msg="`fmt_numeric(by=)` needs a `formats` dict.")
     # the keys "Mean" and "SD" have non-missing cells and no rule
     err(["A", "B"], by="stat", formats={"n": full["n"]}, msg="no format for 'Mean', 'SD'")
     err("A", by="stat", formats=full | {"Hdr": {"digits": 1, "signif": 2}},

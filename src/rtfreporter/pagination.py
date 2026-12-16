@@ -75,9 +75,9 @@ def _resolve_group(group_col, names: list[str]) -> int:
         return 0
     if isinstance(group_col, str) and group_col not in names:
         raise ValueError(f"`group_col` '{group_col}' not found in the table.")
-    from .adapters import _resolve_col_indices
+    from .adapters import _resolve_indices
 
-    return _resolve_col_indices([group_col], names, "group_col")[0]
+    return _resolve_indices([group_col], names, "group_col")[0]
 
 
 def _frames_from_pages(frame: Frame, pages) -> list[Frame]:
@@ -231,22 +231,49 @@ def resolve_split(split, **ctx) -> Callable[[Frame], list[Frame]]:
     raise TypeError("`split` must be a strategy name or a split callable.")
 
 
+def _custom_split_args(fn, ctx: dict) -> dict:
+    """The documented arguments R hands a custom split (``max_rows``,
+    ``group_col``, ``group_by``, ``cont_label``, ``min_group_rows``), as the
+    keyword arguments ``fn`` takes (all of them with ``**kwargs``)."""
+    import inspect
+
+    names = ("max_rows", "group_col", "group_by", "cont_label", "min_group_rows")
+    try:
+        params = inspect.signature(fn).parameters.values()
+    except (TypeError, ValueError):
+        return {}
+    if any(p.kind is p.VAR_KEYWORD for p in params):
+        return {k: ctx.get(k) for k in names}
+    takes = {p.name for p in params
+             if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)}
+    return {k: ctx.get(k) for k in names if k in takes}
+
+
 def run_split(split, frame: Frame, **ctx) -> list[Frame]:
-    """Resolve and apply a split, validating a custom callable's return value."""
+    """Resolve and apply a split, validating a custom callable's return value.
+
+    A custom split is called with the frame and, as keyword arguments, those
+    of R's documented arguments it takes (``max_rows``, ``group_col``,
+    ``group_by``, ``cont_label``, ``min_group_rows``).  It returns a
+    non-empty list of :class:`Frame` -- or a dict of them, whose keys name
+    the pages (R's named list).
+    """
     fn = resolve_split(split, **ctx)
-    result = fn(frame)
-    if not isinstance(result, (list, tuple)):
-        raise PaginationError(
-            "A split function must return a list of Frame objects; got "
-            f"{type(result).__name__}."
-        )
+    if not callable(split):
+        return fn(frame)
+    result = fn(frame, **_custom_split_args(fn, ctx))
+    msg = "A custom `split` function must return a non-empty list of Frame objects."
+    names = None
+    if isinstance(result, dict):
+        names, result = [str(k) for k in result], list(result.values())
+    if not isinstance(result, (list, tuple)) or not result:
+        raise PaginationError(f"{msg} Got {type(result).__name__}.")
     out: list[Frame] = []
-    for item in result:
+    for i, item in enumerate(result):
         if not isinstance(item, Frame):
-            raise PaginationError(
-                "A split function must return Frame objects; got a "
-                f"{type(item).__name__}."
-            )
+            raise PaginationError(f"{msg} Got a {type(item).__name__}.")
+        if names is not None:
+            item = Frame(item.column_names, item.rows, names[i], item.blank_rows)
         out.append(item)
     return out
 
@@ -267,10 +294,22 @@ def add_cont_label(data: Frame, label: str | None = None, cont_label: str = " (C
     chunk = as_frame(data)
     if not isinstance(label, str):
         raise TypeError("`label` must be a single string.")
-    from .table import _resolve_col
+    names = chunk.column_names
+    if isinstance(col, str):
+        if col not in names:
+            raise ValueError(f"`col` '{col}' not found in `data`.")
+        j = names.index(col)
+    else:
+        j = int(col)
+        if not 0 <= j < len(names):
+            raise ValueError(f"`col` index {j} out of range (0..{len(names) - 1}).")
+    # R: "" in a character column, NA in any other (a column with no value
+    # to tell by is taken as character)
+    def _blank(k):
+        vals = [r[k] for r in chunk.rows if r[k] is not None]
+        return "" if all(isinstance(v, str) for v in vals) else None
 
-    j = _resolve_col(col, chunk.column_names)
-    cont_row: list[Any] = ["" for _ in chunk.column_names]
+    cont_row: list[Any] = [_blank(k) for k in range(len(chunk.column_names))]
     cont_row[j] = f"{label}{cont_label}"
     return Frame(
         chunk.column_names,
@@ -315,9 +354,12 @@ def set_blank_rows(
         A :class:`Frame` with :attr:`~Frame.blank_rows` set (``None`` when the
         resolved position set is empty).
     """
+    from ._rtext import match_arg
     from .blank_rows import BEFORE_FIRST, BlankRowsByChange, BlankRowsByRule
     from .table import _resolve_blank_rows
 
+    # R's choices, in R's order (its message lists them so)
+    group_by = match_arg(group_by, ("auto", "indent", "value", "filled"), "group_by")
     frame = as_frame(data)
     names, rows = frame.column_names, frame.rows
     nrows = len(rows)
@@ -357,6 +399,9 @@ def set_blank_rows(
             # set_blank_rows() clips (rtftable() itself errors on one).
             if isinstance(it, int) and not isinstance(it, bool) and it >= nrows:
                 continue
+            if isinstance(it, (list, tuple)):
+                it = [x for x in it if x is not None and not (
+                    isinstance(x, int) and not isinstance(x, bool) and x >= nrows)]
             internal.update(_resolve_blank_rows(it, names, rows))
     if blank_row_first:
         internal.add(0)

@@ -180,10 +180,10 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
             a = [align] * nc if isinstance(align, str) else list(align)
             if len(a) != nc:
                 raise ValueError(
-                    f"`align` must have length 1 or {nc} (one per printed column)."
+                    f"`set_col_header(align=)` must have length 1 or {nc} (one per printed column)."
                 )
             if not all(v in _ALIGN for v in a):
-                raise ValueError('`align` values must be "left", "center", or "right".')
+                raise ValueError('`set_col_header(align=)` values must be "left", "center", or "right".')
             out.col_spec = [replace(out.col_spec[j], header_align=a[j]) for j in range(nc)]
         return out
 
@@ -319,7 +319,9 @@ def _match_value_rows(pages, values, by):
               "matches on the page name instead.", file=sys.stderr)
 
     def key_of_page(p):
-        return " + ".join(str(_page_key(p, a)) for a in by)
+        # a missing key (an unnamed page) is "" on both sides, so a `values`
+        # row with a missing key matches it, as R's paste() of NA with NA
+        return " + ".join(_as_text(_page_key(p, a)) for a in by)
 
     want = [" + ".join(_as_text(r[a]) for a in by) for r in records]
     rowmap = {}
@@ -329,9 +331,9 @@ def _match_value_rows(pages, values, by):
     for i, p in enumerate(pages):
         k = key_of_page(p)
         if k not in rowmap:
+            shown = "unnamed" if p.name is None else f'"{p.name}"'
             raise ValueError(
-                f"`values` has no row for page {i} "
-                f"({'unnamed' if p.name is None else repr(p.name)}).\n"
+                f"`values` has no row for page {i} ({shown}).\n"
                 f"  looked for {' + '.join(by)} = \"{k}\"\n"
                 "  values has: " + " | ".join(dict.fromkeys(want))
             )

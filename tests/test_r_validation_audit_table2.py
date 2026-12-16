@@ -176,7 +176,7 @@ def test_style_body_has_no_per_row_height_or_padding(a):
 def test_add_header_row_with_a_wrong_length_row_stops():
     t0 = rr.rtftable({"Item": ["x"], "A": ["1"], "B": ["2"]})
     _raises(lambda: rr.add_header_row(t0, ["a", "b"]),
-            "`col_header` row 0 has 2 labels but the table has 3 columns")
+            "`col_header` row 1 has 2 labels but the table has 3 columns")
     _raises(lambda: rr.add_header_row(t0, ["a", "b"]),
             'Give one label per column, or name the ones to change: {"Item": "..."}.')
     # a named row of fewer labels is a patch

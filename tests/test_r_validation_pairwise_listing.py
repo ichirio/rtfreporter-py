@@ -313,9 +313,9 @@ def test_decision_table_key_column_record_lines_blank_row_page():
         assert len(pages) == 2
         ks = [[row[p.column_names.index("K")] for row in p.rows] for p in pages]
         if key:
-            # (a blanked repeat is "", R's NA: both written as an empty cell)
-            assert ks[0] == ["K-1", "", "", ""]
-            assert ks[1] == ["K-1", "", "K-2", ""]
+            # (a blanked repeat is None, R's NA: written as an empty cell)
+            assert ks[0] == ["K-1", None, None, None]
+            assert ks[1] == ["K-1", None, "K-2", None]
         else:
             assert ks[0] == ["K-1", "", "K-1", ""]
             assert ks[1] == ["K-1", "", "K-2", ""]

@@ -204,7 +204,7 @@ def test_stub_cols_reads_the_values_as_text_a_missing_one_as_empty():
 def test_add_header_row_refuses_a_wrong_length_row_and_a_bad_position():
     t = rr.rtftable({"a": [1], "b": [2], "c": [3]})
     _raises(lambda: rr.add_header_row(t, ["A", "B"]),
-            "`col_header` row 0 has 2 labels but the table has 3 columns")
+            "`col_header` row 1 has 2 labels but the table has 3 columns")
     with pytest.raises(ValueError, match="should be one of"):
         rr.add_header_row(t, ["A", "B", "C"], position="middle")
 

@@ -95,7 +95,7 @@ def test_assemble_rtf_equivalence_classes_and_boundaries(eb3, tmp_path):
     two = "^`input_files` must be a list of paths with at least 2 elements"
     of = "^`output_file` must be a single non-empty file path"
     ow = "^`overwrite` must be True or False"
-    cv = "^`cover` must be None or a dict with the fields title"
+    cv = "^`cover` must be None or a dict with the keys title"
     ln = "^`toc` must be a list of labels the same length as `input_files`"
     lvl = "^A TOC entry's `level` must be a whole number from 1 to 3"
     tt = "^`toc_title` must be a single string"

@@ -230,10 +230,8 @@ def substitute_page_tokens(
     """
     from ._run_tokens import substitute_run_tokens
 
-    # `{{` / `}}` are literal braces in a band, as in a column header (R
-    # #876): escaped they read `\{\{` / `\}\}`; parked on a control character
-    # while the tokens are filled, then put back as one escaped brace.  A
-    # markup's own braces (`{\super ...}`) are not escaped, so never match.
+    # `{{` / `}}` are literal braces (R #876): the escaped `\{\{` / `\}\}` are
+    # parked while the tokens are filled, then put back as one escaped brace
     out = out.replace("\\{\\{", _BAND_BRACE_OPEN).replace("\\}\\}", _BAND_BRACE_CLOSE)
     out = substitute_run_tokens(out)
     if r"\{SECTION_PAGES\}" in out:

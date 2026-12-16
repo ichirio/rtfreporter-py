@@ -545,7 +545,7 @@ GF3 = {"split": "group_force", "max_rows": 3}
     O("stub", "a stub_spec()", _Lazy(lambda: rr.stub_spec(["SOC", "PT"], indent=2)),
       _stub_rows(2), more={"x": _H}),
     E("stub", "length 0", [], "^`vars` names no column", more={"x": _H}),
-    E("stub", "NA", NA, r"^`stub\(vars\)` index NA out of range", more={"x": _H}),
+    E("stub", "NA", NA, r"^`stub\(vars\)` must be a column name or a whole position .*not NA", more={"x": _H}),
     E("stub", "-1", [-1, 0], r"^`stub\(vars\)` index -1 out of range", more={"x": _H}),
     E("stub", "n", [0, 3], r"^`stub\(vars\)` index 3 out of range \(0\.\.2\)", more={"x": _H}),
     E("stub", "unknown name", ["SOC", "ZZ"], r"^`stub\(vars\)` column 'ZZ' not found",
@@ -652,7 +652,7 @@ def test_a_column_position_is_a_whole_number_in_range():
         r"^`paginate_cols\(at\)` " + WP + r" \(0\.\.3\), not 2\.7")
     err(lambda: rr.paginate_cols(rr.as_rtftables(wide), at=True), r"^`paginate_cols\(at\)` " + WP)
     # NA and out of range keep their message
-    err(lambda: rr.as_rtftables(h, stub=NA), r"^`stub\(vars\)` index NA out of range \(0\.\.2\)")
+    err(lambda: rr.as_rtftables(h, stub=NA), r"^`stub\(vars\)` must be a column name or a whole position \(0\.\.2\), not NA")
     err(lambda: rr.as_rtftables(h, stub=3), r"^`stub\(vars\)` index 3 out of range \(0\.\.2\)")
 
 

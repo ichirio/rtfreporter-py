@@ -33,7 +33,7 @@ def _is(v):
 
 # R: FT-FM107 [FR-FM146 FR-FM173]
 def test_zero_significant_digits_minimum_of_digits_and_signif():
-    dg = r"^`fmt_signif\(digits = \)` must be a single positive integer\."
+    dg = r"^`fmt_signif\(digits=\)` must be a single positive integer\."
     x = [123.456, 0.012345]
     cases = [
         ("digits", "1 (the minimum)", 1, _is(["123", "0.01"])),
@@ -50,8 +50,8 @@ def test_zero_significant_digits_minimum_of_digits_and_signif():
     def v_is(v):
         return lambda r: r["v"] == v
 
-    sg = r"^`fmt_numeric\(signif = \)` must be a single positive integer\."
-    dn = r"^`fmt_numeric\(digits = \)` must be a single non-negative integer\."
+    sg = r"^`fmt_numeric\(signif=\)` must be a single positive integer\."
+    dn = r"^`fmt_numeric\(digits=\)` must be a single non-negative integer\."
     by = {"by": "g"}
     cases = [
         ("signif", "1 (the minimum)", 1, v_is(["0.01", "6"])),

@@ -87,7 +87,8 @@ def compute_cellx(ncols: int, writable: int, tbl: RtfTable) -> list[int]:
     if tbl.column_widths_twips is not None:
         widths = [int(w) for w in tbl.column_widths_twips]
         if len(widths) != ncols:
-            raise ValueError("`column_widths_twips` length must match column count.")
+            raise ValueError(f"`column_widths_twips` length ({len(widths)}) "
+                             f"must match ncol ({ncols}).")
         return _cumsum(widths)
 
     if tbl.table_width_twips is not None:

@@ -48,7 +48,7 @@ def _check_color(color: str | None) -> None:
         return
     if not isinstance(color, str) or not _HEX_RE.match(color):
         raise ValueError(
-            "`color` must be None or a 6-digit hex string (e.g. '#FF0000')."
+            '`color` must be None or a 6-digit hex color string (e.g. "#FF0000").'
         )
 
 

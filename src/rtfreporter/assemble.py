@@ -21,6 +21,7 @@ from __future__ import annotations
 import csv
 import inspect
 import math
+import numbers
 import os
 import re
 from dataclasses import dataclass
@@ -68,6 +69,11 @@ def _toc_heading(label: str, level: int = 1) -> TocHeading:
 def _toc_entry(label: str, file=None, level: int = 2, number=None) -> TocEntry:
     """``number``: the "Table N" the file's title reader found, for the
     hanging style's split of the label (R ``.toc_entry()``)."""
+    if label is None or (isinstance(label, (list, tuple)) and len(label) != 1) or (
+            isinstance(label, float) and label != label):
+        raise ValueError("A TOC entry's `label` must be a single string, not NA.")
+    if isinstance(label, (list, tuple)):
+        label = label[0]
     level = _check_toc_level(level, 3, "entry")
     return TocEntry(label=str(label), file=file, level=level, number=number)
 
@@ -358,6 +364,29 @@ _TOC_PAGE_LINES = [
 ]
 
 
+_COVER_FIELDS = ("title", "subtitle", "date", "version", "meta")
+
+
+def _check_cover(cover) -> None:
+    """``cover``: ``None`` or a dict of the fields title, subtitle, date,
+    version (each one string, or ``None``) and meta (strings) (R
+    ``.check_assemble_args()``)."""
+    if cover is None:
+        return
+    if not isinstance(cover, dict) or not all(k in _COVER_FIELDS for k in cover):
+        raise ValueError("`cover` must be None or a dict with the keys title, subtitle, "
+                         "date, version and meta.")
+    for f in _COVER_FIELDS[:4]:
+        v = cover.get(f)
+        if v is not None and isinstance(v, (list, tuple, dict, set)):
+            raise ValueError(f"`cover.{f}` must be a single string.")
+    meta = cover.get("meta")
+    if meta is not None and (isinstance(meta, dict) or (
+            isinstance(meta, (list, tuple))
+            and any(isinstance(m, (list, tuple, dict, set)) for m in meta))):
+        raise ValueError("`cover.meta` must be a character vector (a list of strings).")
+
+
 def _build_cover_section(cover: dict) -> list[str]:
     blocks = [
         "\\sectd\\sbkpage\\lndscpsxn",
@@ -379,7 +408,9 @@ def _build_cover_section(cover: dict) -> list[str]:
         meta = [meta]
     if meta:
         blocks.append("{\\pard\\fs18\\par}")
-        for line in [m for m in meta if m is not None]:
+        for line in meta:
+            if line is None or (isinstance(line, float) and line != line):
+                continue
             blocks.append(f"{{\\pard\\qc\\fs20 {_toc_escape(line)}\\par}}")
     return blocks
 
@@ -415,13 +446,13 @@ def _toc_hanging(item: dict) -> int:
     h = item.get("hanging")
     if h is True:
         return 720
-    if isinstance(h, (int, float)) and not isinstance(h, bool):
+    if isinstance(h, numbers.Real) and not isinstance(h, bool):
         return int(h)
     return 0
 
 
 def _is_number(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return isinstance(v, numbers.Real) and not isinstance(v, bool)
 
 
 def _toc_style(x=None, where: str = "toc_style") -> dict:
@@ -733,7 +764,8 @@ def _build_toc_section(toc_entries, bookmarks, toc_title, toc_leader="dot",
             # one left stop, at the hang: where every wrapped line starts (R #1068)
             tabs = f"\\tx{indent + hang}"
         pg = 1
-        if entry_pages is not None and e["file_idx"] < len(entry_pages):
+        if (entry_pages is not None and e["file_idx"] < len(entry_pages)
+                and entry_pages[e["file_idx"]] is not None):
             pg = int(entry_pages[e["file_idx"]])
         lines.append(
             f"{{\\pard{indent_cmd}{ri_cmd}{_toc_char_cmd(style['entry'])}{tabs}"
@@ -797,18 +829,7 @@ def _check_assemble_args(output_file, overwrite, cover, toc_title, bookmark_pref
                          "and `_`.")
     if book_page is not None and not isinstance(book_page, str):
         raise ValueError("`book_page` must be None or a single string.")
-    if cover is None:
-        return
-    if not isinstance(cover, dict) or not all(k in _COVER_FIELDS for k in cover):
-        raise ValueError("`cover` must be None or a dict with the fields title, subtitle, "
-                         "date, version and meta.")
-    for k in _COVER_FIELDS[:4]:
-        v = cover.get(k)
-        if v is not None and not isinstance(v, (str, int, float)):
-            raise ValueError(f"`cover.{k}` must be a single string.")
-    meta = cover.get("meta")
-    if meta is not None and not isinstance(meta, (str, list, tuple)):
-        raise ValueError("`cover.meta` must be a list of strings.")
+    _check_cover(cover)
 
 
 def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
@@ -898,7 +919,6 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
         toc = _check_toc_table(toc)
         if input_files is None:
             input_files = [r["file"] for r in toc]
-
     if (not isinstance(input_files, (list, tuple))
             or not all(f is None or isinstance(f, (str, os.PathLike)) for f in input_files)
             or len(input_files) < 2):

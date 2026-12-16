@@ -72,19 +72,19 @@ def test_drop_reindexes_spanning_header():
 def test_collapse_blanks_repeats():
     df = pd.DataFrame({"g": ["A", "A", "B"], "v": [1, 2, 3]})
     t = rr.as_rtftable(df, collapse_repeats="g")
-    assert [r[0] for r in t.rows] == ["A", "", "B"]
+    assert [r[0] for r in t.rows] == ["A", None, "B"]  # R: NA
 
 
 def test_collapse_multiple_columns():
     df = pd.DataFrame({"a": ["x", "x"], "b": ["y", "y"]})
     t = rr.as_rtftable(df, collapse_repeats=["a", "b"])
-    assert t.rows[1][0] == "" and t.rows[1][1] == ""
+    assert t.rows[1][0] is None and t.rows[1][1] is None
 
 
 def test_collapse_resets_on_change():
     df = pd.DataFrame({"g": ["A", "B", "B"]})
     t = rr.as_rtftable(df, collapse_repeats="g")
-    assert [r[0] for r in t.rows] == ["A", "B", ""]
+    assert [r[0] for r in t.rows] == ["A", "B", None]
 
 
 # -- group-by / blank rows ----------------------------------------------------
@@ -137,11 +137,12 @@ def test_stub_indent_width():
     assert not leaf.startswith("  "), "a plain space would collapse in Word"
 
 
-def test_stub_of_one_column_is_the_column_renamed():
-    # As R's stub_cols(): one column is the stub as it is, named `label` (TB769).
+def test_stub_of_one_column_is_the_column_itself():
+    # As R's stub_cols(): one column has nothing to fold; it is the stub as it is.
     df = pd.DataFrame({"Group": ["A", "B"], "Val": [1, 2]})
     t = rr.as_rtftable(df, stub=rr.stub_spec(["Group"], label=""))
     assert t.column_names == ["", "Val"]
+    assert [r[0] for r in t.rows] == ["A", "B"]
 
 
 # -- col-header-from-names ----------------------------------------------------
