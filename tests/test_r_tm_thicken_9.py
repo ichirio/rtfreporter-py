@@ -605,3 +605,206 @@ def test_add_cont_label_prepends_one_row():
     assert _err(rr.add_cont_label, df, "B", col="nope") == "`col` 'nope' not found in `data`."
     assert _err(rr.add_cont_label, df, "B", col=8) == "`col` index 8 out of range (0..4)."
     assert _err(rr.add_cont_label, df, ["A", "B"]) == "`label` must be a single string."
+
+
+# ---- set_col_header(), add_header_row() ---------------------------------------------
+
+# R: FT-TB5924 [FR-TB212]
+def test_set_col_header_replaces_the_whole_header():
+    d = {"x": ["q", "q"], "soc": ["S1", "S1"], "pt": ["a", "b"], "n": ["1", "2"], "m": ["3", "4"]}
+    pg = rr.as_rtftables(d, drop_cols="x", stub=rr.stub_spec(["soc", "pt"]))[0]
+    assert pg.column_names == ["soc / pt", "n", "m"]
+    old = rr.set_col_header(pg, [rr.col_cell([1, 2], "Old")], ["L", "N", "M"])
+    assert len(old.col_header) == 2
+    new = rr.set_col_header(old, ["Lab", "N2", "M2"])
+    assert isinstance(new, rr.RtfTable)
+    assert _hdr(new) == [["Lab", "N2", "M2"]]
+    assert new.rows == pg.rows
+    r = _render(new)
+    assert _tx(r[0]) == ["Lab", "N2", "M2"]
+    assert _tx(r[2])[-2:] == ["1", "3"]
+    by_pos = rr.set_col_header(pg, [rr.col_cell([1, 2], "S")], ["Lab", "N", "M"])
+    by_name = rr.set_col_header(pg, [rr.col_cell(["n", "m"], "S")], ["Lab", "N", "M"])
+    assert _hdr(by_name) == _hdr(by_pos)
+    assert _hdr(by_pos)[0][1] == (1, 2, "S")
+    first = rr.set_col_header(pg, [rr.col_cell("soc / pt", "First")])
+    assert _hdr(first)[0][0] == (0, 0, "First")
+    assert _hdr(rr.set_col_header(pg, [rr.col_cell(0, "First")])) == _hdr(first)
+    for nm in ("x", "soc"):
+        assert f'`pos` column name "{nm}" not found in data columns.' in _err(
+            rr.set_col_header, pg, [rr.col_cell(nm, "X")])
+    assert "`pos` 3-3 outside data column range 0..2." in _err(
+        rr.set_col_header, pg, [rr.col_cell(3, "X")])
+
+
+# R: FT-TB5925 [FR-TB213]
+def test_set_col_header_row_forms():
+    t3 = rr.rtftable({"A": ["1"], "B": ["2"], "C": ["3"]})
+    assert _hdr(rr.set_col_header(t3, ["a", "b", "c"])) == [["a", "b", "c"]]
+    sp = rr.set_col_header(t3, [rr.col_cell([1, 2], "Top")])
+    assert _hdr(sp) == [[(0, 0, ""), (1, 2, "Top")]]
+    pre = rr.set_col_header(t3, rr.rtf_col_header([rr.col_cell([0, 2], "All")], ["a", "b", "c"]))
+    assert _hdr(pre) == [[(0, 2, "All")], ["a", "b", "c"]]
+    three = rr.set_col_header(t3, [rr.col_cell([0, 2], "Study")], [rr.col_cell([1, 2], "Arm")],
+                              ["a", "b", "c"])
+    h = _hdr(three)
+    assert len(h) == 3
+    assert h[0][0][2] == "Study"
+    assert h[1][1][2] == "Arm"
+    assert h[2] == ["a", "b", "c"]
+    two = rr.set_col_header(t3, ["t1", "t2", "t3"], ["b1", "b2", "b3"])
+    assert _hdr(two) == [["t1", "t2", "t3"], ["b1", "b2", "b3"]]
+    r = _render(two)
+    assert _tx(r[0]) == ["t1", "t2", "t3"]
+    assert _tx(r[1]) == ["b1", "b2", "b3"]
+    assert _tx(r[2]) == ["1", "2", "3"]
+    r3 = _render(three)
+    assert _tx(r3[0]) == ["Study"]
+    assert _tx(r3[1]) == ["", "Arm"]
+    assert _tx(r3[2]) == ["a", "b", "c"]
+
+
+# R: FT-TB5926 [FR-TB216]
+def test_col_cell_pos_forms_and_selector_errors():
+    d = (["lab", "T1__n", "T1__p", "T2__n", "T2__p"], [["x", "1", "2", "3", "4"]])
+    tb = rr.rtftable(d)
+    lab = ["l", "n", "p", "n", "p"]
+
+    def cells(pos):
+        return _hdr(rr.set_col_header(tb, [rr.col_cell(pos, "S")], lab))[0]
+    assert cells("T2__n")[1] == (3, 3, "S")
+    assert cells(3)[1] == (3, 3, "S")
+    assert cells(["T1__n", "T2__n"])[1] == (1, 3, "S")
+    assert cells([1, 3])[1] == (1, 3, "S")
+    assert cells([1.0, 2.0])[1] == (1, 2, "S")
+    assert cells(rr.col_key("T1", sep="__", part=0))[1] == (1, 2, "S")
+    assert cells(lambda nm: [n.startswith("T2") for n in nm])[1] == (3, 4, "S")
+    assert cells(lambda nm: [n in ("T1__p", "T2__n") for n in nm])[1] == (2, 3, "S")
+    assert 'col_key("zzz") matched no data columns.' in _err(
+        rr.set_col_header, tb, [rr.col_cell(rr.col_key("zzz", sep="__", part=0), "S")], lab)
+    assert ('col_key("n") matched non-adjacent data columns (1, 3); a header cell can only span '
+            'a contiguous range.') in _err(
+        rr.set_col_header, tb, [rr.col_cell(rr.col_key("n", sep="__", part=1), "S")], lab)
+    assert ("matched non-adjacent data columns (0, 4); a header cell can only span a "
+            "contiguous range.") in _err(
+        rr.set_col_header, tb, [rr.col_cell(lambda nm: [n in ("lab", "T2__p") for n in nm],
+                                             "S")], lab)
+    assert "matched no data columns." in _err(
+        rr.set_col_header, tb, [rr.col_cell(lambda nm: [False] * len(nm), "S")], lab)
+
+
+def _period_pages(**kw):
+    d = {"period": ["P1", "P1", "P2", "P2"], "lab": ["x", "y", "z", "w"], "v1": ["1"] * 4,
+         "v2": ["2"] * 4}
+    return rr.as_rtftables(d, split="by_value", group_col="period", drop_cols="period", **kw)
+
+
+# R: FT-TB5927 [FR-TB222]
+def test_set_col_header_values_fill():
+    pg = _period_pages()
+    assert [p.name for p in pg] == ["P1", "P2"]
+    hh = rr.rtf_col_header([rr.col_cell([1, 2], "Grp (N={n}) {{lit}}")], ["Lab", "a {x}", "b"])
+    vals = [{"group": "P2", "n": 20, "x": "X2"}, {"group": "P1", "n": 10, "x": "X1"}]
+    out = rr.set_col_header(pg, hh, values=vals)
+    assert [p.name for p in out] == ["P1", "P2"]
+    assert _hdr(out[0])[0][1] == (1, 2, "Grp (N=10) {lit}")
+    assert _hdr(out[1])[0][1] == (1, 2, "Grp (N=20) {lit}")
+    assert _hdr(out[0])[1] == ["Lab", "a X1", "b"]
+    assert _hdr(out[1])[1] == ["Lab", "a X2", "b"]
+    tok = ["PAGE", "TOTAL_PAGES", "BOOK_PAGE", "AUTO_PAGE", "AUTO_TOTAL_PAGES", "PROGRAM",
+           "PROGRAM_FULL", "DATETIME"]
+    toks = " ".join("{" + t + "}" for t in tok)
+    hh2 = rr.rtf_col_header([rr.col_cell([1, 2], "N={n} " + toks)], ["Lab", "a", "b"])
+    o2 = rr.set_col_header(pg, hh2, values=[{k: v[k] for k in ("group", "n")} for v in vals])
+    assert _hdr(o2[0])[0][1][2] == "N=10 " + toks
+    assert "no value for `{x}`" in _err(
+        rr.set_col_header, pg, hh, values=[{k: v[k] for k in ("group", "n")} for v in vals])
+    assert "`values` row 2 matched no page: P3." in _err(
+        rr.set_col_header, pg, hh, values=vals + [{"group": "P3", "n": 1, "x": "z"}])
+    assert '`values` has no row for page 1 ("P2").' in _err(
+        rr.set_col_header, pg, hh, values=vals[1:])
+
+
+# R: FT-TB5928 [FR-TB223] (by = "name" matches R's unique list names; a
+# Python page's .name is its base name: docs/r-differences.md, so it is not ported)
+def test_set_col_header_by_axes():
+    d = {"period": ["P1", "P1", "P2", "P2"], "pg": ["1", "2", "1", "2"],
+         "lab": ["x", "y", "z", "w"], "v1": ["1"] * 4, "v2": ["2"] * 4}
+    pg = rr.as_rtftables(d, split="by_value", group_col="period", page_by="pg",
+                         drop_cols=["pg", "period"])
+    hh = rr.rtf_col_header([rr.col_cell([1, 2], "N={n}")], ["Lab", "a", "b"])
+
+    def lab(o):
+        return [_hdr(p)[0][1][2] for p in o]
+    g = [{"group": "P2", "n": 20}, {"group": "P1", "n": 10}]
+    assert lab(rr.set_col_header(pg, hh, values=g)) == ["N=10", "N=10", "N=20", "N=20"]
+    assert lab(rr.set_col_header(pg, hh, values=g, by="group")) == ["N=10", "N=10", "N=20",
+                                                                     "N=20"]
+    r = [{"rows": "2", "n": 2}, {"rows": "1", "n": 1}]
+    assert lab(rr.set_col_header(pg, hh, values=r, by="rows")) == ["N=1", "N=2", "N=1", "N=2"]
+    gr = [{"group": "P1", "rows": "1", "n": 1}, {"group": "P2", "rows": "1", "n": 2},
+          {"group": "P1", "rows": "2", "n": 3}, {"group": "P2", "rows": "2", "n": 4}]
+    assert lab(rr.set_col_header(pg, hh, values=gr, by=["group", "rows"])) == [
+        "N=1", "N=3", "N=2", "N=4"]
+    assert lab(rr.set_col_header(pg, hh, values=gr, by=["rows", "group"])) == [
+        "N=1", "N=3", "N=2", "N=4"]
+    assert "`values` has no key column `rows`." in _err(rr.set_col_header, pg, hh, values=g,
+                                                         by="rows")
+    assert '`by`: "zzz" is not a page axis (group, rows, name).' in _err(
+        rr.set_col_header, pg, hh, values=[{"zzz": "a", "n": 1}], by="zzz")
+
+
+# R: FT-TB5929 [FR-TB227]
+def test_set_col_header_on_a_list_and_several_frames():
+    d = {"g": ["a", "a", "b"], "v": ["1", "2", "3"]}
+    pg = rr.as_rtftables(d, split="by_value", group_col="g")
+    out = rr.set_col_header(pg, ["G", "V"])
+    assert isinstance(out, list)
+    assert [p.name for p in out] == ["a", "b"]
+    for p in out:
+        assert isinstance(p, rr.RtfTable)
+        assert _hdr(p) == [["G", "V"]]
+    assert _col(out[0], "v") == ["1", "2"]
+    assert _col(out[1], "v") == ["3"]
+    two = rr.set_col_header(pg, [rr.col_cell([0, 1], "Top")], ["G", "V"])
+    assert _hdr(two[0]) == _hdr(two[1])
+    assert len(two[0].col_header) == 2
+    un = rr.set_col_header([rr.rtftable(d), rr.rtftable(d)], ["G", "V"])
+    assert [p.name for p in un] == [None, None]
+    d1 = {"Item": ["Age"], "A": ["1"], "B": ["3"]}
+    d2 = {"Item": ["Sex"], "A": ["2"], "B": ["4"]}
+    m = rr.set_col_header(rr.rtftable([d1, d2]), ["i1", "p1", "d1"], ["i2", "p2", "d2"])
+    assert len(m.col_header_list) == 2
+    for h in m.col_header_list:
+        assert [x.labels for x in h] == [["i1", "p1", "d1"], ["i2", "p2", "d2"]]
+    texts = [_tx(ln) for ln in _render(m)]
+    assert texts.count(["i1", "p1", "d1"]) == 2
+    assert texts.count(["i2", "p2", "d2"]) == 2
+
+
+# R: FT-TB5930 [FR-TB232 FR-TB233]
+def test_add_header_row_forms_and_position():
+    t3 = rr.rtftable({"a": ["1"], "b": ["2"], "c": ["3"]})
+    top = rr.add_header_row(t3, ["A", "B", "C"])
+    assert _hdr(top) == [["A", "B", "C"], ["a", "b", "c"]]
+    assert _hdr(rr.add_header_row(t3, ["A", "B", "C"], position="top")) == _hdr(top)
+    bot = rr.add_header_row(t3, ["A", "B", "C"], position="bottom")
+    assert _hdr(bot) == [["a", "b", "c"], ["A", "B", "C"]]
+    named = rr.add_header_row(t3, {"c": "C2", "a": "A2"})
+    assert _hdr(named)[0] == ["A2", "b", "C2"]
+    sp = rr.add_header_row(t3, [rr.col_cell([1, 2], "Span")])
+    assert _hdr(sp)[0] == [(0, 0, ""), (1, 2, "Span")]
+    assert _hdr(sp)[1] == ["a", "b", "c"]
+    both = rr.add_header_row(rr.add_header_row(t3, ["T1", "T2", "T3"]), ["B1", "B2", "B3"],
+                             position="bottom")
+    assert _hdr(both) == [["T1", "T2", "T3"], ["a", "b", "c"], ["B1", "B2", "B3"]]
+    r = _render(both)
+    assert [_tx(x) for x in r[:4]] == [["T1", "T2", "T3"], ["a", "b", "c"], ["B1", "B2", "B3"],
+                                      ["1", "2", "3"]]
+    own = rr.set_col_header(t3, ["x", "y", "z"])
+    assert _hdr(rr.add_header_row(own, ["A", "B", "C"])) == [["A", "B", "C"], ["x", "y", "z"]]
+    assert _hdr(rr.add_header_row(own, ["A", "B", "C"], position="bottom")) == [
+        ["x", "y", "z"], ["A", "B", "C"]]
+    assert "position" in _err(rr.add_header_row, t3, ["A", "B", "C"], position="middle")
+    assert "has 2 labels but the table has 3 columns" in _err(rr.add_header_row, t3, ["A", "B"])
+    assert 'unknown column name "zz"' in _err(rr.add_header_row, t3, {"zz": "A"})

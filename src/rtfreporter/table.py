@@ -151,7 +151,8 @@ def _check_col_cell_pos(pos) -> None:
     parts = list(pos) if isinstance(pos, (list, tuple)) else [pos]
     ok = 1 <= len(parts) <= 2 and all(
         isinstance(p, str) or
-        (isinstance(p, int) and not isinstance(p, bool)) for p in parts)
+        (isinstance(p, (int, float)) and not isinstance(p, bool) and float(p).is_integer())
+        for p in parts)
     if not ok:
         raise ValueError("`pos` must be a number or a column name of length 1 or 2, "
                          "or a selector function such as col_key().")
@@ -453,6 +454,7 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
     if isinstance(col_header, (list, tuple)) and col_header and all(
         isinstance(c, str) for c in col_header
     ):
+        _check_label_row_length(col_header, 1, ncols, names)
         return [HeaderRow(kind="labels", labels=_pad_labels(list(col_header), ncols))]
 
     # A single named label row (R #453).
@@ -465,7 +467,7 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
 
     # Otherwise a list of rows.
     rows: list[HeaderRow] = []
-    for row in col_header:
+    for i, row in enumerate(col_header, start=1):
         if _is_span_row(row):
             rows.append(_span_header_row(row, names))
         elif isinstance(row, HeaderRow):
@@ -474,8 +476,21 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
             rows.append(_named_label_row(row, names))
         else:
             labels = [("" if x is None else str(x)) for x in row]
+            _check_label_row_length(labels, i, ncols, names)
             rows.append(HeaderRow(kind="labels", labels=_pad_labels(labels, ncols)))
     return rows
+
+
+def _check_label_row_length(row, i: int, ncols: int, names: list[str]) -> None:
+    """A positional label row gives one label per column (R
+    ``.check_label_row_length()``, #594 E4); a single label is allowed."""
+    if len(row) > 1 and len(row) != ncols:
+        cols = f" ({', '.join(names)})" if names else ""
+        raise ValueError(
+            f"`col_header` row {i} has {len(row)} label{'' if len(row) == 1 else 's'} but the "
+            f"table has {ncols} column{'' if ncols == 1 else 's'}{cols}.  Give one label per "
+            f"column, or name the ones to change: {{\"{names[0] if names else 'col'}\": "
+            '"..."}.')
 
 
 def _named_label_row(row: dict, names: list[str]) -> HeaderRow:
