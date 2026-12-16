@@ -1393,8 +1393,8 @@ def _section_header(h, ncols, names) -> list[HeaderRow]:
 
 def _multi_blank_rows(blank_rows) -> list[int]:
     """Blank rows of a table of several data frames: positions only, applied
-    within each (R multi-DF ``blank_rows``).  ``AFTER_LAST`` is kept and, as
-    in R (its ``-1``), writes nothing there."""
+    within each (R multi-DF ``blank_rows``).  ``AFTER_LAST`` is kept as
+    ``-1``: after the last row of each (R #1196)."""
     from .blank_rows import AFTER_LAST, BEFORE_FIRST, BlankRowsByChange, BlankRowsByRule
 
     if blank_rows is None:

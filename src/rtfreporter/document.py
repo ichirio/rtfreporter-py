@@ -1336,8 +1336,11 @@ def _as_table_list(tables) -> list:
     if isinstance(tables, dict):
         return [tables]
     if isinstance(tables, (list, tuple)):
-        # A list of row-dicts is a single table; a list of frames/tables is many.
-        if tables and isinstance(tables[0], dict):
+        # A list of row-dicts (dicts of scalars) is a single table; a list of
+        # frames/tables -- a dict of columns is a frame -- is many.
+        from .table import _is_frame_like
+
+        if tables and isinstance(tables[0], dict) and not _is_frame_like(tables[0]):
             return [tables]
         return list(tables)
     return [tables]
