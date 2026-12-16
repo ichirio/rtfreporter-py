@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 
 from . import _commands as C
-from ._rtext import r_as_character
+from ._rtext import check_token_vector, r_as_character
 
 # Markup token vocabulary.
 _MARKUP_TOKENS = frozenset({"script", "relational"})
@@ -27,13 +27,14 @@ def resolve_markup(markup: str | list[str] | set[str] | None) -> frozenset[str]:
     """
     if markup is None:
         return frozenset({"script"})
-    if isinstance(markup, str):
-        items = [markup]
-    else:
-        items = list(markup)
+    if isinstance(markup, (set, frozenset)):
+        markup = sorted(markup)
+    allowed = 'c("script", "relational") (or "all" / "none" / None)'
+    items = check_token_vector(markup, "markup", allowed)
     out: set[str] = set()
-    for item in items:
-        item = str(item).strip().lower()
+    bad = []
+    for raw in items:
+        item = raw.strip().lower()
         if item == "all":
             out |= set(_MARKUP_TOKENS)
         elif item == "none":
@@ -41,10 +42,9 @@ def resolve_markup(markup: str | list[str] | set[str] | None) -> frozenset[str]:
         elif item in _MARKUP_TOKENS:
             out.add(item)
         else:
-            raise ValueError(
-                f"Unknown markup token {item!r}; use 'script', 'relational', "
-                "'all', or 'none'."
-            )
+            bad.append(raw)
+    if bad:
+        raise ValueError(f"`markup` must be a subset of {allowed}; got: {', '.join(bad)}")
     return frozenset(out)
 
 

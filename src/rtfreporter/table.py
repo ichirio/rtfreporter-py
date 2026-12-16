@@ -473,6 +473,8 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
             rows.append(row)
         elif isinstance(row, dict):
             rows.append(_named_label_row(row, names))
+        elif not isinstance(row, (list, tuple)):
+            raise ValueError("`col_header` must be None, character, or a list.")
         else:
             labels = [("" if x is None else str(x)) for x in row]
             _check_label_row_length(labels, i, ncols, names)
@@ -602,8 +604,8 @@ def _normalize_row_title(row_title, ncols: int, names: list[str]) -> list[int]:
         bad = [r for r in refs if r not in names]
         if bad:
             raise ValueError(f"`row_title` column(s) not found in data: {', '.join(bad)}")
-    elif all(isinstance(r, (int, float)) and not is_logical(r) for r in refs):
-        if any(r != r or r < 0 or r > ncols - 1 for r in refs):
+    elif all(isinstance(r, (int, float)) and not is_logical(r) and r == r for r in refs):
+        if any(r < 0 or r > ncols - 1 for r in refs):
             raise ValueError(f"`row_title` indices must be within 0..{ncols - 1}.")
     else:
         raise ValueError("`row_title` must be None, an integer vector, or column names.")
@@ -1108,6 +1110,34 @@ class RtfTable:
         return rtf_header_source(self, *args, **kwargs)
 
 
+def _check_widths(w, ncols: int) -> list[int]:
+    """``column_widths_twips``: one positive whole number of twips per column
+    (R ``.compute_cellx()``'s check, made here)."""
+    from ._rtext import _is_whole
+
+    w = list(w) if isinstance(w, (list, tuple)) else [w]
+    if len(w) != ncols:
+        raise ValueError(f"`column_widths_twips` length ({len(w)}) must match ncol ({ncols}).")
+    if not all(_is_whole(x) and x > 0 for x in w):
+        raise ValueError("`column_widths_twips` values must be positive whole numbers (twips).")
+    return [int(x) for x in w]
+
+
+def _check_rel_widths(w, ncols: int) -> list[float]:
+    """``col_rel_width``: one positive finite number per column (R
+    ``.compute_cellx()``'s check, made here)."""
+    import math
+
+    from ._rtext import _is_number
+
+    w = list(w) if isinstance(w, (list, tuple)) else [w]
+    if len(w) != ncols:
+        raise ValueError(f"`col_rel_width` length ({len(w)}) must match ncol ({ncols}).")
+    if not all(_is_number(x) and math.isfinite(x) and x > 0 for x in w):
+        raise ValueError("`col_rel_width` values must be positive.")
+    return [float(x) for x in w]
+
+
 def _check_rtftable_args(a: dict) -> None:
     """rtftable()'s argument checks, with R's messages."""
     from ._rtext import _is_whole, check_flag, check_twips
@@ -1126,13 +1156,16 @@ def _check_rtftable_args(a: dict) -> None:
                          "(half-points).")
     cha = a["col_header_align"]
     if cha is not None:
-        vals = [cha] if isinstance(cha, str) else list(cha)
+        vals = list(cha) if isinstance(cha, (list, tuple)) else [cha]
         if not all(v in ("left", "center", "right") for v in vals):
             raise ValueError('`col_header_align` values must be "left", "center", '
                              'or "right".')
     brn = a["blank_row_normalize"]
-    if brn is not None and brn != "none":
-        vals = [brn] if isinstance(brn, str) else list(brn)
+    if brn is not None:
+        from ._rtext import check_token_vector
+        vals = check_token_vector(brn, "blank_row_normalize",
+                                  'c("detect", "collapse") (or "none" / None)')
+        vals = [] if vals == ["none"] else vals
         bad = [v for v in vals if v not in ("detect", "collapse")]
         if bad:
             raise ValueError('`blank_row_normalize` must be a subset of c("detect", '
@@ -1379,16 +1412,16 @@ def rtftable(
         raise ValueError("`cell_valign` must be 'top', 'center', or 'bottom'.")
 
     if column_widths_twips is not None:
-        column_widths_twips = [int(w) for w in column_widths_twips]
-        if len(column_widths_twips) != ncols:
-            raise ValueError("`column_widths_twips` length must match column count.")
+        column_widths_twips = _check_widths(column_widths_twips, ncols)
     if col_rel_width is not None:
-        col_rel_width = [float(w) for w in col_rel_width]
-        if len(col_rel_width) != ncols:
-            raise ValueError("`col_rel_width` length must match column count.")
+        col_rel_width = _check_rel_widths(col_rel_width, ncols)
 
-    if cell_styles is not None and len(cell_styles) != len(rows):
-        raise ValueError("`cell_styles` length must equal the number of data rows.")
+    if cell_styles is not None:
+        if not isinstance(cell_styles, (list, tuple)):
+            raise ValueError("`cell_styles` must be a list (one element per data row) or None.")
+        if len(cell_styles) != len(rows):
+            raise ValueError(f"`cell_styles` length ({len(cell_styles)}) must equal the "
+                             f"number of data rows ({len(rows)}).")
 
     return RtfTable(
         column_names=column_names,

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import os
+import re
 from dataclasses import dataclass, replace
 from typing import Literal
 
@@ -49,23 +50,35 @@ def _font_names(font_table) -> list | None:
 
     if font_table is None:
         return None
-    if isinstance(font_table, str):
-        font_table = [font_table]
-    if not font_table:
-        raise ValueError(
-            "`font_table` must be a non-empty list of fonts, each a list with a `name`: "
-            "a family name, or a named vector of them per script slot, e.g. "
-            '[{"name": "Arial"}].')
+    msg = ("`font_table` must be a non-empty list of fonts, each a list with a `name`: "
+           "a family name, or a named vector of them per script slot, e.g. "
+           '[{"name": "Arial"}].')
+    if not isinstance(font_table, (list, tuple)) or not font_table:
+        raise ValueError(msg)
     names = []
     for f in font_table:
         if isinstance(f, dict) and "name" in f and not set(f) & set(FONT_SLOTS):
             f = f.get("name")
+        if f is None:                   # R's NA name: not a family name
+            f = ""
         if not isinstance(f, (str, dict)):
-            raise ValueError("`font_table` must be a list of font family names.")
-        if f == "":
-            continue
+            raise ValueError(msg)
         names.append(check_font(f, "font_table"))
     return names or None
+
+
+def _check_color_table(x) -> list[str] | None:
+    """``color_table``: "#RRGGBB" colours, a single one as a string (R
+    ``.check_color_table()``)."""
+    if x is None:
+        return None
+    if isinstance(x, str):
+        x = [x]
+    if (not isinstance(x, (list, tuple))
+            or not all(isinstance(c, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", c) for c in x)):
+        raise ValueError("`color_table` must be a character vector of 6-digit hex colours "
+                         'such as "#1F4E79".')
+    return list(x) or None
 
 
 #: The slots ``font_lang`` tags (R ``.FONT_SLOTS`` without ``hansi``, which
@@ -213,7 +226,7 @@ class RtfDocument:
         self.file = file
         #: The document's :func:`~rtfreporter.rtf_style`, or ``None``.
         self.style = check_style_arg(style, "rtf_document")
-        self.color_table = list(color_table) if color_table else None
+        self.color_table = _check_color_table(color_table)
         self._sections: list[dict] = []
         self._pages: list[dict] = []
         #: Block-level style for the title / footnote blocks (R #292 / #296):
@@ -1585,6 +1598,8 @@ def _resolve_sections(report: _Report) -> list[dict]:
 
 def _generate(report: _Report) -> str:
     geo = report.page.geometry()
+    from .page import check_page_writable
+    check_page_writable(geo)
     fmt = report.doc_defaults
     # per-element widths (#291): the style's, else the option's; None keeps
     # each block's default, "content" (R)
