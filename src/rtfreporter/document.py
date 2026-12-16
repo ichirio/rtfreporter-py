@@ -11,6 +11,7 @@ of ``R/generate_rtfreport.R``.
 from __future__ import annotations
 
 import copy
+import inspect
 import os
 from dataclasses import dataclass, replace
 from typing import Literal
@@ -500,8 +501,10 @@ def _as_page(page):
         try:
             return rtf_page(**page)
         except TypeError:
-            known = rtf_page.__code__.co_varnames[:rtf_page.__code__.co_argcount]
+            known = inspect.signature(rtf_page).parameters
             bad = [k for k in page if k not in known]
+            if not bad:   # every setting is known: a TypeError of a value, as it is
+                raise
             raise ValueError(f"`page` has a setting rtf_page() does not know: "
                              f"{', '.join(map(str, bad))}.") from None
     hint = (f'  For a paper size write page=rtf_page(paper_size="{page}").'
@@ -1359,10 +1362,12 @@ def _as_content(t, item: int | None):
     a table as it is, data through :func:`rtftable`, anything else a figure
     (a file path or a plot object), drawn by :func:`rtfplot`."""
     from .figure import Figure, rtfplot
+    from .pagination import Frame
 
     if isinstance(t, (RtfTable, Figure)):
         return t
-    if isinstance(t, (dict, list, tuple)) or any(
+    # a Frame (set_blank_rows(), a split's page) is data, as rtftable() takes it
+    if isinstance(t, (dict, list, tuple, Frame)) or any(
             hasattr(t, a) for a in ("columns", "to_frame", "collect_schema")):
         return rtftable(t)
     try:
@@ -1383,9 +1388,15 @@ def _is_figure(v) -> bool:
 
 def _is_content(v) -> bool:
     """A page, or what one is made from, as a value of a named contents dict
-    -- never a column of values (a dict of columns is one table)."""
-    if isinstance(v, RtfTable) or hasattr(v, "columns") or _is_figure(v):
+    -- never a column of values (a dict of columns is one table, but a dict
+    of such dicts is named pages, as R's list(A = df1, B = df2))."""
+    from .pagination import Frame
+    from .table import _is_frame_like
+
+    if isinstance(v, (RtfTable, Frame)) or hasattr(v, "columns") or _is_figure(v):
         return True
+    if isinstance(v, dict):
+        return _is_frame_like(v)
     return isinstance(v, (list, tuple)) and bool(v) and all(isinstance(p, RtfTable) for p in v)
 
 

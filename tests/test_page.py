@@ -1,5 +1,7 @@
 """Page geometry, orientation, and text width (rtf-page, page-orientation, text-width)."""
 
+import functools
+
 import pytest
 
 from rtfreporter import Page, rtftable
@@ -150,3 +152,22 @@ def test_rtf_document_page_not_a_page_or_dict():
         rr.rtf_document(page={"papersize": "A4"})
     with pytest.raises(ValueError, match="positive number of inches"):
         rr.rtf_document(page={"margin_top_in": -1})
+
+
+def test_rtf_document_page_dict_type_error_of_a_value_is_kept(monkeypatch):
+    # a TypeError with every setting known is the value's own error, not
+    # "a setting rtf_page() does not know"
+    import rtfreporter as rr
+    from rtfreporter import document
+
+    real = document.rtf_page
+
+    @functools.wraps(real)
+    def typed(**kw):
+        if "width_in" in kw:
+            raise TypeError("width_in: not a number")
+        return real(**kw)
+
+    monkeypatch.setattr(document, "rtf_page", typed)
+    with pytest.raises(TypeError, match="width_in: not a number"):
+        rr.rtf_document(page={"width_in": "x"})
