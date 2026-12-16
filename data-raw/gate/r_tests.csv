@@ -1,5 +1,5 @@
 r_file,status,python,reason
-adapter-option-robustness,p5b,linux/py-p5b-listing,
+adapter-option-robustness,ported,test_r_adapter_option_robustness.py,
 adapter-pagination,ported,test_gt_adapter.py,the gtsummary and rtables blocks are R-only table sources
 ai-dev-manual,r_only,,the AI manuals describe the R API (rtfreporter_ai_manual is not ported on purpose)
 ai-kit-runs,r_only,,the AI manuals describe the R API (rtfreporter_ai_manual is not ported on purpose)
@@ -50,14 +50,14 @@ col-key,ported,test_r_col_key.py,
 collapse-repeats-fn,ported,test_phase4_helpers.py,
 collapse-repeats,ported,test_adapter_reshaping.py;test_phase4_helpers.py,
 combine-sections,ported,test_sections_vs_r.py;test_final_choices_vs_r.py,
-cont-label-factor,p5b,linux/py-p5b-listing,
+cont-label-factor,ported,test_r_cont_label_factor.py,
 count-blank-rows-edges,ported,test_xcheck_vs_r.py;test_pagination.py,
 count-blank-rows-groups,ported,test_xcheck_vs_r.py;test_pagination.py,
 count-blank-rows,ported,test_xcheck_vs_r.py;test_pagination.py,
 cov-ard,out_of_scope,,ARD
 cov-as-rtftables,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
 cov-assemble,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
-cov-gt,p5b,linux/py-p5b-listing,
+cov-gt,ported,test_r_cov_gt.py,
 cov-paginate,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
 cov-plan-append,out_of_scope,,table_plan
 cov-render,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
@@ -74,7 +74,7 @@ default-row-height,ported,test_r_defaults_parity.py;test_header_footer.py,
 default-widths,ported,test_r_default_widths.py,
 defaults,ported,test_config.py;test_r_defaults_parity.py,
 deny-words,r_only,,a check of the R repository's own source tree
-df-label-attrs,p5b,linux/py-p5b-listing,
+df-label-attrs,ported,test_r_df_label_attrs.py,
 docs-flow,r_only,,a check of the R package's README and articles
 document-rendering,ported,test_document.py,
 document-style-defaults,ported,test_config.py;test_document.py,
@@ -92,7 +92,7 @@ format-count-pct,ported,test_format_count_pct.py;test_count_pct_vs_r.py,
 group-by,ported,test_group_modes.py,
 gt-adapter,ported,test_gt_adapter.py;test_gt_vs_r.py,
 gt-group,r_difference,,r-differences.md#where-the-shape-of-a-call-differs (gt_group: great_tables has no multi-table container; a list of GT objects is ported in test_gt_adapter.py)
-gt-styles,p5b,linux/py-p5b-listing,
+gt-styles,ported,test_r_gt_styles.py,
 gtsummary-adapter,r_only,,gtsummary is an R-only table source
 gtsummary-split,r_only,,gtsummary is an R-only table source
 header-alignment,ported,test_header_alignment.py,
@@ -108,8 +108,8 @@ input-checks,ported,test_arg_checks_vs_r.py,
 ix-plan-style-cell-style,out_of_scope,,table_plan
 labels-hierarchy-keys,out_of_scope,,table_plan (plan_labels on ARD keys)
 layout,ported,test_r_layout.py,
-listing-col-features,p5b,linux/py-p5b-listing,
-listing-fit,p5b,linux/py-p5b-listing,
+listing-col-features,ported,test_r_listing_col_features.py,
+listing-fit,ported,test_r_listing_fit.py,
 listing-list-defaults,ported,test_listing_args.py,
 listing-vs-manual,ported,test_r_listing_vs_manual.py,
 listing,ported,test_listing_args.py;test_listing_vs_r.py,
@@ -124,12 +124,12 @@ page-orientation,ported,test_page.py,
 page-tokens,ported,test_user_tokens.py;test_render.py,
 page-values,ported,test_xcheck_vs_r.py;test_header_vs_r.py,
 paginate-blanks,ported,test_pagination.py,
-paginate-cols,p5b,linux/py-p5b-listing,
+paginate-cols,ported,test_r_paginate_cols.py,
 paginate-names,ported,test_r_paginate_names.py,
-paginate-page-by,p5b,linux/py-p5b-listing,
+paginate-page-by,ported,test_r_paginate_page_by.py,
 paginate,ported,test_pagination.py,
 pipe-api,ported,test_pipe_methods.py;test_r_api.py,
-pipe-validation,p5b,linux/py-p5b-listing,
+pipe-validation,ported,test_r_pipe_validation.py,
 pk-conc-example,ported,test_r_pk_conc_example.py,
 plan-append,out_of_scope,,table_plan
 plan-cell-border,out_of_scope,,table_plan
