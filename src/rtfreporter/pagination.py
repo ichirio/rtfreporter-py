@@ -20,6 +20,7 @@ returns something other than a list of :class:`Frame` raises
 
 from __future__ import annotations
 
+import numbers
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -367,7 +368,9 @@ def set_blank_rows(
     def is_spec_obj(s):
         return isinstance(s, (BlankRowsByChange, BlankRowsByRule))
 
-    items = list(blank_rows) if isinstance(blank_rows, (list, tuple)) else [blank_rows]
+    from ._rtext import as_list, is_vector
+
+    items = as_list(blank_rows) if is_vector(blank_rows) else [blank_rows]
     internal: set[int] = set()
     for it in items:
         if it is None:
@@ -397,11 +400,12 @@ def set_blank_rows(
         else:
             # A position past the table is dropped here, as R's
             # set_blank_rows() clips (rtftable() itself errors on one).
-            if isinstance(it, int) and not isinstance(it, bool) and it >= nrows:
+            if isinstance(it, numbers.Integral) and not isinstance(it, bool) and it >= nrows:
                 continue
-            if isinstance(it, (list, tuple)):
-                it = [x for x in it if x is not None and not (
-                    isinstance(x, int) and not isinstance(x, bool) and x >= nrows)]
+            if is_vector(it):
+                it = [x for x in as_list(it) if x is not None and not (
+                    isinstance(x, numbers.Integral) and not isinstance(x, bool)
+                    and x >= nrows)]
             internal.update(_resolve_blank_rows(it, names, rows))
     if blank_row_first:
         internal.add(0)

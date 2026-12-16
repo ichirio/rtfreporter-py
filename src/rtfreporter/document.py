@@ -22,6 +22,7 @@ from . import _commands as C
 from . import render as R
 from ._escape import hf_column_tokens, resolve_markup
 from ._fonts import FONT_LANGS as _FONT_LANGS
+from ._rtext import as_list, is_vector
 from ._run_tokens import page_values_context
 from .element_style import element_style, resolve_block_width
 from .figure import Figure, rtfplot
@@ -83,16 +84,13 @@ def _check_color_table(x) -> list[str] | None:
         return None
     if isinstance(x, str):
         x = [x]
-    if (not isinstance(x, (list, tuple))
+    elif is_vector(x):
+        x = as_list(x)
+    if (not isinstance(x, list)
             or not all(isinstance(c, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", c) for c in x)):
         raise ValueError("`color_table` must be a character vector of 6-digit hex colours "
                          'such as "#1F4E79".')
     return list(x) or None
-
-
-#: The slots ``font_lang`` tags (R ``.FONT_SLOTS`` without ``hansi``, which
-#: takes the ``latin`` language).
-_FONT_LANG_SLOTS = ("latin", "east_asian", "complex")
 
 
 def _check_font_lang(x, arg: str = "font_lang") -> dict[str, str] | None:
@@ -545,9 +543,9 @@ def _as_page(page):
     # what it is, in R's words (R .describe_page_arg())
     if isinstance(page, str):
         what = f'the string "{page}"'
-    elif isinstance(page, (list, tuple)):
+    elif is_vector(page):
         what = "an unnamed list"
-    elif isinstance(page, (int, float)) and not isinstance(page, bool):
+    elif isinstance(page, numbers.Real) and not isinstance(page, bool):
         what = "a numeric"
     else:
         what = f"a {type(page).__name__}"

@@ -276,11 +276,3 @@ def auto_col_widths(
     if sum(col_w) > 0:
         col_w = _fit_col_widths(col_w, total_w, int(min_col_width_twips))
     return col_w
-        # Fall through to uniform scaling when protection cannot be honoured.
-
-    total_natural = sum(col_w)
-    if total_natural > 0:
-        col_w = [round(w * total_w / total_natural) for w in col_w]
-        col_w[ncols - 1] = total_w - sum(col_w[:-1])
-        col_w = [max(w, int(min_col_width_twips)) for w in col_w]
-    return col_w

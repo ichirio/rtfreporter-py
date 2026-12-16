@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass, field
 
 from ._escape import resolve_markup
+from ._rtext import as_list, is_vector
 from .borders import Border, BorderSide
 from .config import _UNSET
 
@@ -67,9 +68,9 @@ def _rows_arg(rows) -> list:
     what is not a named vector or a list of them)."""
     if isinstance(rows, (str, dict)):
         return [rows]
-    if not isinstance(rows, (list, tuple)):
+    if not is_vector(rows):
         raise TypeError("`rows` must be a dict of named cells or a list of them.")
-    return list(rows)
+    return as_list(rows)
 
 
 #: What a band row given as a dict with ``columns`` may carry beside them

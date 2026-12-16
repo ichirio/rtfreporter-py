@@ -85,6 +85,29 @@ def as_vector(x) -> list:
     return [x]
 
 
+def is_vector(x) -> bool:
+    """R's plain vector in its Python forms: a list, tuple, numpy array,
+    pandas Series / Index or polars Series -- any sized, iterable value that
+    is not a string, bytes, a dict, a set or a data frame.  A 0-d numpy
+    array is a scalar."""
+    if isinstance(x, (str, bytes, dict, set, frozenset)):
+        return False
+    if getattr(x, "ndim", 1) == 0 or hasattr(x, "columns"):
+        return False
+    return hasattr(x, "__len__") and hasattr(x, "__iter__")
+
+
+def as_list(x) -> list:
+    """A vector (see :func:`is_vector`) as a Python list, numpy / pandas
+    scalars as Python numbers; a list or tuple keeps its items as they are."""
+    if isinstance(x, (list, tuple)):
+        return list(x)
+    tolist = getattr(x, "tolist", None) or getattr(x, "to_list", None)
+    if callable(tolist):
+        return list(tolist())
+    return list(x)
+
+
 def match_arg(value, choices, arg: str):
     """R's ``match.arg()`` for one string: an exact choice, or the one choice
     it is a unique prefix of (``"group_s"`` -> ``"group_safe"``).  Anything
@@ -117,10 +140,10 @@ def _is_whole(v) -> bool:
 def check_token_vector(x, arg: str, allowed: str) -> list:
     """A string or a list of non-empty strings (R ``.check_token_vector()``):
     NA, "" and another type are refused, not dropped."""
-    vals = [x] if isinstance(x, str) else x
-    if (not isinstance(vals, (list, tuple))
+    vals = [x] if isinstance(x, str) else as_list(x) if is_vector(x) else x
+    if (not isinstance(vals, list)
             or not all(isinstance(v, str) and v for v in vals)):
-        if isinstance(vals, (list, tuple)) and all(
+        if isinstance(vals, list) and all(
                 isinstance(v, str) or (isinstance(v, float) and v != v) for v in vals):
             got = ", ".join(f'"{v}"' if isinstance(v, str) else "NA" for v in vals)
         else:

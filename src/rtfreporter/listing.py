@@ -20,7 +20,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 
 from ._fonts import check_font
-from ._rtext import _is_whole, match_arg
+from ._rtext import _is_whole, as_list, is_vector, match_arg
 from .catx import _as_text, catx
 
 # -- measurements --------------------------------------------------------------
@@ -37,8 +37,8 @@ def listing_disp_width(x):
                 continue
             w += 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
         return w
-    if isinstance(x, (list, tuple)):
-        return [one(v) for v in x]
+    if is_vector(x):
+        return [one(v) for v in as_list(x)]
     return one(x)
 
 
@@ -293,7 +293,7 @@ def listing_col(vars, sep=None, width=None, label=None, name=None, rel_width=Non
     (``"stack"`` / ``"flow"``) and whether it is a key column whose repeats
     are blanked (``collapse_repeats``)."""
     vars = ([vars] if isinstance(vars, str) else
-            list(vars) if isinstance(vars, (list, tuple)) else [])
+            as_list(vars) if is_vector(vars) else [])
     if not vars or not all(isinstance(v, str) and v for v in vars):
         raise ValueError("`vars` must be one or more non-empty source column names.")
     if sep is not None and not isinstance(sep, str):
@@ -418,8 +418,8 @@ def listing_spec(cols, type="multiline", sep=None, spacer=None, spacer_rel_width
     # R's named list: the names are labels for the reader, the values the columns
     if isinstance(cols, dict):
         cols = list(cols.values())
-    elif isinstance(cols, (list, tuple)):
-        cols = list(cols)
+    elif is_vector(cols):
+        cols = as_list(cols)
     else:
         cols = []
     if not cols:
