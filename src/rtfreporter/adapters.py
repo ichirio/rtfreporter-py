@@ -1588,7 +1588,12 @@ def as_rtftables(
                        blank_row_first, blank_row_end, count_blank_rows)
     if na is None:
         na = ""                      # R: NULL -> ""
-    is_list = isinstance(x, (list, tuple)) and not (x and isinstance(x[0], dict))
+    # a list of dicts of scalars is records, one table; a dict of columns is
+    # a frame, so a list of them is several
+    from .table import _is_frame_like
+
+    is_list = isinstance(x, (list, tuple)) and not (
+        x and isinstance(x[0], dict) and not _is_frame_like(x[0]))
     if first_rows is not None:
         first_rows = _check_first_rows(first_rows, "as_rtftables")
         if not is_list and (callable(split) or page_by is not None):
