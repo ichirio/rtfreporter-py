@@ -230,6 +230,11 @@ def substitute_page_tokens(
     """
     from ._run_tokens import substitute_run_tokens
 
+    # `{{` / `}}` are literal braces in a band, as in a column header (R
+    # #876): escaped they read `\{\{` / `\}\}`; parked on a control character
+    # while the tokens are filled, then put back as one escaped brace.  A
+    # markup's own braces (`{\super ...}`) are not escaped, so never match.
+    out = out.replace("\\{\\{", _BAND_BRACE_OPEN).replace("\\}\\}", _BAND_BRACE_CLOSE)
     out = substitute_run_tokens(out)
     if r"\{SECTION_PAGES\}" in out:
         raise ValueError(
@@ -252,7 +257,12 @@ def substitute_page_tokens(
         out = out.replace(r"\{TOTAL_PAGES\}", str(total_pages))
     from ._run_tokens import _drop_value_marks
 
-    return _drop_value_marks(out)
+    out = _drop_value_marks(out)
+    return out.replace(_BAND_BRACE_OPEN, "\\{").replace(_BAND_BRACE_CLOSE, "\\}")
+
+
+_BAND_BRACE_OPEN = "\x06"
+_BAND_BRACE_CLOSE = "\x07"
 
 
 def uses_static_page_token(header_footer) -> bool:
