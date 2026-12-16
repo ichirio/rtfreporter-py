@@ -111,9 +111,8 @@ class BlankRowsByChange:
                 'blank_rows_by_change(group_by=) other than "value" needs exactly '
                 "one column."
             )
-        from .catx import _as_text
-
         from .adapters import _detect_group_mode
+        from .catx import _as_text
 
         values = [_as_text(r[idxs[0]]) for r in rows]
         mode = _detect_group_mode(values) if self.group_by == "auto" else self.group_by

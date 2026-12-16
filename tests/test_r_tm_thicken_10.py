@@ -27,7 +27,7 @@ def _widths(tb, width=9360):
     for line in _render(tb, width):
         x = [int(v) for v in re.findall(r"cellx([0-9]+)", line)]
         if x:
-            out.append([b - a for a, b in zip([0] + x[:-1], x)])
+            out.append([b - a for a, b in zip([0] + x[:-1], x, strict=True)])
     return out
 
 
@@ -139,7 +139,7 @@ def test_paginate_cols_blocks_keep_default_widths():
         want = [dw[c] / dw[cols[0]] for c in cols]
         assert rel == pytest.approx(want, abs=1e-6)
         r = _widths(p)[0]
-        assert all(abs(a / r[0] - b) < 0.01 for a, b in zip(r, want))
+        assert all(abs(a / r[0] - b) < 0.01 for a, b in zip(r, want, strict=True))
     assert pages[1].col_rel_width[1] > pages[1].col_rel_width[2]
 
 
@@ -723,7 +723,7 @@ def test_rtf_border_six_slots():
 # R: FT-TB6029 [FR-TB474]
 def test_rtf_border_side_values():
     for side in ("top", "bottom", "left", "right"):
-        def mk(v):
+        def mk(v, side=side):
             return getattr(rr.rtf_border(**{side: v}), side)
         assert mk(True) == rr.rtf_border_line("single", 15, None)
         assert mk(True).style == "single"
