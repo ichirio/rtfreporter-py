@@ -14,6 +14,8 @@ and ``R/paginate.R``.  Turns a pandas DataFrame (core), a polars DataFrame, a
 
 from __future__ import annotations
 
+import contextvars
+import functools
 import numbers
 from dataclasses import dataclass, replace
 from typing import Any
@@ -35,6 +37,7 @@ from .borders import TableBorder
 from .table import HeaderRow, RtfTable, SpanCell, rtftable
 
 _DEFAULT_HEADER_SEPS = ("____", "___tlang_delim___")
+
 
 #: Writable width of the factory page (landscape Letter, 0.75in margins).
 _DEFAULT_WRITABLE_TWIPS = (11 - 2 * 0.75) * 1440
@@ -201,8 +204,11 @@ def _resolve_index(ref, names: list[str], arg: str | None = None) -> int:
 def _resolve_indices(refs, names, arg: str | None = None) -> list[int]:
     if refs is None:
         return []
-    if isinstance(refs, (str, int)):
+    if isinstance(refs, (str, int, float)):
         refs = [refs]
+    if arg is not None:
+        # a whole position or a name: True or 1.5 stops (R .resolve_col_indices())
+        refs = [check_col_ref(r, len(names), f"`{arg}`") for r in refs]
     return [_resolve_index(r, names, arg) for r in refs]
 
 
@@ -1401,7 +1407,7 @@ def _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
     check_flag(count_blank_rows, "count_blank_rows")
     if split_rows is not None:
         pos = split_rows if isinstance(split_rows, (list, tuple)) else [split_rows]
-        if not pos or not all(_is_whole(p) for p in pos):
+        if not all(_is_whole(p) for p in pos):
             raise ValueError("`split_rows` must be whole row positions (numbers) or None.")
     elif split == "rows":
         raise ValueError('`split_rows` is required when split = "rows".')
@@ -1418,6 +1424,24 @@ def _is_named_sources(x) -> bool:
         _is_frame_like(v) or is_gt(v) for v in x.values())
 
 
+#: The arguments the caller named in this as_rtftables() call: a listing
+#: fills in only the ones left out (R's missing()).
+_AS_GIVEN: contextvars.ContextVar[frozenset] = contextvars.ContextVar(
+    "_AS_GIVEN", default=frozenset())
+
+
+def _record_given(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        token = _AS_GIVEN.set(frozenset(kwargs))
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _AS_GIVEN.reset(token)
+    return wrapper
+
+
+@_record_given
 def as_rtftables(
     x,
     *,
@@ -1561,7 +1585,8 @@ def as_rtftables(
             separator rules (``"between_groups"``, ``blank_rows_by_change()``)
             are applied per page.
         blank_row_first, blank_row_end: Add a blank row at the top/bottom of
-            each page.
+            each page.  Not given, ``blank_row_first`` is the ``listing``
+            spec's (``listing_spec(blank_row_first=)``); given, it wins.
         collapse_repeats: Column(s) whose repeated consecutive values are
             blanked (per page).
         drop_cols: Carrier column(s) used for grouping/sorting but not printed.
@@ -1588,6 +1613,14 @@ def as_rtftables(
     group_by = match_arg(group_by, _GROUP_BYS, "group_by")
     _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
                        blank_row_first, blank_row_end, count_blank_rows)
+    check_flag(auto_width, "auto_width")
+    # read_meta / header_sep checked for every source, as R
+    if read_meta is not None and not isinstance(read_meta, bool) and not (
+            isinstance(read_meta, str) or (isinstance(read_meta, (list, tuple))
+                                           and all(isinstance(t, str) for t in read_meta))):
+        raise ValueError("`read_meta` must be False/True or a list of token names.")
+    if group_col is not None and isinstance(group_col, (list, tuple)) and len(group_col) != 1:
+        raise ValueError("`group_col` must be one column, by name or position, or None.")
     if na is None:
         na = ""                      # R: NULL -> ""
     # a list of dicts of scalars is records, one table; a dict of columns is
@@ -1615,7 +1648,7 @@ def as_rtftables(
                     "first_rows": first_rows if i == 0 else None}
             if args["first_rows"] is not None and (callable(split) or page_by is not None):
                 args["first_rows"] = None
-            out.extend(as_rtftables(item, **args, **table_kwargs))
+            out.extend(as_rtftables.__wrapped__(item, **args, **table_kwargs))
         return out
     if _is_named_sources(x):
         # R's named list, list(a = df1, b = df2): each source converted as
@@ -1624,7 +1657,7 @@ def as_rtftables(
         for i, (key, item) in enumerate(x.items()):
             args = {**given, "stub": spec,
                     "first_rows": first_rows if i == 0 else None}
-            for p in as_rtftables(item, **args, **table_kwargs):
+            for p in as_rtftables.__wrapped__(item, **args, **table_kwargs):
                 if key not in (None, ""):
                     p.name = str(key) if p.name is None else f"{key}.{p.name}"
                 out.append(p)
@@ -1668,27 +1701,36 @@ def as_rtftables(
         keys = [c.name for c in lspec.cols if c.collapse_repeats]
         if keys and collapse_repeats is None:
             collapse_repeats = keys
-        if not blank_row_first and lspec.blank_row_first:
+        # The listing fills in what the caller left out, never what they set
+        # (R: missing(split) / missing(group_by) / missing(blank_row_first)).
+        named = _AS_GIVEN.get()
+        if "blank_row_first" not in named and lspec.blank_row_first:
             blank_row_first = True
         rec = lspec.record_col
         if rec is not None and rec in x.column_names:
             collapse_record = rec
             if group_col is None:
                 group_col = rec
-            if group_by == "auto":
+            if "group_by" not in named:
                 group_by = "value"
-            if not callable(split) and split == "none" and max_rows is not None:
+            if ("split" not in named and not callable(split) and split == "none"
+                    and max_rows is not None):
                 split = "group_safe"
             if drop_cols is None:
                 drop_cols = [rec]
             else:
                 drop_cols = ([drop_cols] if isinstance(drop_cols, (str, int)) else list(drop_cols)) + [rec]
 
+    if header_sep is not None and not (
+            isinstance(header_sep, str)
+            or (isinstance(header_sep, (list, tuple))
+                and all(v is None or isinstance(v, str) for v in header_sep))):
+        raise ValueError("`header_sep` must be None or a list of separators.")
     coerced = _coerce_input(x, read_meta, header_sep, index)
     if listing_meta is not None:
         coerced.auto_header = [HeaderRow(kind="labels", labels=listing_meta["col_header"])]
-        if "col_spec" not in table_kwargs:
-            table_kwargs = {**table_kwargs, "col_spec": listing_meta["col_spec"]}
+        # the listing's alignments, merged column by column under yours (R)
+        coerced.col_spec = listing_meta["col_spec"]
         if "col_rel_width" in table_kwargs or "column_widths_twips" in table_kwargs:
             listing_meta = None
     column_names = coerced.column_names
@@ -1719,7 +1761,8 @@ def as_rtftables(
     gt_rel_width = coerced.col_rel_width
     gt_widths_twips = coerced.column_widths_twips
     user_styles = table_kwargs.get("cell_styles")
-    if styles is None and user_styles is not None and len(user_styles) == len(rows):
+    # ... and replaces the source's own styles (R: user > gt).
+    if user_styles is not None and len(user_styles) == len(rows):
         styles = list(table_kwargs.pop("cell_styles"))
 
     # by_value + a stub: each group is its own section, so the body is split
@@ -1728,6 +1771,8 @@ def as_rtftables(
     # Built on the whole body, a constant intermediate level would collapse
     # into one stub row spanning every group, and the groups would fragment.
     if split == "by_value" and spec is not None:
+        if isinstance(group_col, str) and group_col not in column_names:
+            raise ValueError(f"`group_col` column '{group_col}' not found in the table.")
         gi = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else 0
         gval = [_as_text(r[gi]) for r in rows]
         tk = {k: v for k, v in table_kwargs.items()
@@ -1794,9 +1839,14 @@ def as_rtftables(
 
         n0 = len(column_names)
         column_names_pre = list(column_names)
-        vars_idx = _resolve_indices(spec.vars, column_names)
+        vars_idx = _resolve_indices(spec.vars, column_names, "stub(vars)")
         keep = [j for j in range(n0) if j not in vars_idx]
-        stubbed = stub_cols((column_names, rows), spec.vars, label=spec.label,
+        stub_label = spec.label
+        if (stub_label is None and spec.layout == "merged" and auto_header
+                and auto_header[-1].kind == "labels"):
+            # the vars' labels join into the stub's name (R)
+            stub_label = " / ".join(str(auto_header[-1].labels[j]) for j in vars_idx)
+        stubbed = stub_cols((column_names, rows), spec.vars, label=stub_label,
                             indent=spec.indent, group_summary=spec.group_summary,
                             layout=spec.layout, label_span=spec.label_span)
         column_names, rows = stubbed.column_names, stubbed.rows
@@ -1834,6 +1884,8 @@ def as_rtftables(
     drop_idx = sorted(set(_resolve_indices(drop_cols, column_names, "drop_cols")))
     if drop_idx and len(drop_idx) >= len(column_names):
         raise ValueError("`drop_cols` must leave at least one column to display.")
+    if isinstance(group_col, str) and group_col not in column_names:
+        raise ValueError(f"`group_col` '{group_col}' not found in the table.")
     group_idx =_resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names, "group_col") if group_col is not None else None
     sort_idx = _resolve_indices(sort_by, column_names, "sort_by")
     collapse_idx = _resolve_indices(collapse_repeats, column_names, "collapse_repeats")
@@ -2029,7 +2081,12 @@ def as_rtftables(
             from .blank_rows import BEFORE_FIRST
 
             extra = [BEFORE_FIRST if q == 0 else q - 1 for q in local]
-            return extra if pblank is None else [pblank, *extra]
+            if pblank is None:
+                return extra
+            # the rules stay top-level items, so each is still trimmed to the
+            # page's interior
+            rules = list(pblank) if isinstance(pblank, (list, tuple)) else [pblank]
+            return [*rules, *extra]
 
         # (the last element: which page of its table it is, 1, 2, ...)
         return [(r, nm, materialised, page_blank(r), None, None, k, _column_page_value(r, nm))
@@ -2056,6 +2113,10 @@ def as_rtftables(
                 by.append(label)
                 by_val.append(vals)
         pages = _order_and_name_pages(collected, grp, by, by_val)
+    if not pages:
+        # An empty body is one empty page, whatever the split (R
+        # test-cov-paginate.R: group_safe / by_value / page_by).
+        pages = [(rows, None, False, None, None, None, 1, None)]
 
     # auto_width: measure the WHOLE table once (all pages share the widths, so
     # paginated pages line up).  Carrier columns are dropped from the printed
@@ -2217,6 +2278,10 @@ def as_rtftables(
             tbl.footnotes = footnotes
         if page_name is not None:  # a page_by key may be "" (R)
             tbl.name = page_name
+        # a value split's page is a group page: the outer page axis
+        # paginate_cols(order=) sorts on (R #824)
+        if page_group is None and isinstance(split, str) and split == "by_value" and page_name:
+            page_group = page_name
         tbl.page_group = page_group
         tbl.page_by = page_by_key
         tbl.page_index = page_index

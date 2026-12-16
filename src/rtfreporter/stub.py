@@ -20,7 +20,8 @@ _NBSP = " "
 
 
 def _resolve_group_summary(group_summary) -> set[str]:
-    """Resolve the ``group_summary`` argument to a set of active modes."""
+    """Resolve the ``group_summary`` argument to a set of active modes (R
+    ``.resolve_group_summary()``): ``""`` or another type stops, as in R."""
     if group_summary is None:
         return set()
     head = ('`group_summary` must be a subset of c("empty", "parent") '
@@ -63,8 +64,9 @@ def stub_cols(
     Args:
         data: A ``(column_names, rows)`` pair, dict of columns, list of row
             dicts, or a pandas/polars DataFrame.
-        vars: The hierarchy columns to merge, **parent first, leaf last** -- at
-            least two, as 0-based indices and/or names.
+        vars: The hierarchy columns to merge, **parent first, leaf last**, as
+            0-based indices and/or names.  One column is the stub as it is,
+            named ``label`` (and moved first under ``layout="merged"``).
         label: Name for the merged stub column.  ``None`` (default) joins the
             merged column names with ``" / "``.
         indent: Non-breaking spaces prepended per nesting level (default 4).
@@ -97,18 +99,18 @@ def stub_cols(
         raise ValueError("`label_span` must be True or False.")
     if layout == "columns":
         if label_span:
-            raise ValueError('`label_span` applies to layout="merged" only; with '
-                             'layout="columns" the group value stays in its own column.')
+            raise ValueError('`label_span` applies to layout = "merged" only; with '
+                             'layout = "columns" the group value stays in its own column.')
         if label is not None:
             raise ValueError('`label` names the merged stub column, which '
-                             'layout="columns" does not create.')
+                             'layout = "columns" does not create.')
 
     names, rows = _coerce_data(data)
-    idx = _resolve_indices(vars, names)
+    idx = _resolve_indices(vars, names, "vars")
     if len(set(idx)) != len(idx):
         raise ValueError("`vars` must name distinct columns.")
-    if len(idx) < 2:
-        raise ValueError("`vars` needs at least two columns (parent, then leaf) to merge.")
+    if not idx:
+        raise ValueError("`vars` names no column.")
     if label is not None and not isinstance(label, str):
         raise ValueError("`label` must be None or a single string.")
     from ._rtext import _is_whole
@@ -118,6 +120,22 @@ def stub_cols(
     indent = int(indent)
 
     modes = _resolve_group_summary(group_summary)
+    # one column: nothing to fold; it is the stub as it is, first and named
+    # `label` (merged), every row its own (R)
+    if len(idx) == 1:
+        src1 = list(range(len(rows)))
+        if layout == "columns":
+            return Frame(column_names=list(names), rows=[list(r) for r in rows], stub_src=src1)
+        from .adapters import _frame_labels
+        from .catx import _as_text
+
+        j0 = idx[0]
+        if label is None:
+            label = _frame_labels(data, list(names))[j0]
+        keep1 = [j for j in range(len(names)) if j != j0]
+        return Frame(column_names=[label] + [names[j] for j in keep1],
+                     rows=[[_as_text(r[j0])] + [r[j] for j in keep1] for r in rows],
+                     stub_src=src1)
     empty_mode = "empty" in modes
     parent_mode = "parent" in modes
 
@@ -191,7 +209,11 @@ def stub_cols(
             out_rows.append(row)
     else:
         if label is None:
-            label = " / ".join(str(names[j]) for j in idx)
+            # a column's label (pandas df.attrs["labels"]) names it, as in R
+            from .adapters import _frame_labels
+
+            shown = _frame_labels(data, list(names))
+            label = " / ".join(str(shown[j]) for j in idx)
         out_names = [label] + [names[j] for j in keep]
         for k, s in enumerate(src):
             rest = [None] * len(keep) if s is None else [rows[s][j] for j in keep]

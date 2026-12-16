@@ -29,7 +29,7 @@ def test_normalize_row_empty_dict_is_centered_blank():
 
 
 def test_normalize_row_dict_bad_key_raises():
-    with pytest.raises(ValueError, match="'l', 'c', or 'r'"):
+    with pytest.raises(ValueError, match="a cell may only be named l, c or r"):
         _normalize_row({"x": "a"})
 
 

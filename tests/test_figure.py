@@ -172,7 +172,7 @@ def test_figure_bad_align_raises(tmp_path):
 def test_figure_non_image_raises(tmp_path):
     p = tmp_path / "a.png"
     p.write_bytes(b"just some text, not an image \x00\x01")
-    with pytest.raises(ValueError, match="supports PNG and JPEG files only"):
+    with pytest.raises(ValueError, match="no PNG signature"):
         rr.rtfplot(str(p))
 
 

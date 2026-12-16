@@ -289,9 +289,9 @@ def test_rtf_section_empty_and_page_vector():
     assert [s["from_page"] for s in both._sections] == [1, 2]
     assert both._sections[1]["header"] is h and both._sections[1]["footer"] is f
 
-    # R's secinfo = "x" / a secinfo list of the wrong length, as header=
-    with pytest.raises(TypeError, match="must be a list of section objects"):
-        rr.rtf_section(d, page=[1, 2], header="x")
+    # R's secinfo = "x" has no Python form: header="x" is R's header = "x",
+    # one band for every page named (test_r_tm_gaps_g2.py FT-DC3011)
+    # a secinfo list of the wrong length, as header=
     with pytest.raises(ValueError,
                        match=r"Length of page \(2\) must match length of header \(3\)"):
         rr.rtf_section(d, page=[1, 2], header=[h, h, h])

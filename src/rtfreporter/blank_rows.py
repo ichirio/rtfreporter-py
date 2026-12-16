@@ -116,7 +116,22 @@ class BlankRowsByChange:
                 'blank_rows_by_change(group_by=) other than "value" needs exactly '
                 "one column."
             )
-        return _compute_group_keys(rows, idxs[0], self.group_by)
+        from .adapters import _detect_group_mode
+        from .catx import _as_text
+
+        values = [_as_text(r[idxs[0]]) for r in rows]
+        mode = _detect_group_mode(values) if self.group_by == "auto" else self.group_by
+        keys = _compute_group_keys(rows, idxs[0], mode)
+        if mode == "value":
+            return keys
+        # a header row starts a group of its own even when its text repeats
+        # the header above (R .compute_group_info(): groups by their starts)
+        out, gid = [], 0
+        for i, k in enumerate(keys):
+            if i > 0 and (k != keys[i - 1] or k == values[i] != ""):
+                gid += 1
+            out.append(gid)
+        return out
 
 
 @dataclass

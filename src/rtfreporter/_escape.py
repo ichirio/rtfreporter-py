@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 
 from . import _commands as C
-from ._rtext import r_as_character
+from ._rtext import check_token_vector, r_as_character
 
 # Markup token vocabulary.
 _MARKUP_TOKENS = frozenset({"script", "relational"})
@@ -27,13 +27,14 @@ def resolve_markup(markup: str | list[str] | set[str] | None) -> frozenset[str]:
     """
     if markup is None:
         return frozenset({"script"})
-    if isinstance(markup, str):
-        items = [markup]
-    else:
-        items = list(markup)
+    if isinstance(markup, (set, frozenset)):
+        markup = sorted(markup)
+    allowed = 'c("script", "relational") (or "all" / "none" / None)'
+    items = check_token_vector(markup, "markup", allowed)
     out: set[str] = set()
-    for item in items:
-        item = str(item).strip().lower()
+    bad = []
+    for raw in items:
+        item = raw.strip().lower()
         if item == "all":
             out |= set(_MARKUP_TOKENS)
         elif item == "none":
@@ -41,10 +42,9 @@ def resolve_markup(markup: str | list[str] | set[str] | None) -> frozenset[str]:
         elif item in _MARKUP_TOKENS:
             out.add(item)
         else:
-            raise ValueError(
-                f"Unknown markup token {item!r}; use 'script', 'relational', "
-                "'all', or 'none'."
-            )
+            bad.append(raw)
+    if bad:
+        raise ValueError(f"`markup` must be a subset of {allowed}; got: {', '.join(bad)}")
     return frozenset(out)
 
 
@@ -230,6 +230,9 @@ def substitute_page_tokens(
     """
     from ._run_tokens import substitute_run_tokens
 
+    # `{{` / `}}` are literal braces (R #876): the escaped `\{\{` / `\}\}` are
+    # parked while the tokens are filled, then put back as one escaped brace
+    out = out.replace("\\{\\{", _BAND_BRACE_OPEN).replace("\\}\\}", _BAND_BRACE_CLOSE)
     out = substitute_run_tokens(out)
     if r"\{SECTION_PAGES\}" in out:
         raise ValueError(
@@ -252,7 +255,12 @@ def substitute_page_tokens(
         out = out.replace(r"\{TOTAL_PAGES\}", str(total_pages))
     from ._run_tokens import _drop_value_marks
 
-    return _drop_value_marks(out)
+    out = _drop_value_marks(out)
+    return out.replace(_BAND_BRACE_OPEN, "\\{").replace(_BAND_BRACE_CLOSE, "\\}")
+
+
+_BAND_BRACE_OPEN = "\x06"
+_BAND_BRACE_CLOSE = "\x07"
 
 
 def uses_static_page_token(header_footer) -> bool:

@@ -47,6 +47,9 @@ A bare integer position is **0-based** and means "insert a blank row *after*
 data row `i`".  A bare negative integer raises an error pointing at
 `AFTER_LAST`.
 
+The `blank_rows` a built table or page holds (`tbl.blank_rows`) keep R's
+numbering: `k` is after row `k` and `0` is the top edge, as R stores them.
+
 ### R → Python mapping
 
 | R `blank_rows`          | Python `blank_rows`      |
@@ -87,6 +90,7 @@ does the same job as its R counterpart:
 | `rtf_titles(doc, c("Table 1", "Safety"))`, a character vector: one block for every page | `rtf_titles(doc, [["Table 1", "Safety"]])`, or a string for a one-line block | Python has no vector apart from a list, and a list is R's list: one block per page (a flat list of strings that does not match the page count is still read as one block, as before) |
 | `rtf_section(doc, page = c(1, 3), secinfo = list(list(header = h1), list(header = h3)))` | `rtf_section(doc, page=[1, 3], header=[h1, h3])` | keyword arguments instead of the list, as for one section |
 | `style_body(rows = function(data))`: a function of the whole data frame | `style_body(rows=lambda d: d["Statistic"] == "Mean")`: called once with the body as a pandas DataFrame (a dict of column lists without pandas), returning one bool per row; a function that fails on the frame or returns one bool is a predicate instead, called with each row as a dict | a function of the frame is R's form; the per-row predicate is Python's usual one, and one function can be both |
+| `style_body(rows = ~ Item == "Mean")`, a one-sided formula evaluated in the body (per data frame, per page) | `style_body(rows=lambda r: r["Item"] == "Mean")`, the function forms above, evaluated as R's formula is | case (1), cannot be the same: Python has no formulas |
 | `as_rtftables(read_meta = "labels")`: a column's `label` attribute heads it | `df.attrs["labels"]`, a dict of column -> label, on a pandas DataFrame | case (1), cannot be the same for polars: pandas keeps such metadata in `attrs`, but polars has no column-metadata API, so a polars frame has no labels to read |
 | `set_blank_rows(df, ...)` returns `df`, its class kept (a tibble stays a tibble), with the positions in its `rtf_blank_rows` attribute | returns a `Frame` with the positions in `Frame.blank_rows`, which `rtftable()` reads | case (1), cannot be the same: polars has no metadata API, and pandas `attrs` are dropped by most operations, so the positions could not ride on the input's own class |
 | `combine_sections(a, "B" = b, c)`: named and unnamed groups in any order | `combine_sections(a, {"B": b}, c)`: a dict names its groups at any position, so R's order is kept; `combine_sections(A=a, B=b)` when every group is named | Python cannot put a keyword argument between positional ones |
@@ -101,15 +105,18 @@ does the same job as its R counterpart:
 ## R graphics devices (case 1: cannot be the same)
 
 `render_format` other than `"png"` and `png_device` other than `"auto"`: not
-available in Python (figures are PNG; other values are an error).  For the
-same reason `rtfplot()` reads PNG and JPEG files, not EMF ("rtfplot supports
-PNG and JPEG files only.", R's message without EMF).
+available in Python (figures are PNG; other values are an error).  So there
+is no `png_device` option either: `rtfreporter_options()` lists R's options in
+R's order without it (and without `ard_pipe`, which belongs to the ARD
+builders).  For the same reason `rtfplot()` reads PNG and JPEG files, not EMF
+("rtfplot supports PNG and JPEG files only.", R's message without EMF).
 
 ## Missing values and sort order (case 1: cannot be the same)
 
 | R | Python | why |
 |---|---|---|
 | `catx()` prints a `NaN` as `"NaN"` and drops only `NA` | a float NaN is dropped like `None` / `pd.NA` | pandas marks a missing number with NaN, so printing it would put `NaN` in every listing built from a frame with gaps (`build_listing()` joins with `catx()`) |
+| a title row given as `NA` is written as an empty bold paragraph (`\b \b0`) | a `None` title row is an empty paragraph | Python's `None` is R's `NULL`; there is no `NA` row to style |
 | a character `sort_by` follows the session's collation (`order()`; `"a" < "B"` in an English locale) | code-point order (`"B" < "a"`), as R gives under `LC_COLLATE=C` | R's own result changes with the locale, and Python's `locale` collation differs by platform; a byte-identical order needs both sides on code points |
 
 ## Argument checks and their messages
@@ -120,12 +127,28 @@ An argument R checks is checked here too, with R's message
 (`group_col` must be "a whole position (0..1)"), a nested key as a dict has it
 (`toc_style.title.size`, R `toc_style$title$size`) and a dict row's keys as
 `columns=` (R `columns =`).  R's `NA` has no Python value (`None` is R's
-`NULL`), so a check R makes of `NA` has no Python case.  Two differ in kind:
+`NULL`), so a check R makes of `NA` has no Python case.  These differ in kind:
 
 - `as_rtftables(split="rows")` needs `split_rows` (cut positions), as in R;
   for equal-sized pages use `split="group_force"` with `max_rows`.
+- `rtftable(col_rel_width=)` of the wrong length is refused when the table
+  is built; R takes it and refuses it at render ("`col_rel_width` length (2)
+  must match ncol (4).").  A table cannot be made that only fails later.
+- The `page.orientation` option is checked when `rtf_document()` takes it, R
+  checks it in `generate_rtfreport()`; the message is the same.
+- A listing's `wrap` function must return "a non-empty list of lines" (R: "a
+  non-empty character vector of lines"); a str is one line, as R's string.
+- A message names the Python form of what R names: `RtfDocument` for "an
+  rtf_document object", a data frame (pandas / polars / dict of columns) for
+  `data.frame`, a dict for a named list or vector, a list or a string for a
+  character vector, `cover.title` for `cover$title`, `position=` for
+  `add_header_row(.position = )`, `round()` for `base::round()`, `math.inf`
+  for `Inf`, "or None for none" for "or NULL / NA for none".  A choice argument given a non-string
+  gives the one "should be one of" message where R's `match.arg()` has
+  others, and an unknown argument is Python's `TypeError`.
 - `rtf_col_header()` counts its label rows from 1 in its message ("rows 1, 2
-  have 2, 3 labels"): they are the arguments in order, not positions.
+  have 2, 3 labels"): they are the arguments in order, not positions.  The
+  header and footer bands count their rows from 1 too ("row 2's ..."), as R.
 
 ## Page values from R-only sources (case 1: cannot be the same)
 

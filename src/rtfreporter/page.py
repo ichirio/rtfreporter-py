@@ -31,8 +31,8 @@ class Page:
             margin.
     """
 
-    paper_size: str = "letter"
-    orientation: str = "landscape"
+    paper_size: str | None = "letter"
+    orientation: str | None = "landscape"
     width_in: float | None = None
     height_in: float | None = None
     margin_top_in: float = 0.75
@@ -43,7 +43,7 @@ class Page:
     footer_dist_in: float | None = None
 
     def __post_init__(self) -> None:
-        if self.orientation not in ("landscape", "portrait"):
+        if self.orientation is not None and self.orientation not in ("landscape", "portrait"):
             raise ValueError('`orientation` must be "landscape" or "portrait".')
 
     def __str__(self) -> str:
@@ -91,6 +91,28 @@ class Page:
         }
 
 
+def check_page_writable(geo: dict) -> None:
+    """Stop when the resolved page leaves nothing to write on (R
+    ``.check_page_writable()``, #847): the left + right margins narrower than
+    the page, the top + bottom ones lower than it, and a header / footer
+    distance on the page."""
+    def inch(tw):
+        return f"{round(tw / 1440, 4):g}"
+    w, h = geo["width_twips"], geo["height_twips"]
+    lr = geo["margin_left_twips"] + geo["margin_right_twips"]
+    tb = geo["margin_top_twips"] + geo["margin_bottom_twips"]
+    if lr >= w:
+        raise ValueError(f"The margins (L + R = {inch(lr)} in) leave no writable width "
+                         f"on a {inch(w)} in wide page.")
+    if tb >= h:
+        raise ValueError(f"The margins (T + B = {inch(tb)} in) leave no writable height "
+                         f"on a {inch(h)} in high page.")
+    for k in ("header_dist", "footer_dist"):
+        d = geo.get(f"{k}_twips")
+        if d is not None and d >= h:
+            raise ValueError(f"`{k}_in` ({inch(d)} in) is not on the {inch(h)} in high page.")
+
+
 def rtf_page(
     paper_size=_UNSET,
     orientation=_UNSET,
@@ -120,6 +142,13 @@ def rtf_page(
             continue
         if not _is_number(v) or not math.isfinite(v) or v <= 0:
             raise ValueError(f"`{nm}` must be a single positive number of inches, or None.")
+    # with explicit dimensions an unpassed paper_size / orientation stays
+    # unset: the dimensions decide (R)
+    has_dims = width_in is not None or height_in is not None
+    if has_dims and paper_size is _UNSET:
+        paper_size = None
+    if has_dims and orientation is _UNSET:
+        orientation = None
     return Page(
         paper_size=_resolve(paper_size, "page.paper_size"),
         orientation=_resolve(orientation, "page.orientation"),
@@ -141,15 +170,25 @@ def _resolve_geometry(
     height_in: float | None,
 ) -> tuple[str, int, int]:
     if width_in is not None or height_in is not None:
+        import warnings
+
+        if paper_size is not None:
+            warnings.warn("Both `paper_size` and `width_in`/`height_in` were supplied; the "
+                          "explicit dimensions take precedence and `paper_size` is ignored.",
+                          UserWarning, stacklevel=2)
         w = width_in if width_in is not None else 11.0
         h = height_in if height_in is not None else 8.5
         inferred = "landscape" if w >= h else "portrait"
+        if orientation is not None and orientation != inferred:
+            warnings.warn(f'`orientation = "{orientation}"` contradicts the given dimensions '
+                          f"({w:g} x {h:g} in, => {inferred}); using the dimensions as given.",
+                          UserWarning, stacklevel=2)
         return inferred, C.in_to_twips(w), C.in_to_twips(h)
 
-    key = (paper_size or "letter").lower()
+    key = ("letter" if paper_size is None else paper_size).lower()
     if key not in C.PAPER_SIZES:
         known = ", ".join(C.PAPER_SIZES)
-        raise ValueError(f'Unknown paper_size "{paper_size}". Known sizes: {known}.')
+        raise ValueError(f'Unknown `paper_size` "{paper_size}". Known sizes: {known}.')
     base_w, base_h = C.PAPER_SIZES[key]
     long_side = C.in_to_twips(max(base_w, base_h))
     short_side = C.in_to_twips(min(base_w, base_h))

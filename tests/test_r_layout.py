@@ -80,7 +80,7 @@ def test_a_block_begins_a_page_unless_it_goes_on_the_one_before():
     first = rr.rtf_tables(rr.rtf_document(), [_df(2)], page_break=False)
     assert len(rr.rtf_layout(first).pages) == 1
     assert len(rr.rtf_layout(rr.rtf_document()).pages) == 0
-    with pytest.raises(TypeError, match="RtfDocument"):
+    with pytest.raises(TypeError, match="`doc` must be an rtf_document object"):
         rr.rtf_layout([])
 
 

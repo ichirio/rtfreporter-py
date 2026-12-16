@@ -151,7 +151,8 @@ def _check_col_cell_pos(pos) -> None:
     parts = list(pos) if isinstance(pos, (list, tuple)) else [pos]
     ok = 1 <= len(parts) <= 2 and all(
         isinstance(p, str) or
-        (isinstance(p, int) and not isinstance(p, bool)) for p in parts)
+        (isinstance(p, (int, float)) and not isinstance(p, bool) and float(p).is_integer())
+        for p in parts)
     if not ok:
         raise ValueError("`pos` must be a number or a column name of length 1 or 2, "
                          "or a selector function such as col_key().")
@@ -459,6 +460,7 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
     if isinstance(col_header, (list, tuple)) and col_header and all(
         isinstance(c, str) for c in col_header
     ):
+        _check_label_row_length(col_header, 1, ncols, names)
         return [HeaderRow(kind="labels", labels=_pad_labels(list(col_header), ncols))]
 
     # A single named label row (R #453).
@@ -471,17 +473,32 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
 
     # Otherwise a list of rows.
     rows: list[HeaderRow] = []
-    for row in col_header:
+    for i, row in enumerate(col_header, start=1):
         if _is_span_row(row):
             rows.append(_span_header_row(row, names))
         elif isinstance(row, HeaderRow):
             rows.append(row)
         elif isinstance(row, dict):
             rows.append(_named_label_row(row, names))
+        elif not isinstance(row, (list, tuple)):
+            raise ValueError("`col_header` must be None, character, or a list.")
         else:
             labels = [("" if x is None else str(x)) for x in row]
+            _check_label_row_length(labels, i, ncols, names)
             rows.append(HeaderRow(kind="labels", labels=_pad_labels(labels, ncols)))
     return rows
+
+
+def _check_label_row_length(row, i: int, ncols: int, names: list[str]) -> None:
+    """A positional label row gives one label per column (R
+    ``.check_label_row_length()``, #594 E4); a single label is allowed."""
+    if len(row) > 1 and len(row) != ncols:
+        cols = f" ({', '.join(names)})" if names else ""
+        raise ValueError(
+            f"`col_header` row {i} has {len(row)} label{'' if len(row) == 1 else 's'} but the "
+            f"table has {ncols} column{'' if ncols == 1 else 's'}{cols}.  Give one label per "
+            f"column, or name the ones to change: {{\"{names[0] if names else 'col'}\": "
+            '"..."}.')
 
 
 def _named_label_row(row: dict, names: list[str]) -> HeaderRow:
@@ -590,14 +607,23 @@ def _normalize_row_title(row_title, ncols: int, names: list[str]) -> list[int]:
     """
     if row_title is None:
         return [0] if ncols else []
-    refs = row_title if isinstance(row_title, (list, tuple)) else [row_title]
+    from ._rtext import is_logical
+
+    refs = list(row_title) if isinstance(row_title, (list, tuple)) else [row_title]
+    # R's messages: names, else whole positions (0-based here), else neither
+    if refs and all(isinstance(r, str) for r in refs):
+        bad = [r for r in refs if r not in names]
+        if bad:
+            raise ValueError(f"`row_title` column(s) not found in data: {', '.join(bad)}")
+    elif all(isinstance(r, (int, float)) and not is_logical(r) and r == r for r in refs):
+        if any(r < 0 or r > ncols - 1 for r in refs):
+            raise ValueError(f"`row_title` indices must be within 0..{ncols - 1}.")
+    else:
+        raise ValueError("`row_title` must be None, an integer vector, or column names.")
     out: list[int] = []
     for ref in refs:
-        idx = _resolve_col(ref, names)
-        if idx < 0 or idx >= ncols:
-            raise ValueError(f"`row_title` index {idx} out of range 0..{ncols - 1}.")
-        out.append(idx)
-    return out
+        out.append(_resolve_col(ref if isinstance(ref, str) else int(ref), names))
+    return sorted(set(out))
 
 
 def _default_aligns_from_row_title(row_title_idx: list[int], ncols: int) -> list[str]:
@@ -680,6 +706,8 @@ def _normalize_col_spec(
     base = default_spec if default_spec is not None else ColSpec()
     specs = [replace(base) for _ in range(ncols)]
 
+    if col_spec is not None and not isinstance(col_spec, (list, tuple)):
+        raise TypeError("`col_spec` must be a list.")
     if col_spec:
         for entry in col_spec:
             if isinstance(entry, ColSpec):
@@ -689,12 +717,17 @@ def _normalize_col_spec(
                     "Pass col_spec entries as dicts with a 'col' key, "
                     "or use style_cols() after construction."
                 )
-            if not isinstance(entry, dict):
-                raise TypeError("Each col_spec entry must be a dict.")
+            if not isinstance(entry, dict) or entry.get("col") is None:
+                msg = "Each element of `col_spec` must be a list with a `col` key."
+                raise (ValueError if isinstance(entry, dict) else TypeError)(msg)
             entry = dict(entry)
             col = entry.pop("col", None)
-            if col is None:
-                raise ValueError("Each col_spec entry needs a 'col' key.")
+            # R's messages, its positions 0-based
+            if isinstance(col, str) and col not in names:
+                raise ValueError(f"col_spec col '{col}' not found in data.")
+            if not isinstance(col, str) and isinstance(col, int) and not 0 <= col < len(names):
+                raise ValueError(f"col_spec col index {col} out of range "
+                                 f"(0..{len(names) - 1}).")
             idx = _resolve_col(col, names)
             cur = specs[idx]
             specs[idx] = replace(cur, **_validate_spec_fields(entry))
@@ -750,7 +783,7 @@ def _resolve_header_align(col_header_align, ncols):
         return [col_header_align] * ncols
     lst = list(col_header_align)
     if len(lst) != ncols:
-        raise ValueError("`col_header_align` length must equal the column count.")
+        raise ValueError(f"`col_header_align` must have length 1 or {ncols}.")
     return lst
 
 
@@ -1091,6 +1124,37 @@ class RtfTable:
         return rtf_header_source(self, *args, **kwargs)
 
 
+def _check_widths(w, ncols: int) -> list[int]:
+    """``column_widths_twips``: one positive whole number of twips per column
+    (R ``.compute_cellx()``'s check, made here)."""
+    from ._rtext import _is_whole
+
+    w = list(w) if isinstance(w, (list, tuple)) else [w]
+    if len(w) != ncols:
+        raise ValueError(f"`column_widths_twips` length ({len(w)}) must match ncol ({ncols}).")
+    if not all(_is_whole(x) and x > 0 for x in w):
+        raise ValueError("`column_widths_twips` values must be positive whole numbers (twips).")
+    return [int(x) for x in w]
+
+
+def _check_rel_widths(w, ncols: int) -> list[float]:
+    """``col_rel_width``: one positive finite number per column (R
+    ``.compute_cellx()``'s check, made here)."""
+    import math
+
+    from ._rtext import _is_number
+
+    if isinstance(w, dict):
+        # a named vector, as default_col_widths() gives: its values in order (R)
+        w = list(w.values())
+    w = list(w) if isinstance(w, (list, tuple)) else [w]
+    if len(w) != ncols:
+        raise ValueError(f"`col_rel_width` length ({len(w)}) must match ncol ({ncols}).")
+    if not all(_is_number(x) and math.isfinite(x) and x >= 0 for x in w):
+        raise ValueError("`col_rel_width` values must be positive.")
+    return [float(x) for x in w]
+
+
 def _check_rtftable_args(a: dict) -> None:
     """rtftable()'s argument checks, with R's messages."""
     from ._rtext import _is_whole, check_flag, check_twips
@@ -1109,13 +1173,16 @@ def _check_rtftable_args(a: dict) -> None:
                          "(half-points).")
     cha = a["col_header_align"]
     if cha is not None:
-        vals = [cha] if isinstance(cha, str) else list(cha)
+        vals = list(cha) if isinstance(cha, (list, tuple)) else [cha]
         if not all(v in ("left", "center", "right") for v in vals):
             raise ValueError('`col_header_align` values must be "left", "center", '
                              'or "right".')
     brn = a["blank_row_normalize"]
-    if brn is not None and brn != "none":
-        vals = [brn] if isinstance(brn, str) else list(brn)
+    if brn is not None:
+        from ._rtext import check_token_vector
+        vals = check_token_vector(brn, "blank_row_normalize",
+                                  'c("detect", "collapse") (or "none" / None)')
+        vals = [] if vals == ["none"] else vals
         bad = [v for v in vals if v not in ("detect", "collapse")]
         if bad:
             raise ValueError('`blank_row_normalize` must be a subset of c("detect", '
@@ -1335,15 +1402,25 @@ def rtftable(
 
     # given both, table_width_pct wins (R FR-TB568)
     twpw = None
+
+    def _num1(x):
+        # R's suppressWarnings(as.numeric(x)) of one value: NaN when it is not one
+        if isinstance(x, bool) or isinstance(x, (list, tuple, dict)):
+            return float("nan")
+        try:
+            return float(x)
+        except (TypeError, ValueError):
+            return float("nan")
+
     if table_width_pct_of_writable is not None:
-        frac = float(table_width_pct_of_writable)
-        if frac <= 0 or frac > 1:
-            raise ValueError("`table_width_pct_of_writable` must be in (0, 1].")
+        frac = _num1(table_width_pct_of_writable)
+        if not (0 < frac <= 1):
+            raise ValueError("`table_width_pct_of_writable` must be a number in (0, 1].")
         twpw = frac
     if table_width_pct is not None:
-        pct = float(table_width_pct)
-        if pct <= 0 or pct > 100:
-            raise ValueError("`table_width_pct` must be in (0, 100].")
+        pct = _num1(table_width_pct)
+        if not (0 < pct <= 100):
+            raise ValueError("`table_width_pct` must be a number in (0, 100].")
         twpw = pct / 100.0
 
     if table_align not in _ALIGN:
@@ -1352,16 +1429,16 @@ def rtftable(
         raise ValueError("`cell_valign` must be 'top', 'center', or 'bottom'.")
 
     if column_widths_twips is not None:
-        column_widths_twips = [int(w) for w in column_widths_twips]
-        if len(column_widths_twips) != ncols:
-            raise ValueError("`column_widths_twips` length must match column count.")
+        column_widths_twips = _check_widths(column_widths_twips, ncols)
     if col_rel_width is not None:
-        col_rel_width = [float(w) for w in col_rel_width]
-        if len(col_rel_width) != ncols:
-            raise ValueError("`col_rel_width` length must match column count.")
+        col_rel_width = _check_rel_widths(col_rel_width, ncols)
 
-    if cell_styles is not None and len(cell_styles) != len(rows):
-        raise ValueError("`cell_styles` length must equal the number of data rows.")
+    if cell_styles is not None:
+        if not isinstance(cell_styles, (list, tuple)):
+            raise ValueError("`cell_styles` must be a list (one element per data row) or None.")
+        if len(cell_styles) != len(rows):
+            raise ValueError(f"`cell_styles` length ({len(cell_styles)}) must equal the "
+                             f"number of data rows ({len(rows)}).")
 
     return RtfTable(
         column_names=column_names,
@@ -1479,8 +1556,8 @@ def _normalize_multi_col_header(col_header, names_list, ncols):
                 _normalize_col_header([h] if isinstance(h, str) else h, ncols, ref)
                 for h in col_header]
     if not _is_header_rows_list(col_header):
-        raise ValueError("A header of several rows holds only label rows and rows of "
-                         "col_cell() cells.")
+        raise ValueError("Multi-row col_header must contain only character vectors "
+                         "(lists of strings) and cell-spec rows (col_cell()).")
     return shared()
 
 

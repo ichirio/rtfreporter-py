@@ -73,9 +73,11 @@ def _resolve_group(group_col, names: list[str]) -> int:
     """Resolve a group column (name / 0-based index / ``None`` = column 0)."""
     if group_col is None:
         return 0
-    from .table import _resolve_col
+    if isinstance(group_col, str) and group_col not in names:
+        raise ValueError(f"`group_col` '{group_col}' not found in the table.")
+    from .adapters import _resolve_indices
 
-    return _resolve_col(group_col, names)
+    return _resolve_indices([group_col], names, "group_col")[0]
 
 
 def _frames_from_pages(frame: Frame, pages) -> list[Frame]:
@@ -292,9 +294,15 @@ def add_cont_label(data: Frame, label: str | None = None, cont_label: str = " (C
     chunk = as_frame(data)
     if not isinstance(label, str):
         raise TypeError("`label` must be a single string.")
-    from .table import _resolve_col
-
-    j = _resolve_col(col, chunk.column_names)
+    names = chunk.column_names
+    if isinstance(col, str):
+        if col not in names:
+            raise ValueError(f"`col` '{col}' not found in `data`.")
+        j = names.index(col)
+    else:
+        j = int(col)
+        if not 0 <= j < len(names):
+            raise ValueError(f"`col` index {j} out of range (0..{len(names) - 1}).")
     # R: "" in a character column, NA in any other (a column with no value
     # to tell by is taken as character)
     def _blank(k):
@@ -391,6 +399,9 @@ def set_blank_rows(
             # set_blank_rows() clips (rtftable() itself errors on one).
             if isinstance(it, int) and not isinstance(it, bool) and it >= nrows:
                 continue
+            if isinstance(it, (list, tuple)):
+                it = [x for x in it if x is not None and not (
+                    isinstance(x, int) and not isinstance(x, bool) and x >= nrows)]
             internal.update(_resolve_blank_rows(it, names, rows))
     if blank_row_first:
         internal.add(0)

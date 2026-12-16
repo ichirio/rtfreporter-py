@@ -129,7 +129,7 @@ def style_cols(x, cols=None, align=None, bold=None, italic=None, underline=None,
               header_color=header_color)
     if isinstance(x, (list, tuple)):
         return _map_pages(x, style_cols, "style_cols", **kw)
-    cols_idx = _col_indices(x, cols)
+    cols_idx = _col_indices(x, cols, "style_cols")
     if align is not None:
         _check_align(align, "style_cols")
     if header_align is not None:
@@ -437,6 +437,9 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
     for arg, v in (("bold", bold), ("italic", italic), ("underline", underline)):
         if v is not None:
             _check_flag(v, arg, "style_header")
+    if not x.ncols:
+        # no columns: no header to style (R)
+        raise ValueError("`style_header()`: this rtftable has no column header.")
     hdrs = list(x.col_header)
     idx = list(range(len(hdrs))) if row is None else (
         [row] if isinstance(row, int) else list(row))

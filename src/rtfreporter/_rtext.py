@@ -109,7 +109,24 @@ def _is_number(v) -> bool:
 
 
 def _is_whole(v) -> bool:
-    return _is_number(v) and math.isfinite(v) and float(v) == int(v)
+    # R's .is_whole_number(): within R's integer range too
+    return (_is_number(v) and math.isfinite(v) and float(v) == int(v)
+            and abs(v) <= 2147483647)
+
+
+def check_token_vector(x, arg: str, allowed: str) -> list:
+    """A string or a list of non-empty strings (R ``.check_token_vector()``):
+    NA, "" and another type are refused, not dropped."""
+    vals = [x] if isinstance(x, str) else x
+    if (not isinstance(vals, (list, tuple))
+            or not all(isinstance(v, str) and v for v in vals)):
+        if isinstance(vals, (list, tuple)) and all(
+                isinstance(v, str) or (isinstance(v, float) and v != v) for v in vals):
+            got = ", ".join(f'"{v}"' if isinstance(v, str) else "NA" for v in vals)
+        else:
+            got = f"a {type(x).__name__}"
+        raise ValueError(f"`{arg}` must be a subset of {allowed}; got: {got}")
+    return list(vals)
 
 
 def check_flag(v, arg: str) -> bool:

@@ -419,7 +419,7 @@ def test_absolute_widths_ignore_fit():
 
 # R: "`fit` is validated"
 def test_fit_is_validated():
-    with pytest.raises(ValueError, match=r"paginate_cols\(fit=\)"):
+    with pytest.raises(ValueError, match=r"paginate_cols\(fit = \)"):
         rr.paginate_cols(_rel_tbl(), at=5, fit="nope")
 
 
