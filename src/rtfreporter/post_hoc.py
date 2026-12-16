@@ -331,7 +331,13 @@ def header_map(x) -> list[dict]:
     pages = [x] if isinstance(x, RtfTable) else list(x)
     out = []
     for i, p in enumerate(pages):
-        for r, row in enumerate(p.col_header):
+        hdr = p.col_header or []
+        # a header that is exactly the column names is R's "no col_header",
+        # which has no cells to show (as print() reads it)
+        if (len(hdr) == 1 and hdr[0].kind == "labels"
+                and list(hdr[0].labels or []) == list(p.column_names)):
+            continue
+        for r, row in enumerate(hdr):
             cells = ([(k, k, k, lab) for k, lab in enumerate(row.labels or [])]
                      if row.kind == "labels"
                      else [(k, sp.start, sp.end, sp.label) for k, sp in enumerate(row.spans or [])])
