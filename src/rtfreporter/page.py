@@ -43,8 +43,7 @@ class Page:
     footer_dist_in: float | None = None
 
     def __post_init__(self) -> None:
-        if self.orientation is not None and self.orientation not in ("landscape", "portrait"):
-            raise ValueError('`orientation` must be "landscape" or "portrait".')
+        _check_orientation(self.orientation)
 
     def __str__(self) -> str:
         """What R's ``print(<rtf_page>)`` writes: the size, then the margins."""
@@ -62,6 +61,9 @@ class Page:
 
     def geometry(self) -> dict:
         """Resolve to twips: orientation, width, height, margins, band distances."""
+        # checked again here, when the document is written: a page given as a
+        # dict reads the page.orientation option then (R .resolve_page_geometry())
+        _check_orientation(self.orientation)
         orientation, width_twips, height_twips = _resolve_geometry(
             self.paper_size, self.orientation, self.width_in, self.height_in
         )
@@ -161,6 +163,11 @@ def rtf_page(
         header_dist_in=header_dist_in,
         footer_dist_in=footer_dist_in,
     )
+
+
+def _check_orientation(orientation) -> None:
+    if orientation is not None and orientation not in ("landscape", "portrait"):
+        raise ValueError('`orientation` must be "landscape" or "portrait".')
 
 
 def _resolve_geometry(

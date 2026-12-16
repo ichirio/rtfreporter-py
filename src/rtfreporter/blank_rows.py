@@ -37,7 +37,7 @@ import re
 import warnings
 from dataclasses import dataclass
 
-from ._rtext import match_arg
+from ._rtext import as_list, is_vector, match_arg
 
 
 class _BlankRowSentinel:
@@ -169,14 +169,22 @@ def blank_rows_by_change(
     """Build a spec that inserts a blank row when the group of ``cols`` changes.
 
     Args:
-        cols: Column name(s) or 0-based index/indices to watch.
+        cols: The column name(s) to watch (a name or a list of names, as R).
         group_by: How a boundary is detected -- ``"value"`` (default),
             ``"indent"``, ``"filled"`` or ``"auto"``.
         include_before_first: Also blank before the first row (default ``True``).
         include_after_last: Also blank after the last row (default ``True``).
     """
-    if cols is None or (isinstance(cols, (list, tuple)) and len(cols) == 0):
+    names = [cols] if isinstance(cols, str) else as_list(cols) if is_vector(cols) else None
+    if not names or not all(isinstance(c, str) for c in names):
         raise ValueError("`cols` must be a non-empty character vector.")
+    return _by_change(cols, group_by, include_before_first, include_after_last)
+
+
+def _by_change(cols, group_by="value", include_before_first=True,
+               include_after_last=True) -> BlankRowsByChange:
+    """blank_rows_by_change() without the check of ``cols``: the package's
+    own "between_groups" watches its group column by position."""
     group_by = match_arg(group_by, ("value", "indent", "filled", "auto"), "group_by")
     return BlankRowsByChange(cols, group_by, include_before_first, include_after_last)
 

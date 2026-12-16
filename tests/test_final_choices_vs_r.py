@@ -93,7 +93,7 @@ def test_combine_sections_named_group_at_any_position():
     b = rr.as_rtftables(DM, split="rows", split_rows=[1])
     c = rr.as_rtftables(DM)
     pages = rr.combine_sections(a, {"Adverse Events": b}, c)
-    assert [p.name for p in pages] == [None, "Adverse Events", None, None]
+    assert [p.name for p in pages] == ["", "Adverse Events", "", ""]
     assert _out(_secdoc(pages)) == _golden("combine_mixed")
 
 

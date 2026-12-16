@@ -90,6 +90,8 @@ does the same job as its R counterpart:
 | `rtftable(list(df1, df2))`: several data frames, one table each, under shared widths, borders and styles | `rtftable([df1, df2])`, where each item is a pandas / polars DataFrame or a dict of columns. A dict whose values are all lists or arrays is a data frame; a list of dicts of scalars (`[{"x": 1}, {"x": 2}]`) is a list of records, one row each. The same rule decides what a list given to `rtf_tables()` / `as_rtftables()` is: `rtf_tables(doc, [{"a": [1, 2]}])` is one page, as R's `list(df)` | a list of dicts is Python's usual form of records, so the first item says which it is: a data frame (or a dict of columns) makes the list several tables, a dict of single values makes it rows |
 | `rtf_titles(doc, c("Table 1", "Safety"))`, a character vector: one block for every page | `rtf_titles(doc, [["Table 1", "Safety"]])`, or a string for a one-line block | Python has no vector apart from a list, and a list is R's list: one block per page (a flat list of strings that does not match the page count is still read as one block, as before) |
 | `rtf_section(doc, page = c(1, 3), secinfo = list(list(header = h1), list(header = h3)))` | `rtf_section(doc, page=[1, 3], header=[h1, h3])` | keyword arguments instead of the list, as for one section |
+| `rtf_section(doc, page = c(1, 3), header = list(c(l = "A"), c(l = "B")))`: a header given as a list of rows, with several pages, is read as R's list of section objects, and stops when the lengths differ | the list is one band per page (`header=[h1, h3]`): page 1 gets the band of row `"A"`, page 3 that of `"B"`, and a list of another length stops ("Length of page (2) must match length of header (3)."); for one band of several rows on each page give `header=rtf_header([...])` | a list is Python's only vector, so it is the per-page list of the call above |
+| `style <- rtf_table_style(...); style$align <- "left"`: a style is a list, changed in place | a `TableStyle` is frozen: `dataclasses.replace(style, align="left")` or `rtf_table_style_with(style, align="left")` gives the changed copy; a table keeps the style it was given either way | a frozen style can be shared between tables without one changing another's |
 | `style_body(rows = function(data))`: a function of the whole data frame | `style_body(rows=lambda d: d["Statistic"] == "Mean")`: called once with the body as a pandas DataFrame (a dict of column lists without pandas), returning one bool per row; a function that fails on the frame or returns one bool is a predicate instead, called with each row as a dict | a function of the frame is R's form; the per-row predicate is Python's usual one, and one function can be both |
 | `style_body(rows = ~ Item == "Mean")`, a one-sided formula evaluated in the body (per data frame, per page) | `style_body(rows=lambda r: r["Item"] == "Mean")`, the function forms above, evaluated as R's formula is | case (1), cannot be the same: Python has no formulas |
 | `as_rtftables(read_meta = "labels")`: a column's `label` attribute heads it | `df.attrs["labels"]`, a dict of column -> label, on a pandas DataFrame | case (1), cannot be the same for polars: pandas keeps such metadata in `attrs`, but polars has no column-metadata API, so a polars frame has no labels to read |
@@ -117,7 +119,7 @@ builders).  For the same reason `rtfplot()` reads PNG and JPEG files, not EMF
 | R | Python | why |
 |---|---|---|
 | `catx()` prints a `NaN` as `"NaN"` and drops only `NA` | a float NaN is dropped like `None` / `pd.NA` | pandas marks a missing number with NaN, so printing it would put `NaN` in every listing built from a frame with gaps (`build_listing()` joins with `catx()`) |
-| a title row given as `NA` is written as an empty bold paragraph (`\b \b0`) | a `None` title row is an empty paragraph | Python's `None` is R's `NULL`; there is no `NA` row to style |
+| `as_rtftables(na = )` writes an infinite number into the page data as the string `"-Inf"` / `"Inf"` | the page data keeps it a float (`-inf`); the written cell is R's, `-Inf` / `Inf`, byte for byte | a page's data keeps a number a number, as for every other value |
 | a character `sort_by` follows the session's collation (`order()`; `"a" < "B"` in an English locale) | code-point order (`"B" < "a"`), as R gives under `LC_COLLATE=C` | R's own result changes with the locale, and Python's `locale` collation differs by platform; a byte-identical order needs both sides on code points |
 
 ## Argument checks and their messages
@@ -132,11 +134,6 @@ An argument R checks is checked here too, with R's message
 
 - `as_rtftables(split="rows")` needs `split_rows` (cut positions), as in R;
   for equal-sized pages use `split="group_force"` with `max_rows`.
-- `rtftable(col_rel_width=)` of the wrong length is refused when the table
-  is built; R takes it and refuses it at render ("`col_rel_width` length (2)
-  must match ncol (4).").  A table cannot be made that only fails later.
-- The `page.orientation` option is checked when `rtf_document()` takes it, R
-  checks it in `generate_rtfreport()`; the message is the same.
 - A listing's `wrap` function must return "a non-empty list of lines" (R: "a
   non-empty character vector of lines"); a str is one line, as R's string.
 - A message names the Python form of what R names: `RtfDocument` for "an
@@ -149,7 +146,9 @@ An argument R checks is checked here too, with R's message
   others, and an unknown argument is Python's `TypeError`.
 - `rtf_col_header()` counts its label rows from 1 in its message ("rows 1, 2
   have 2, 3 labels"): they are the arguments in order, not positions.  The
-  header and footer bands count their rows from 1 too ("row 2's ..."), as R.
+  header and footer bands, and the title and footnote rows, count their rows
+  from 1 too ("`rtf_footnotes()` row 2's ..."), R's text word for word, though
+  a Python list of rows is indexed from 0: the message names the second row.
 
 ## Page values from R-only sources (case 1: cannot be the same)
 

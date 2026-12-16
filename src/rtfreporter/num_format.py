@@ -92,7 +92,7 @@ def _check_digits(d, arg: str, fn: str, whole: bool = True, min_: int = 0) -> in
     v = int(d) if num and math.isfinite(d) else None
     if not num or frac or v is None or v < min_:
         kind = "positive" if min_ > 0 else "non-negative"
-        raise ValueError(f"`{fn}({arg}=)` must be a single {kind} integer.")
+        raise ValueError(f"`{fn}({arg} = )` must be a single {kind} integer.")
     return v
 
 

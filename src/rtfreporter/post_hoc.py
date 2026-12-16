@@ -450,7 +450,7 @@ def combine_sections(*groups, **named) -> list[RtfTable]:
                             "RtfTable objects.")
         for k, p in enumerate(g):
             c = p.copy()
-            c.name = label if (k == 0 and label) else None
+            c.name = label if (k == 0 and label) else ""  # R: names(x) of ""
             out.append(c)
     return out
 

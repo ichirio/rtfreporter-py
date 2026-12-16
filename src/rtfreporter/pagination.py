@@ -379,13 +379,13 @@ def set_blank_rows(
             if it != "between_groups":
                 raise ValueError(f"Unrecognised blank_rows string {it!r}.")
             gidx = _resolve_group(group_col, names)
-            from .blank_rows import blank_rows_by_change
+            from .blank_rows import _by_change
 
             # "between_groups" blanks the transitions only -- not before the
             # first row or after the last, which blank_rows_by_change() adds by
             # default.  Verified against R: A,A,B,B -> [2].
             internal.update(
-                blank_rows_by_change(
+                _by_change(
                     gidx, group_by=group_by,
                     include_before_first=False, include_after_last=False,
                 ).positions(names, rows)

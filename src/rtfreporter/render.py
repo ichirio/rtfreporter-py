@@ -9,6 +9,7 @@ is ASCII-safe via ``\\uNNNN?`` escapes.
 
 from __future__ import annotations
 
+import math
 import warnings
 from dataclasses import replace
 
@@ -84,12 +85,21 @@ def compute_cellx(ncols: int, writable: int, tbl: RtfTable) -> list[int]:
 
     Priority: ``column_widths_twips`` > ``col_rel_width`` > the default
     (:func:`~rtfreporter.default_col_widths`)."""
+    from ._rtext import _is_number, _is_whole, as_list, is_vector
+
+    def given(w):
+        return as_list(w) if is_vector(w) else [w]
+
+    # the widths are checked here, when the table is written (R .compute_cellx())
     if tbl.column_widths_twips is not None:
-        widths = [int(w) for w in tbl.column_widths_twips]
+        widths = given(tbl.column_widths_twips)
         if len(widths) != ncols:
             raise ValueError(f"`column_widths_twips` length ({len(widths)}) "
                              f"must match ncol ({ncols}).")
-        return _cumsum(widths)
+        if not all(_is_whole(w) and w > 0 for w in widths):
+            raise ValueError("`column_widths_twips` values must be positive whole numbers "
+                             "(twips).")
+        return _cumsum([int(w) for w in widths])
 
     if tbl.table_width_twips is not None:
         total = int(tbl.table_width_twips)
@@ -99,9 +109,12 @@ def compute_cellx(ncols: int, writable: int, tbl: RtfTable) -> list[int]:
         total = int(writable)
 
     if tbl.col_rel_width is not None:
-        rel = [float(w) for w in tbl.col_rel_width]
-        if any(w <= 0 for w in rel):
+        rel = given(tbl.col_rel_width)
+        if len(rel) != ncols:
+            raise ValueError(f"`col_rel_width` length ({len(rel)}) must match ncol ({ncols}).")
+        if not all(_is_number(w) and math.isfinite(w) and w > 0 for w in rel):
             raise ValueError("`col_rel_width` values must be positive.")
+        rel = [float(w) for w in rel]
         s = sum(rel)
         widths = [int(round(total * w / s)) for w in rel]
         widths[-1] = total - sum(widths[:-1])
@@ -1026,7 +1039,12 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
                 raise ValueError("A title/footnote row `border` must be a Border or None.")
         else:
             raise ValueError("Each title/footnote row must be a string or dict.")
-        rec["blank"] = not str(rec["text"])
+        # a None row is R's NA row: written as an empty run of the row's style
+        # (an empty bold title), where "" is an empty paragraph (R)
+        na = r is None or (isinstance(r, dict) and r.get("text", "") is None)
+        if na:
+            rec["text"] = ""
+        rec["blank"] = not na and not str(rec["text"])
         out.append(rec)
     if is_footer and out and out[0]["border"] is None:
         out[0]["border"] = Border(top=BorderSide(style="single", width=15))

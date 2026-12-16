@@ -232,7 +232,7 @@ def test_combine_sections_names_first_page():
     dm = rr.as_rtftables({"C": ["Age"], "V": ["75"]})
     ae = rr.as_rtftables({"C": ["a", "b", "c"], "V": [1, 2, 3]}, split="rows", split_rows=2)
     sec = rr.combine_sections(Demographics=dm, AdverseEvents=ae)
-    assert [t.name for t in sec] == ["Demographics", "AdverseEvents", None]
+    assert [t.name for t in sec] == ["Demographics", "AdverseEvents", ""]
 
 
 def test_combine_sections_rejects_non_table():

@@ -22,6 +22,7 @@ import numbers
 import warnings
 from dataclasses import replace
 
+from ._rtext import as_list, is_vector
 from .default_widths import default_table_weights
 from .table import HeaderRow, RtfTable, _normalize_col_header, _resolve_col
 
@@ -66,8 +67,7 @@ def _page_row_keys(pages):
 def _indices(refs, names, arg) -> list[int]:
     from ._rtext import check_col_ref
 
-    if not isinstance(refs, (list, tuple, range)):
-        refs = [refs]
+    refs = as_list(refs) if is_vector(refs) else [refs]
     out = []
     for ref in refs:
         # a name or a whole position: not True, not 1.5 (R .resolve_col_indices())
@@ -108,12 +108,13 @@ def _resolve_blocks(at, cols, by, names, carry) -> list[list[int]]:
             raise ValueError("`cut_by` must be a list of column blocks (names or positions).")
         blocks = [sorted(set(_indices(b, names, "paginate_cols(cut_by)"))) for b in cols]
     else:
-        if at is None or (isinstance(at, (list, tuple)) and not at):
+        at = as_list(at) if is_vector(at) else at
+        if at is None or (isinstance(at, list) and not at):
             raise ValueError("One of `at` (the columns to cut before), `cut_by` or `every` "
                              "is required.")
         from ._rtext import check_col_ref
 
-        for a in (at if isinstance(at, (list, tuple)) else [at]):
+        for a in (at if isinstance(at, list) else [at]):
             check_col_ref(a, n0, "`paginate_cols(at)`")
             if isinstance(a, int) and not isinstance(a, bool) and not 0 <= a < n0:
                 # R's message, its positions 0-based

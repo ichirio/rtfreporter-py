@@ -142,6 +142,34 @@ CASES = {
         ["#000000", "#1F4E79"],
         lambda v, p, n: _rtf(rr.rtf_document(color_table=v).rtf_tables([rr.rtftable(_df())]),
                              p, n)),
+    "paginate_cols(at=)": (
+        [2],
+        lambda v, p, n: _table_rtf(rr.paginate_cols(rr.rtftable(_df()), at=v), p, n)),
+    "paginate_cols(keep=)": (
+        [0],
+        lambda v, p, n: _table_rtf(rr.paginate_cols(rr.rtftable(_df()), every=1, keep=v), p, n)),
+    "set_decimal_split(cols=)": (
+        ["A"],
+        lambda v, p, n: _table_rtf(rr.set_decimal_split(rr.rtftable(pd.DataFrame(
+            {"Item": ["a", "b"], "A": ["1.25", "10.5"]})), cols=v), p, n)),
+    "style_body(rows=)": (
+        [0, 2],
+        lambda v, p, n: _table_rtf(rr.style_body(rr.rtftable(_df()), rows=v, bold=True), p, n)),
+    "style_header(cols=)": (
+        ["A", "B"],
+        lambda v, p, n: _table_rtf(rr.style_header(rr.rtftable(_df()), cols=v, italic=True),
+                                   p, n)),
+    "set_col_header(align=)": (
+        ["left", "center", "right"],
+        lambda v, p, n: _table_rtf(rr.set_col_header(rr.rtftable(_df()), ["Item", "A", "B"],
+                                                     align=v), p, n)),
+    "add_header_row(row=)": (
+        ["", "Treatment", ""],
+        lambda v, p, n: _table_rtf(rr.add_header_row(rr.rtftable(_df()), v), p, n)),
+    "rtf_titles(titles=) block": (
+        ["Table 1", "Safety"],
+        lambda v, p, n: _rtf(rr.rtf_titles(rr.rtf_tables(rr.rtf_document(),
+                                                         [rr.rtftable(_df())]), [v]), p, n)),
 }
 
 # a pandas Index of dicts is no form anyone writes

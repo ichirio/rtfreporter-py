@@ -54,7 +54,7 @@ NB = r"^`nbsp` must be a single string"
 
 # R: FT-FM102 [FR-FM114 FR-FM115 FR-FM116 FR-FM117 FR-FM118 FR-FM121 FR-FM122 FR-FM124 FR-FM125 FR-FM126 FR-FM127 FR-FM128 FR-FM251 FR-FM252 FR-FM253]
 def test_fmt_round_classes_and_boundaries():
-    dg = r"^`fmt_round\(digits=\)` must be a single non-negative integer"
+    dg = r"^`fmt_round\(digits = \)` must be a single non-negative integer"
     nt = r"^`fmt_round\(\)` formats numeric input"
     r0 = {"digits": 0, "rounding": "r"}
     s0 = {"digits": 0, "rounding": "sas"}
@@ -114,7 +114,7 @@ def test_fmt_round_classes_and_boundaries():
 
 # R: FT-FM103 [FR-FM129 FR-FM131 FR-FM135 FR-FM136 FR-FM137 FR-FM138 FR-FM139 FR-FM141 FR-FM142 FR-FM145 FR-FM146 FR-FM147 FR-FM251 FR-FM252 FR-FM253]
 def test_fmt_signif_classes_and_boundaries():
-    dg = r"^`fmt_signif\(digits=\)` must be a single positive integer"
+    dg = r"^`fmt_signif\(digits = \)` must be a single positive integer"
     r2 = {"digits": 2, "rounding": "r"}
     s2 = {"digits": 2, "rounding": "sas"}
     two = {"x": [123.456, 0.012345]}
@@ -161,8 +161,8 @@ def test_fmt_numeric_classes_and_boundaries():
     def v_is(v):
         return lambda x: x["v"] == v
 
-    dg = r"^`fmt_numeric\(digits=\)` must be a single non-negative integer"
-    sg = r"^`fmt_numeric\(signif=\)` must be a single positive integer"
+    dg = r"^`fmt_numeric\(digits = \)` must be a single non-negative integer"
+    sg = r"^`fmt_numeric\(signif = \)` must be a single positive integer"
     one = r"^Give exactly one of `signif` or `digits`"
     d1 = {"digits": 1}
     cases = [

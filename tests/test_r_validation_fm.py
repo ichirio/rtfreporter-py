@@ -56,18 +56,18 @@ def test_fmt_numeric_refuses_several_by_missing_column_bad_digits():
     _raises("`fmt_numeric(by)` index 8 out of range (0..2).",
             rr.fmt_numeric, d, cols="b", by=8, formats=fm)
     for v in (-1, [1, 2], "a", 1.5):
-        _raises("`fmt_numeric(digits=)` must be a single non-negative integer.",
+        _raises("`fmt_numeric(digits = )` must be a single non-negative integer.",
                 rr.fmt_numeric, d, cols="b", digits=v)
-        _raises("`fmt_numeric(signif=)` must be a single positive integer.",
+        _raises("`fmt_numeric(signif = )` must be a single positive integer.",
                 rr.fmt_numeric, d, cols="b", signif=v)
     # a rule's own digits / signif is checked the same way
-    _raises("`fmt_numeric(digits=)` must be a single non-negative integer.",
+    _raises("`fmt_numeric(digits = )` must be a single non-negative integer.",
             rr.fmt_numeric, d, cols="b", by="a",
             formats={"x": {"digits": -1}, "y": {"digits": 1}})
-    _raises("`fmt_numeric(signif=)` must be a single positive integer.",
+    _raises("`fmt_numeric(signif = )` must be a single positive integer.",
             rr.fmt_numeric, d, cols="b", by="a",
             formats={"x": {"signif": "a"}, "y": {"digits": 1}})
-    _raises("`fmt_numeric(digits=)` must be a single non-negative integer.",
+    _raises("`fmt_numeric(digits = )` must be a single non-negative integer.",
             rr.fmt_numeric, d, cols="b", by="a",
             formats={"x": {"digits": 0.5}, "y": {"digits": 1}})
     # a whole number given as a float is fine
@@ -76,9 +76,9 @@ def test_fmt_numeric_refuses_several_by_missing_column_bad_digits():
 
 # R: FT-FM098 [FR-FM127 FR-FM146]
 def test_fmt_round_and_fmt_signif_refuse_fractional_digits():
-    _raises("`fmt_round(digits=)` must be a single non-negative integer.",
+    _raises("`fmt_round(digits = )` must be a single non-negative integer.",
             rr.fmt_round, 1.234, digits=1.5)
-    _raises("`fmt_signif(digits=)` must be a single positive integer.",
+    _raises("`fmt_signif(digits = )` must be a single positive integer.",
             rr.fmt_signif, 1.234, digits=2.5)
     assert rr.fmt_round(1.234, digits=1) == "1.2"
 

@@ -651,7 +651,7 @@ def test_combine_sections_and_auto_section():
     def n_sect(tabs):
         return doc(tabs).count("\\sectd")
     s = rr.combine_sections({"Demographics": pages(3, "d"), "Adverse Events": pages(2, "e")})
-    assert [p.name for p in s] == ["Demographics", None, None, "Adverse Events", None]
+    assert [p.name for p in s] == ["Demographics", "", "", "Adverse Events", ""]
     assert n_sect(s) == 2
     txt = doc(s)
     brk = [m.start() for m in re.finditer(re.escape("\\sectd"), txt)]

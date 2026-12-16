@@ -111,10 +111,9 @@ BLANK = r"\\pard\\qc\\li0\\ri0 \\b \\b0 \\par"
     E("titles", "NA", NA, "^`titles` must be a list"),
     C("titles", "empty string", "", r"ok:\\pard\\qc\\li0\\ri0\\par"),
     C("titles", "character length 0", [[]], r"no:\\pard\\qc"),
-    # a None row (R's NA) is a blank row; Python writes it as an empty row
-    # ("\pard\qc\li0\ri0\par"), R as an empty bold one (BLANK)
+    # a None row (R's NA) is an empty bold row, as R writes it (BLANK)
     C("titles", "NA row", [["TT", None]], "ok", chk=lambda x: bool(
-        re.search(r"TT\\b0 \\par\n\\pard\\qc\\li0\\ri0\\par", x))
+        re.search(r"TT\\b0 \\par\n\\pard\\qc\\li0\\ri0 \\b \\b0 \\par", x))
       and not re.search(r"\\b NA\\b0", x)),
     C("titles", "non-ASCII", "試験", r"ok:\\u-30106\?\\u-26093\?"),
     C("titles", "long", "x" * 500, "ok:" + "x" * 500 + r"\\b0"),
