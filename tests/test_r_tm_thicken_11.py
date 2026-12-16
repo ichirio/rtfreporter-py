@@ -48,7 +48,7 @@ def _df():
 def test_as_rtftable_takes_a_gt_and_a_data_frame():
     g = rr.as_rtftable(gt.GT(_df()))
     assert isinstance(g, rr.RtfTable)
-    assert [v for c in zip(*g.rows) for v in c] == ["x", "y", "1.5", "2.5"]
+    assert [v for c in zip(*g.rows, strict=True) for v in c] == ["x", "y", "1.5", "2.5"]
     d = rr.as_rtftable(_df())
     assert isinstance(d, rr.RtfTable)
     assert _col(d, "a") == ["x", "y"]
@@ -128,7 +128,7 @@ def test_read_meta_default_off_and_tokens():
         assert p.footnotes == ["SN"]
         assert p.cell_styles is not None
     off = rr.as_rtftables(g, read_meta=False)[0]
-    assert [v for c in zip(*off.rows) for v in c] == ["x", "y", "1.5", "2.5"]
+    assert [v for c in zip(*off.rows, strict=True) for v in c] == ["x", "y", "1.5", "2.5"]
     assert [h.labels for h in off.col_header] == [["a", "b"]]
     assert off.column_widths_twips is None
     assert off.titles is None and off.footnotes is None and off.cell_styles is None
