@@ -6,10 +6,7 @@ not cover yet (its R goldens already hold the #509 font / fill rows, the
 R's internal helpers have Python counterparts in rtfreporter.decimal_split:
 .decimal_split_cells() -> split_cells(), .decimal_split_width() -> _width(),
 .decimal_split_plan() -> plan(); .render_rtftable() / .compute_cellx() /
-.content_width_twips() -> rtfreporter.render.  Indices are 0-based.
-
-Not ported: "the plan scans every data.frame of a multi-DF table" -- Python's
-rtftable() takes no list of data frames."""
+.content_width_twips() -> rtfreporter.render.  Indices are 0-based."""
 
 import re
 
@@ -159,6 +156,16 @@ def test_split_point_padded_and_floored():
 def test_explicit_ratio():
     cx, pl = _plan(_split_tbl(ratio=0.5))
     assert pl["cellx"][1] == cx[0] + round((cx[1] - cx[0]) * 0.5)
+
+
+# R: "the plan scans every data.frame of a multi-DF table"
+def test_plan_scans_every_data_frame():
+    tbl = rr.set_decimal_split(rr.rtftable([{"a": ["x"], "v": ["1.5"]},
+                                            {"a": ["y"], "v": ["1000.25"]}]), cols="v")
+    _, pl = _plan(tbl, 2)
+    left, right, _ = pl["parts"][1]
+    assert left == ["1", "1000"]
+    assert right == [".5", ".25"]
 
 
 # -- rendering -----------------------------------------------------------------------
