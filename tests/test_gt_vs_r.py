@@ -98,8 +98,8 @@ def test_two_stub_columns_match_r():
 
 
 def test_two_stub_marks_match_r():
-    """Labels and lines carry the marks; the two-stub body has none, as R
-    prints it (R's open bug rtfreporter#1160, kept until R fixes it)."""
+    """Labels, lines and the two-stub cells carry the marks: a stub note with
+    no column on each stub column, as R prints it (R #1160, fixed in #1187)."""
     g = (gt.GT(MARKS_DF, rowname_col=["g", "id"]).tab_header("T", "S")
          .tab_spanner("Sp", columns=["x", "y"])
          .tab_footnote("On x", loc.body(columns="x", rows=[1]))
@@ -108,7 +108,7 @@ def test_two_stub_marks_match_r():
          .tab_footnote("General"))
     pages = rr.as_rtftables(g)
     assert pages[0].footnotes == ["General", "^{1} On label", "^{2} On id", "^{3} On x"]
-    assert pages[0].rows[1] == ["A", "b", "2", "5"]
+    assert pages[0].rows[1] == ["A^{2}", "b^{2}", "^{3}\u00a02", "5"]
     assert _rtf(pages) == _golden("two_stub_marks")
 
 

@@ -3,6 +3,5 @@
   "ncol": "All data.frames in `data` must have the same number of columns.",
   "empty": "`data` must be a data.frame or a non-empty list of data.frames.",
   "by_change": "In multi-DF mode, `blank_rows` must be an integer vector of positions; by_change / by_rule specs are not supported.",
-  "style_header": "`style_header()`: this rtftable has no column header.",
   "cut": "only a table of one data frame is cut."
 }

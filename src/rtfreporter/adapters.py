@@ -57,6 +57,8 @@ class _Coerced:
     cell_styles: list | None = None
     col_rel_width: list[float] | None = None
     column_widths_twips: list[int] | None = None
+    #: a factor's levels (pandas category / polars Enum): column -> levels
+    levels: dict | None = None
 
 
 def _coerce_input(x, read_meta, header_sep, index=None) -> _Coerced:
@@ -89,9 +91,11 @@ def _coerce_input(x, read_meta, header_sep, index=None) -> _Coerced:
     if hasattr(x, "column_names") and hasattr(x, "rows") and not hasattr(x, "columns"):
         # a Frame (build_listing, stub_cols)
         column_names, rows, multi = list(x.column_names), [list(r) for r in x.rows], False
+        levels = None
     else:
         got = read_input(x, index=index, what="as_rtftables() input")
         column_names, rows, multi = got.column_names, got.rows, got.multi_columns
+        levels = got.levels
     # a column's label wins over its name (R .df_display_names()), and the
     # names shown feed the spanning header of delimited names
     disp = _frame_labels(x, column_names) if "labels" in frame_tokens else column_names
@@ -99,7 +103,7 @@ def _coerce_input(x, read_meta, header_sep, index=None) -> _Coerced:
     auto_header = _split_names_to_col_header(disp, MULTI_SEP if multi else header_sep)
     if auto_header is None and disp != column_names:
         auto_header = [HeaderRow(kind="labels", labels=list(disp))]
-    return _Coerced(column_names, rows, auto_header)
+    return _Coerced(column_names, rows, auto_header, levels=levels or None)
 
 
 def _frame_labels(x, column_names: list[str]) -> list[str]:
@@ -236,9 +240,10 @@ def _normalize_sort_desc(sort_desc, n: int) -> list[bool]:
     return flags
 
 
-def _sort_rows(rows, sort_idx, sort_desc):
+def _sort_rows(rows, sort_idx, sort_desc, levels=None):
     """Order the body by the ``sort_idx`` columns (R ``.resolve_sort_order()``):
-    a stable sort, a missing key last whatever the direction."""
+    a stable sort, a missing key last whatever the direction.  ``levels``:
+    sort index -> a factor's levels; such a column sorts by them (R)."""
     if not sort_idx:
         return rows
     desc = _normalize_sort_desc(sort_desc, len(sort_idx))
@@ -247,6 +252,12 @@ def _sort_rows(rows, sort_idx, sort_desc):
         col = sort_idx[k]
         present = [i for i in order if not is_na(rows[i][col])]
         missing = [i for i in order if is_na(rows[i][col])]
+        rank = {v: j for j, v in enumerate((levels or {}).get(col) or [])}
+        if rank:
+            present.sort(key=lambda i: (rank.get(rows[i][col], len(rank)),
+                                        _sort_key(rows[i][col])), reverse=desc[k])
+            order = present + missing
+            continue
         present.sort(key=lambda i: _sort_key(rows[i][col]), reverse=desc[k])
         order = present + missing
     return [rows[i] for i in order]
@@ -1553,7 +1564,12 @@ def as_rtftables(
                        blank_row_first, blank_row_end, count_blank_rows)
     if na is None:
         na = ""                      # R: NULL -> ""
-    is_list = isinstance(x, (list, tuple)) and not (x and isinstance(x[0], dict))
+    # a list of dicts of scalars is records, one table; a dict of columns is
+    # a frame, so a list of them is several
+    from .table import _is_frame_like
+
+    is_list = isinstance(x, (list, tuple)) and not (
+        x and isinstance(x[0], dict) and not _is_frame_like(x[0]))
     if first_rows is not None:
         first_rows = _check_first_rows(first_rows, "as_rtftables")
         if not is_list and (callable(split) or page_by is not None):
@@ -1627,6 +1643,13 @@ def as_rtftables(
         if "col_rel_width" in table_kwargs or "column_widths_twips" in table_kwargs:
             listing_meta = None
     column_names = coerced.column_names
+    # page_by names a column of the table (R's message)
+    for ref in ([page_by] if isinstance(page_by, (str, int)) else (page_by or [])):
+        if isinstance(ref, str) and ref not in column_names:
+            raise ValueError(f"`page_by` column '{ref}' not found in the table.")
+        if not isinstance(ref, str) and isinstance(ref, int) and not 0 <= ref < len(column_names):
+            raise ValueError(f"`page_by` index {ref} out of range "
+                             f"(0..{len(column_names) - 1}).")
     rows = coerced.rows
     auto_header = coerced.auto_header
     titles = coerced.titles
@@ -1762,7 +1785,10 @@ def as_rtftables(
     collapse_idx = _resolve_indices(collapse_repeats, column_names)
 
     if sort_idx:
-        rows = _sort_rows(rows, sort_idx, sort_desc)
+        lv = coerced.levels or {}
+        rows = _sort_rows(rows, sort_idx, sort_desc,
+                          {j: lv[column_names[j]] for j in sort_idx
+                           if j < len(column_names) and column_names[j] in lv})
 
     # na: the text for a missing value, in every column, body-wide and before
     # the cell-format pass -- so the aligners see it as ordinary text -- and
@@ -2135,7 +2161,7 @@ def as_rtftables(
             tbl.titles = titles
         if footnotes is not None:
             tbl.footnotes = footnotes
-        if page_name:
+        if page_name is not None:  # a page_by key may be "" (R)
             tbl.name = page_name
         tbl.page_group = page_group
         tbl.page_by = page_by_key

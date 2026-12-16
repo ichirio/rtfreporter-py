@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import math
 import re
+import warnings
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -185,10 +186,28 @@ _TAG_RE = re.compile(r"<[^>]+>")
 _BR_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
 
 
+_MARK_SPAN_RE = re.compile(r"<span[^>]*gt_footnote_marks[^>]*>.*?</span>", re.DOTALL)
+_SUP_RE = re.compile(r"<sup>(.*?)</sup>", re.DOTALL)
+
+
+def _mark_span(m) -> str:
+    """A footnote-mark span as ``^{mark}`` markup; one holding only spaces is
+    no mark (R .convert_footnote_marks())."""
+    sp = m.group(0)
+    sup = _SUP_RE.search(sp)
+    mark = sup.group(1) if sup else _TAG_RE.sub("", sp)
+    mark = re.sub("[\u200b\u00a0]", "", mark).strip()
+    return "^{" + mark + "}" if mark else ""
+
+
 def _strip_html(s: str) -> str:
-    """Strip the HTML great_tables' HTML formatters can emit; ``<br>`` -> newline."""
-    if "<" not in s:
+    """Strip the HTML great_tables' HTML formatters can emit; ``<br>`` -> newline;
+    a footnote-mark span -> ``^{mark}``; an entity -> its character (gt in R
+    writes the character, great_tables some as entities: ``&mdash;``)."""
+    if "<" not in s and "&" not in s:
         return s
+    if "gt_footnote_marks" in s:
+        s = _MARK_SPAN_RE.sub(_mark_span, s)
     s = _BR_RE.sub("\n", s)
     s = _TAG_RE.sub("", s)
     s = (
@@ -197,6 +216,10 @@ def _strip_html(s: str) -> str:
         .replace("&lt;", "<")
         .replace("&gt;", ">")
     )
+    if "&" in s:
+        import html
+
+        s = html.unescape(s)
     if not s.strip():
         return ""
     return s
@@ -213,6 +236,15 @@ def _flatten_label(label) -> str:
         return ""
     if isinstance(label, (list, tuple)):
         return " ".join(_flatten_label(x) for x in label if x is not None)
+    if type(label).__name__ in ("Html", "Md") and hasattr(label, "text"):
+        # html() / md(): its text, as R reads it -- rendered, tags stripped,
+        # <br> a line break
+        try:
+            from great_tables._text import _process_text
+
+            return _strip_html(_process_text(label)).strip()
+        except Exception:  # pragma: no cover - version-fragile
+            return _strip_html(str(label.text))
     return str(label)
 
 
@@ -745,9 +777,18 @@ def _gt_footnote_marks(gt, bx: _Boxh, rows_meta, group_order) -> dict | None:
     for r in placed:
         if r["loc"] not in ("data", "stub") or r["rn"] is None:
             continue
-        key = (r["rn"], r["col"] if r["loc"] == "data" else "")
-        cell.setdefault(key, {"ids": [], "placement": r["placement"]})["ids"].append(
-            texts.index(r["text"]) + 1)
+        # a stub note: "" on the one stub column; with several, its column
+        # -- one with no column on each, as R gets it from gt (R #1187)
+        if r["loc"] == "data":
+            keys = [(r["rn"], r["col"])]
+        elif len(stub_vars) > 1:
+            keys = [(r["rn"], v) for v in
+                    ([r["col"]] if r["col"] in stub_vars else stub_vars)]
+        else:
+            keys = [(r["rn"], "")]
+        for key in keys:
+            cell.setdefault(key, {"ids": [], "placement": r["placement"]})["ids"].append(
+                texts.index(r["text"]) + 1)
     body = {}
     for key, v in cell.items():
         ids = sorted(set(v["ids"]))
@@ -755,8 +796,18 @@ def _gt_footnote_marks(gt, bx: _Boxh, rows_meta, group_order) -> dict | None:
         side = v["placement"]
         if side not in ("left", "right"):
             var = key[1] if key[1] else bx.stub_var
-            side = "left" if bx.align.get(var) == "right" else "right"
+            side = ("left" if bx.align.get(var) == "right" and var not in stub_vars
+                    else "right")
         body[key] = (_mark_spec(m, ref), side)
+
+    # the summary rows' cells: by (group, row, var) / (row, var), after the value
+    summ: dict = {}
+    for r in placed:
+        if r["loc"] == "summary_cells" and r["col"] is not None:
+            summ.setdefault((r["grp"], r["rn"], r["col"]), []).append(r["mark"])
+        elif r["locnum"] == 6.0 and r["col"] is not None:
+            summ.setdefault((None, r["rn"], r["col"]), []).append(r["mark"])
+    summary = {k: _mark_spec(",".join(sorted(v)), ref) for k, v in summ.items()}
 
     none = [r for r in recs if r["loc"] == "none"]
     rows = (sorted(recs, key=lambda r: r["i"]) if order_opt == "preserve_order"
@@ -774,7 +825,7 @@ def _gt_footnote_marks(gt, bx: _Boxh, rows_meta, group_order) -> dict | None:
             "spanner": {str(k): v for k, v in joined("columns_groups", "grp").items()},
             "stubhead": one("stubhead"), "title": one("title"),
             "subtitle": one("subtitle"), "group": joined("row_groups", "grp"),
-            "body": body, "lines": lines}
+            "body": body, "summary": summary, "lines": lines}
 
 
 # ============================================================================
@@ -797,18 +848,21 @@ class GTResult:
     footnotes: list[str] | None
 
 
-def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
+def gt_to_result(gt, read_meta=True, stub_indent: int = 2) -> GTResult:
     """Read a great_tables ``GT`` object into a :class:`GTResult`.
 
     Args:
         gt: A ``great_tables.GT`` object.
         read_meta: ``True`` / ``False`` / a list of :data:`GT_META_TOKENS`.
-        stub_indent: Spaces prepended to each stub row that sits under a group
-            label (mirrors the ``stub_cols`` indent convention).
+        stub_indent: No-break spaces prepended to each stub row that sits
+            under a group label, per level (R: two).
     """
     tokens = resolve_meta_tokens(read_meta, GT_META_TOKENS, "gt")
 
     bx = _read_boxhead(gt)
+    if not bx.default_vars and not bx.stub_var and not bx.stub_vars:
+        raise ValueError("The gt table has no column to read: as_rtftable() needs at "
+                         "least one visible column.")
     disp = _display_matrix(gt)
     n_data = max((len(v) for v in disp.values()), default=0)
     rows_meta, group_order = _stub_rows(gt)
@@ -826,7 +880,9 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
         rows_meta = [(i, None, None, 0) for i in range(n_data)]
 
     has_groups = bool(group_order)
-    has_stub = bx.stub_var is not None or has_groups
+    # with row groups and no stub column, a group's heading and the indent of
+    # its rows go in the first column (R .gt_interleave_groups())
+    has_stub = bx.stub_var is not None
     stub_off = len(stub_vars) if multi_stub else (1 if has_stub else 0)
 
     default_vars = bx.default_vars
@@ -843,10 +899,10 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
     # gt's footnote marks, numbered as gt numbers them (R .gt_footnote_marks())
     fmarks = _gt_footnote_marks(gt, bx, rows_meta, group_order) \
         if "footnote_marks" in tokens else None
-    # The marks in the body: by (data row, column var), "" for the stub.  Not
-    # with several stub columns: R reads that body from the data, which has
-    # no marks (R's open bug, rtfreporter#1160: kept as R prints it).
-    body_marks = fmarks["body"] if fmarks is not None and not multi_stub else {}
+    # The marks in the body: by (data row, column var), "" for the one stub
+    # column; several stub columns each by its var (R .gt_put_cell_marks(),
+    # rtfreporter#1160)
+    body_marks = fmarks["body"] if fmarks is not None else {}
 
     # ---- reshape the body: interleave group labels, indent stub rows --------
     out_rows: list[list[Any]] = []
@@ -857,17 +913,21 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
         if multi_stub:
             for v in stub_vars:
                 col = disp.get(v, [])
-                cells.append(col[data_idx] if data_idx < len(col) else "")
+                cells.append(_put_mark(col[data_idx] if data_idx < len(col) else "",
+                                       body_marks.get((data_idx, v))))
         elif has_stub:
             text = "" if rowname is None else str(rowname)
             text = _put_mark(text, body_marks.get((data_idx, "")))
             if indent_levels > 0:
-                text = " " * (indent_levels * stub_indent) + text
+                # no-break spaces, as R (and gtsummary, tfrmt) indent them
+                text = "\u00a0" * (indent_levels * stub_indent) + text
             cells.append(text)
         for v in default_vars:
             col = disp.get(v, [])
             text = col[data_idx] if data_idx < len(col) else ""
             cells.append(_put_mark(text, body_marks.get((data_idx, v))))
+        if not has_stub and not multi_stub and indent_levels > 0 and cells:
+            cells[0] = "\u00a0" * (indent_levels * stub_indent) + str(cells[0])
         data_to_out[data_idx] = len(out_rows)
         out_rows.append(cells)
 
@@ -880,18 +940,28 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
             if gid not in by_group or gid in seen:
                 continue
             seen.add(gid)
+            if gid is None or _is_na(gid) or gid == "":
+                # a row of no group: no heading, not indented (R)
+                for (data_idx, rowname, indent) in by_group[gid]:
+                    _emit_data_row(data_idx, rowname, indent)
+                continue
             label = _add_mark(_flatten_label(gid),
                               (fmarks or {}).get("group", {}).get(gid))
-            out_rows.append([label] + [None] * len(default_vars))
+            out_rows.append([label] + [None] * (stub_off + len(default_vars) - 1))
+            summ = _group_summary_rows(gt, gid) if has_stub else []
+            _put_summary_rows(out_rows, summ, "top", gid, default_vars, fmarks)
             for (data_idx, rowname, indent) in by_group[gid]:
                 _emit_data_row(data_idx, rowname, 1 + indent)
+            _put_summary_rows(out_rows, summ, "bottom", gid, default_vars, fmarks)
     else:
         for (data_idx, _gid, rowname, indent) in rows_meta:
             _emit_data_row(data_idx, rowname, indent)
 
     # ---- summary / grand-summary rows (best effort) -------------------------
     if not multi_stub:  # R's slots path reads the data only
-        _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub)
+        n_top = _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub, fmarks)
+        if n_top:  # grand summary rows on top: the body rows move down
+            data_to_out = {d: o + n_top for d, o in data_to_out.items()}
 
     # ---- column labels ------------------------------------------------------
     labels = list(column_names)
@@ -944,6 +1014,13 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
 
     # ---- body / stub cell styles -> cell_styles -----------------------------
     cell_styles = None
+    if (sty is not None and sty["body"] and has_groups
+            and any(g is None or _is_na(g) or g == "" for _d, g, _r, _i in rows_meta)):
+        # some rows in no row group: R cannot map the rows (R
+        # .gt_body_row_map()), so it skips the body styles -- as here
+        warnings.warn("as_rtftables(): gt row-group layout not recognized; "
+                      "body tab_style() styling was skipped.", stacklevel=2)
+        sty = {**sty, "body": {}}
     if sty is not None and (sty["body"] or sty["stub"]):
         cell_styles = _build_cell_styles(
             sty, data_to_out, len(out_rows), ncols, default_vars, stub_off, has_stub
@@ -1247,26 +1324,55 @@ def _extract_footnotes(gt, fmarks=None) -> list[str] | None:
     return out or None
 
 
-def _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub):
-    """Append grand-summary rows to the body (best effort, version-tolerant).
+def _group_summary_rows(gt, gid) -> list:
+    """A row group's ``summary_rows()`` entries (great_tables' SummaryRowInfo)."""
+    try:
+        return list(getattr(_slot(gt, "_summary_rows"), "_d", {}).get(gid, []) or [])
+    except Exception:  # pragma: no cover - defensive
+        return []
 
-    great_tables' summary-row support is still maturing; where the grand
-    summary is exposed as ``SummaryRowInfo`` entries with a ``values`` dict we
-    render each as a labelled full-width stub row.  Anything else is skipped.
+
+def _put_summary_rows(out_rows, entries, side, gid, default_vars, fmarks):
+    """A group's summary rows on ``side`` ("top" / "bottom") of its rows, as gt
+    prints them: the label indented under the heading, a cell's footnote mark
+    after its value (R .gt_summary_rows())."""
+    marks = (fmarks or {}).get("summary", {})
+    for k, info in enumerate(e for e in entries if getattr(e, "side", "bottom") == side):
+        values = getattr(info, "values", None) or {}
+        label = _flatten_label(getattr(info, "label", "") or "")
+        cells = ["\u00a0\u00a0" + label]
+        for v in default_vars:
+            cells.append(_add_mark(_to_text(values.get(v)) if v in values else "",
+                                   marks.get((gid, k, v))))
+        out_rows.append(cells)
+
+
+def _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub, fmarks=None):
+    """Add the grand-summary rows to the body where gt prints them: at the end,
+    or at the top with ``side="top"`` (R .gt_insert_summary_rows()).  Returns
+    the number of rows put at the top.
+
+    great_tables exposes the grand summary as ``SummaryRowInfo`` entries with
+    a ``values`` dict; each is a labelled full-width stub row.
     """
     grand = _slot(gt, "_summary_rows_grand")
     if not grand:
-        return
+        return 0
     try:
         entries = list(getattr(grand, "_d", {}).get("grand", []))
     except Exception:  # pragma: no cover - defensive
-        return
-    for info in entries:
+        return 0
+    top = []
+    marks = (fmarks or {}).get("summary", {})
+    for k, info in enumerate(entries):
         values = getattr(info, "values", None) or {}
         label = _flatten_label(getattr(info, "label", "") or "")
         cells = []
         if has_stub:
             cells.append(label)
         for v in default_vars:
-            cells.append(_to_text(values.get(v)) if v in values else "")
-        out_rows.append(cells)
+            cells.append(_add_mark(_to_text(values.get(v)) if v in values else "",
+                                   marks.get((None, k, v))))
+        (top if getattr(info, "side", "bottom") == "top" else out_rows).append(cells)
+    out_rows[:0] = top
+    return len(top)

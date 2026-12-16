@@ -1,5 +1,7 @@
 """Page geometry, orientation, and text width (rtf-page, page-orientation, text-width)."""
 
+import functools
+
 import pytest
 
 from rtfreporter import Page, rtftable
@@ -123,3 +125,49 @@ def test_rel_width_must_be_positive():
     t.col_rel_width = [1.0, -1.0]
     with pytest.raises(ValueError):
         compute_cellx(2, 10000, t)
+
+
+# -- rtf_document(page = <named list>), R's input-checks: a dict of rtf_page() settings --
+
+def test_rtf_document_page_dict_is_rtf_page_of_it():
+    """R: rtf_document(page = list(paper_size = "letter", orientation = "landscape"))
+    (the showcase articles' page); the dict writes what rtf_page() of it writes."""
+    import rtfreporter as rr
+
+    as_dict = rr.rtf_document(page={"paper_size": "letter", "orientation": "portrait"})
+    as_page = rr.rtf_document(page=rr.rtf_page(paper_size="letter", orientation="portrait"))
+    assert as_dict.page == as_page.page
+    t = rr.as_rtftable({"A": ["1"]})
+    assert (as_dict.rtf_tables(t).generate_rtfreport()
+            == as_page.rtf_tables(t).generate_rtfreport())
+    assert rr.rtf_document(page={}).page == rr.rtf_document().page
+
+
+def test_rtf_document_page_not_a_page_or_dict():
+    import rtfreporter as rr
+
+    with pytest.raises(ValueError, match=r'rtf_page\(paper_size="A4"\)'):
+        rr.rtf_document(page="A4")
+    with pytest.raises(ValueError, match="does not know: papersize"):
+        rr.rtf_document(page={"papersize": "A4"})
+    with pytest.raises(ValueError, match="positive number of inches"):
+        rr.rtf_document(page={"margin_top_in": -1})
+
+
+def test_rtf_document_page_dict_type_error_of_a_value_is_kept(monkeypatch):
+    # a TypeError with every setting known is the value's own error, not
+    # "a setting rtf_page() does not know"
+    import rtfreporter as rr
+    from rtfreporter import document
+
+    real = document.rtf_page
+
+    @functools.wraps(real)
+    def typed(**kw):
+        if "width_in" in kw:
+            raise TypeError("width_in: not a number")
+        return real(**kw)
+
+    monkeypatch.setattr(document, "rtf_page", typed)
+    with pytest.raises(TypeError, match="width_in: not a number"):
+        rr.rtf_document(page={"width_in": "x"})
