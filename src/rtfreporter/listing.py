@@ -267,6 +267,20 @@ class ListingCol:
     layout: str | None = None
     collapse_repeats: bool = False
 
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_listing_col>)`` writes."""
+        out = ["<rtf_listing_col>", f"  name  : {self.name}",
+               f"  vars  : {', '.join(self.vars)}",
+               f"  width : {'(no wrap)' if self.width is None else _num(self.width)}"]
+        if self.label is not None:
+            out.append(f"  label : {self.label.replace(chr(10), ' / ')}")
+        return "\n".join(out)
+
+
+def _num(v) -> str:
+    """A number as R's ``cat()`` writes it."""
+    return f"{v:.15g}" if isinstance(v, float) else str(v)
+
 
 def listing_col(vars, sep=None, width=None, label=None, name=None, rel_width=None,
                 align=None, layout=None, collapse_repeats: bool = False) -> ListingCol:
@@ -331,6 +345,28 @@ class ListingSpec:
     wrap_custom: bool = False
     record_col: str | None = ".rtf_record"
     fit: dict | None = field(default=None, repr=False)
+
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_listing_spec>)`` writes; a fitted spec adds
+        the widths it was given."""
+        out = ["<rtf_listing_spec>", f"  type    : {self.type}",
+               f"  columns : {len(self.cols)}{' (+ gutters)' if self.spacer is True else ''}"]
+        for cl in self.cols:
+            wrap = "" if cl.width is None else f"  [wrap {_num(cl.width)}]"
+            out.append(f"    - {cl.name}  <- {(' ' + self.sep + ' ').join(cl.vars)}{wrap}")
+        out.append(f"  record  : {'(none)' if self.record_col is None else self.record_col}")
+        fit = self.fit
+        if fit is not None:
+            widths = [int(c.width) for c in self.cols]
+            out.append(f"  fitted  : {sum(widths)} + {_num(fit['gutter'])} gutter of "
+                       f"{_num(fit['total_width'])} characters")
+            names = list(fit["demand"])
+            w = max(len(n) for n in names)
+            for i, n in enumerate(names):
+                out.append(f"    {n:<{w}s}  width = {widths[i]:3d} "
+                           f"{'set' if fit['fixed'][i] else 'fit'} (demand {fit['demand'][n]:.1f})")
+            out.append("  Paste listing_code(spec) into your program, then tune by eye.")
+        return "\n".join(out)
 
 
 def _make_unique(names):
@@ -688,6 +724,12 @@ def _writable_twips(page) -> int:
 
         page = Page(margin_left_in=_opt("page.margin_left_in"),
                     margin_right_in=_opt("page.margin_right_in"))
+    if isinstance(page, dict):
+        from .document import _as_page
+
+        page = _as_page(page)
+    if not isinstance(page, Page):
+        raise ValueError("`page` must be an rtf_page() object or a dict of page settings.")
     geo = page.geometry()
     w = geo["width_twips"] - (float(page.margin_left_in) + float(page.margin_right_in)) * 1440
     if not math.isfinite(w) or w <= 0:
@@ -738,9 +780,11 @@ def fit_listing_widths(data, spec: ListingSpec, page=None, font: str | None = No
     if total_width is None:
         char_in = text_width_in("0", font=font, font_size_half_points=font_size_half_points)[0]
         total_width = int(math.floor(_writable_twips(page) / (char_in * 1440)))
-    total_width = int(total_width)
-    if total_width < 1:
+    if (isinstance(total_width, bool) or not isinstance(total_width, (int, float))
+            or not math.isfinite(total_width) or total_width != int(total_width)
+            or total_width < 1):
         raise ValueError("`total_width` must be a single positive number of characters.")
+    total_width = int(total_width)
 
     spec = replace(spec, cols=[replace(c) for c in spec.cols])
     k = len(spec.cols)

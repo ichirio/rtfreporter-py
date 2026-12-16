@@ -136,6 +136,10 @@ def _from_pandas(df, index) -> Read:
             rows.append([clean(v) for v in key] + [clean(v) for v in rec[1:]])
         return Read(idx_names + names, rows, multi, levels)
     rows = [[clean(v) for v in rec] for rec in df.itertuples(index=False, name=None)]
+    if not names:
+        # a frame with rows and no columns keeps its rows (pandas < 3 yields
+        # no tuples for it), as R's d[, 0]
+        rows = [[] for _ in range(len(df))]
     return Read(names, rows, multi, levels)
 
 

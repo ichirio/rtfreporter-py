@@ -72,3 +72,16 @@ def test_pandas_input_returns_a_frame():
     out = rr.set_blank_rows(pd.DataFrame({"a": [1, 2, 3]}), blank_row_first=True)
     assert isinstance(out, rr.Frame)
     assert _r_pos(out) == [0]
+
+
+def test_rtf_tables_takes_set_blank_rows_result():
+    # R: rtf_tables(doc, list(set_blank_rows(df, ...))) -- the data frame with
+    # its blank rows is a page, as rtftable() takes it
+    import pandas as pd
+
+    import rtfreporter as rr
+
+    f = rr.set_blank_rows(pd.DataFrame({"a": ["x", "y", "z"], "b": [1, 2, 3]}), [1])
+    want = rr.rtf_document().rtf_tables([rr.rtftable(f)]).generate_rtfreport()
+    assert rr.rtf_document().rtf_tables([f]).generate_rtfreport() == want
+    assert rr.rtf_document().rtf_tables(f).generate_rtfreport() == want

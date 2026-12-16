@@ -193,6 +193,9 @@ def col_cell(
     if border is not None and not isinstance(border, Border):
         raise TypeError("`border` must be None or a Border object.")
     _check_col_cell_pos(pos)
+    if isinstance(label, (list, tuple)):
+        # R: a longer label uses its first element, an empty one is ""
+        label = label[0] if label else ""
     return _ColCellSpec(
         pos=pos,
         label="" if label is None else str(label),
@@ -385,6 +388,9 @@ def _resolve_cell_ref(ref, names: list[str]) -> int:
         if ref not in names:
             raise ValueError(f'`pos` column name "{ref}" not found in data columns. '
                              "Available: " + ", ".join(f'"{n}"' for n in names) + ".")
+        if names.count(ref) > 1:
+            raise ValueError(f'`pos` column name "{ref}" is ambiguous '
+                             f"(matches {names.count(ref)} columns).")
         return names.index(ref)
     return int(ref)
 
@@ -540,6 +546,10 @@ def _span_header_row(row, names: list[str]) -> HeaderRow:
     empty cell -- one per run of uncovered columns -- so each column is
     covered exactly once."""
     spans = []
+    # R (rtftable.R) leaves a row whose first cell is a legacy
+    # list(from =, to =, label =) cell as it is: a column no cell covers is
+    # not filled, and renders as an empty left-aligned cell.
+    legacy = bool(row) and _is_legacy_cell(row[0])
     for cell in row:
         if _is_legacy_cell(cell):
             cell = dict(cell)
@@ -556,11 +566,11 @@ def _span_header_row(row, names: list[str]) -> HeaderRow:
         if c.start < nxt:
             raise ValueError(f"`pos` {c.start}-{c.end} overlaps the previous cell "
                              f"(which ended at column {nxt - 1}).")
-        if c.start > nxt:
+        if c.start > nxt and not legacy:
             out.append(SpanCell(nxt, c.start - 1, ""))
         out.append(c)
         nxt = c.end + 1
-    if names and nxt < len(names):
+    if names and nxt < len(names) and not legacy:
         out.append(SpanCell(nxt, len(names) - 1, ""))
     return HeaderRow(kind="spanning", spans=out)
 
@@ -794,6 +804,9 @@ def _resolve_blank_rows(blank_rows, column_names, rows) -> list[int]:
                 "`blank_rows` string shorthand is only resolved by as_rtftables(); "
                 f"got {item!r}. Use blank_rows_by_change() here instead."
             )
+        elif not isinstance(item, numbers.Real):
+            # R .resolve_blank_rows(): none of the accepted forms
+            raise ValueError("Unrecognised `blank_rows` specification.")
         else:
             f = float(item)
             if not math.isfinite(f) or f != math.trunc(f):

@@ -324,8 +324,11 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
     rnd = rounder(rounding)
     names, rows = _coerce_data(data)
     columns = {n: [r[j] for r in rows] for j, n in enumerate(names)}
+    from ._rtext import check_col_ref
+
     sel = cols if isinstance(cols, (list, tuple)) else [cols]
-    col_idx = [_resolve_col(c, names) for c in sel]
+    col_idx = [_resolve_col(check_col_ref(c, len(names), "`fmt_numeric(cols)`"), names)
+               for c in sel]
     num_idx = [j for j in col_idx if _is_numeric_column(columns[names[j]])]
     if not num_idx:
         return data
@@ -340,6 +343,7 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
             if len(by) != 1:
                 raise ValueError("`fmt_numeric(by=)` must name a single column.")
             by = by[0]
+        check_col_ref(by, len(names), "`fmt_numeric(by)`")
         keys = ["" if _is_missing(v) else str(v).strip()
                 for v in columns[names[_resolve_col(by, names)]]]
         rules = {k: _format_rule_to_dec(r, k, small) for k, r in formats.items()}
