@@ -31,29 +31,22 @@ _HEADER_FIELDS = ("header_align", "header_bold", "header_italic", "header_backgr
                   "header_color")
 
 
-def _col_indices(tbl: RtfTable, cols, verb: str = "cols") -> list[int]:
-    """`cols` (names / 0-based positions / None = all) as indices, with R's
-    ``.resolve_col_indices()`` messages naming ``<verb>(cols)``."""
+def _col_indices(tbl: RtfTable, cols) -> list[int]:
     if cols is None:
         return list(range(tbl.ncols))
     if isinstance(cols, (str, int)):
         cols = [cols]
-    arg = f"{verb}(cols)"
     out = []
     for c in cols:
         if isinstance(c, str):
             if c not in tbl.column_names:
-                raise ValueError(f"`{arg}` column '{c}' not found in the table.")
+                raise ValueError(f"Unknown column name {c!r}.")
             out.append(tbl.column_names.index(c))
-        elif (isinstance(c, (int, float)) and not isinstance(c, bool)
-              and float(c).is_integer()):
+        else:
             idx = int(c)
             if idx < 0 or idx >= tbl.ncols:
-                raise ValueError(f"`{arg}` index {idx} out of range (0..{tbl.ncols - 1}).")
+                raise ValueError(f"Column index {idx} out of range.")
             out.append(idx)
-        else:
-            raise ValueError(f"`{arg}` must be a column name or a whole position "
-                             f"(0..{tbl.ncols - 1}), not {c!r}.")
     return out
 
 
@@ -133,7 +126,7 @@ def style_cols(x, cols=None, align=None, bold=None, italic=None, underline=None,
               header_color=header_color)
     if isinstance(x, (list, tuple)):
         return _map_pages(x, style_cols, "style_cols", **kw)
-    cols_idx = _col_indices(x, cols, "style_cols")
+    cols_idx = _col_indices(x, cols)
     if align is not None:
         _check_align(align, "style_cols")
     if header_align is not None:
@@ -308,7 +301,7 @@ def style_body(x, rows=None, cols=None, bold=None, italic=None, underline=None,
         kw["background"] = _fill_color(background, "background", "style_body")
     _check_border(border, "style_body")
     rows_idx = _resolve_rows(x, rows, "style_body")
-    cols_idx = _col_indices(x, cols, "style_body")
+    cols_idx = _col_indices(x, cols)
     if not rows_idx:
         return x
 
@@ -428,7 +421,7 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
         return [style_header(p, **kw) for p in x]
     # a table of several data frames styles the header given to it after it
     # was built (set_col_header() / add_header_row()), as in R
-    if not x.col_header or not x.ncols or (x.is_multi and not x.multi_header_set):
+    if not x.col_header or (x.is_multi and not x.multi_header_set):
         raise ValueError("`style_header()`: this rtftable has no column header.")
     _check_border(border, "style_header")
     if align is not None:
@@ -436,13 +429,16 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
     for arg, v in (("bold", bold), ("italic", italic), ("underline", underline)):
         if v is not None:
             _check_flag(v, arg, "style_header")
+    if not x.ncols:
+        # no columns: no header to style (R)
+        raise ValueError("`style_header()`: this rtftable has no column header.")
     hdrs = list(x.col_header)
     idx = list(range(len(hdrs))) if row is None else (
         [row] if isinstance(row, int) else list(row))
     if any(not isinstance(i, int) or i < 0 or i >= len(hdrs) for i in idx):
         raise ValueError(f"`style_header(row=)` must be in 0..{len(hdrs) - 1} "
                          "(the header rows, top first).")
-    cols_idx = _col_indices(x, cols, "style_header")
+    cols_idx = _col_indices(x, cols)
     out = x.copy()
     out.col_header_given = True   # R writes the header it styles onto the table
     n_label_rows = sum(1 for h in hdrs if h.kind == "labels")
@@ -570,7 +566,7 @@ def set_decimal_split(x, cols=_COLS_MISSING, ratio=None, decimal_mark: str = "."
     if cols is None:
         out.decimal_split = None
         return out
-    cols_idx = _col_indices(x, cols, "set_decimal_split")
+    cols_idx = _col_indices(x, cols)
     if not isinstance(decimal_mark, str) or not decimal_mark:
         raise ValueError("`decimal_mark` must be a single non-empty string.")
     if ratio is not None:
