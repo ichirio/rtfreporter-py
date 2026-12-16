@@ -1663,7 +1663,8 @@ def as_rtftables(
     gt_rel_width = coerced.col_rel_width
     gt_widths_twips = coerced.column_widths_twips
     user_styles = table_kwargs.get("cell_styles")
-    if styles is None and user_styles is not None and len(user_styles) == len(rows):
+    # ... and replaces the source's own styles (R: user > gt).
+    if user_styles is not None and len(user_styles) == len(rows):
         styles = list(table_kwargs.pop("cell_styles"))
 
     # by_value + a stub: each group is its own section, so the body is split
@@ -1997,6 +1998,10 @@ def as_rtftables(
                 by.append(label)
                 by_val.append(vals)
         pages = _order_and_name_pages(collected, grp, by, by_val)
+    if not pages:
+        # An empty body is one empty page, whatever the split (R
+        # test-cov-paginate.R: group_safe / by_value / page_by).
+        pages = [(rows, None, False, None, None, None, 1, None)]
 
     # auto_width: measure the WHOLE table once (all pages share the widths, so
     # paginated pages line up).  Carrier columns are dropped from the printed

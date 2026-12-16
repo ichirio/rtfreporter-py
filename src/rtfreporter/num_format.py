@@ -316,8 +316,10 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
     Returns:
         ``data`` (the same kind) with the selected numeric columns as text.
     """
+    from .format_count_pct import check_na_text
     from .table import _coerce_data, _resolve_col
 
+    na = check_na_text(na)
     small = _check_small(small)
     rnd = rounder(rounding)
     names, rows = _coerce_data(data)

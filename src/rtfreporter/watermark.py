@@ -53,7 +53,9 @@ def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8"
         width_in, height_in: The box the text is scaled into, in inches,
             centred on the page.
     """
-    if text is None:
+    if isinstance(text, (list, tuple)) and len(text) == 1:
+        text = text[0]
+    if text is None or (isinstance(text, (list, tuple)) and len(text) == 0):
         raise ValueError('`text` is required; give the word to draw, e.g. "DRAFT".')
     text = "" if isinstance(text, float) and math.isnan(text) else str(text)
     if (isinstance(font_size_half_points, bool)

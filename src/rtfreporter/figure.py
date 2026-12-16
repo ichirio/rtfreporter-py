@@ -129,7 +129,7 @@ class Figure:
         if density is not None:
             self.dpi_x, self.dpi_y = density
         if self.align not in ("left", "center", "right"):
-            raise ValueError('`align` must be "left", "center", or "right".')
+            raise ValueError("`align` must be 'left', 'center', or 'right'.")
 
     def display_twips(self) -> dict:
         """Resolve the display size (twips), honouring explicit width/height."""
@@ -202,6 +202,9 @@ class Figure:
 def _rtfplot_is_object(x) -> bool:
     if isinstance(x, (str, os.PathLike)):
         return False
+    if isinstance(x, (list, tuple)) and all(isinstance(v, (str, os.PathLike)) for v in x):
+        # R: a character vector of other than one element names no class
+        raise ValueError("A figure is one file path, or one plot object.")
     if x is None or isinstance(x, (bool, int, float, bytes, list, tuple)):
         got = "None" if x is None else f"a {type(x).__name__}"
         raise ValueError(f"A figure is one file path, or one plot object; got {got}.")
