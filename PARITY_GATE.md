@@ -4,7 +4,7 @@
 
 - **R:** rtfreporter `c5059b356534650a01631dae4d8f4b05ecb64ecb` (the goldens and the test counts).
 - **Python:** this branch; 4253 tests collected.
-- **Generated:** 2026-12-16.  Status: parity gate 100%, done 12-16 (open: im_gt, for the maintainer).
+- **Generated:** 2026-12-16.  Status: parity gate 100%, done 12-16.
 - The rule: Python runs R's tests and writes the same report bytes. Where it cannot, the reason is a row of [Differences from the R package](docs/r-differences.md).
 
 ## Summary
@@ -32,12 +32,11 @@
 | R reports | Samples | Showcase | Articles | all |
 |---|---:|---:|---:|---:|
 | byte-identical | 4 | 2 | 53 | 59 |
-| differs (accepted reason) | 0 | 0 | 1 | 1 |
+| differs (accepted reason) | 0 | 0 | 2 | 2 |
 | byte-identical outside the picture | 0 | 0 | 8 | 8 |
 | byte-identical after a Python fix | 0 | 0 | 4 | 4 |
 | out of scope: ARD / table_plan | 0 | 0 | 26 | 26 |
 | out of scope: R-only table source | 5 | 11 | 6 | 22 |
-| differs: open, waiting for the maintainer's decision | 0 | 0 | 1 | 1 |
 | **all** | **9** | **13** | **99** | **121** |
 
 ## 1. R tests
@@ -1532,7 +1531,7 @@ One row per RTF file R's code writes.  An article's reports are the files its ch
 | articles/listings | ls_report | byte-identical | `tests/xcheck_golden/gate/articles/listings/ls_report.rtf` |  | page = list(...) as a dict (rtfreporter-py#106) |
 | articles/importing-tables | im_df | byte-identical | `tests/xcheck_golden/gate/articles/importing-tables/im_df.rtf` |  |  |
 | articles/importing-tables | im_flextable | out of scope: R-only table source |  | docs/importing-tables.md (a DataFrame / great_tables) | R-only table source (flextable): [r-differences#table-objects-of-r-only-packages-case-1-cannot-be-the-same](docs/r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same) |
-| articles/importing-tables | im_gt | differs: open, waiting for the maintainer's decision | `tests/xcheck_golden/gate/articles/importing-tables/im_gt.rtf` |  | an unformatted number of a GT: great_tables prints 6.0 as "6.0", R gt formats its column as format() does ("6"); the maintainer decides between R's output and a [r-differences](docs/r-differences.md) row |
+| articles/importing-tables | im_gt | differs (accepted reason) | `tests/xcheck_golden/gate/articles/importing-tables/im_gt.rtf` |  | an unformatted float column of a GT is written as great_tables shows it ("6.0"), R's gt as format() does ("6") ([r-differences#where-the-shape-of-a-call-differs](docs/r-differences.md#where-the-shape-of-a-call-differs)); with only those cells put back, the bytes are R's |
 | articles/importing-tables | im_gtsummary | out of scope: R-only table source |  | docs/importing-tables.md (a DataFrame / great_tables) | R-only table source (gtsummary): [r-differences#table-objects-of-r-only-packages-case-1-cannot-be-the-same](docs/r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same) |
 | articles/importing-tables | im_huxtable | out of scope: R-only table source |  | docs/importing-tables.md (a DataFrame / great_tables) | R-only table source (huxtable): [r-differences#table-objects-of-r-only-packages-case-1-cannot-be-the-same](docs/r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same) |
 | articles/importing-tables | im_tbl | byte-identical | `tests/xcheck_golden/gate/articles/importing-tables/im_tbl.rtf` |  |  |

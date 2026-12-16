@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pandas as pd
 
 from rtfreporter import as_rtftable, as_rtftables
@@ -40,8 +42,18 @@ REPORTS = {
     "im_gt": im_gt,
 }
 
-KNOWN = {
-    "im_gt": "open (the maintainer decides): an unformatted number of a GT prints "
-             "as great_tables' str() (6.0 -> \"6.0\"), R gt's as format() of its "
-             "column (\"6\"; 21 and 22.8 -> \"21.0\", \"22.8\")",
+
+
+def _cyl_as_r(rtf: str) -> str:
+    """R's gt writes the unformatted whole-number column cyl with format():
+    "6", "4"; great_tables writes "6.0", "4.0" (docs/r-differences.md, "Where
+    the shape of a call differs").  Only those cells -- the second cell of a
+    body row -- are put back as R writes them."""
+    return re.sub(r"(\\qr\\li0\\ri0 [0-9.]+\\cell\\qr\\li0\\ri0 )(\d+)\.0(\\cell\\row)",
+                  r"\1\2\3", rtf)
+
+
+ACCEPTED = {
+    "im_gt": ("r-differences: an unformatted float column of a GT is written as "
+              "great_tables shows it (6.0), R's gt as format() does (6)", _cyl_as_r),
 }

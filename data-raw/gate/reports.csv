@@ -50,7 +50,7 @@ article,articles/listings,ls_paginate,identical,tests/xcheck_golden/gate/article
 article,articles/listings,ls_report,identical,tests/xcheck_golden/gate/articles/listings/ls_report.rtf,,page = list(...) as a dict (rtfreporter-py#106)
 article,articles/importing-tables,im_df,identical,tests/xcheck_golden/gate/articles/importing-tables/im_df.rtf,,
 article,articles/importing-tables,im_flextable,r_only,,docs/importing-tables.md (a DataFrame / great_tables),R-only table source (flextable): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
-article,articles/importing-tables,im_gt,open,tests/xcheck_golden/gate/articles/importing-tables/im_gt.rtf,,"an unformatted number of a GT: great_tables prints 6.0 as ""6.0"", R gt formats its column as format() does (""6""); the maintainer decides between R's output and a r-differences.md row"
+article,articles/importing-tables,im_gt,differs,tests/xcheck_golden/gate/articles/importing-tables/im_gt.rtf,,"an unformatted float column of a GT is written as great_tables shows it (""6.0""), R's gt as format() does (""6"") (r-differences.md#where-the-shape-of-a-call-differs); with only those cells put back, the bytes are R's"
 article,articles/importing-tables,im_gtsummary,r_only,,docs/importing-tables.md (a DataFrame / great_tables),R-only table source (gtsummary): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
 article,articles/importing-tables,im_huxtable,r_only,,docs/importing-tables.md (a DataFrame / great_tables),R-only table source (huxtable): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
 article,articles/importing-tables,im_tbl,identical,tests/xcheck_golden/gate/articles/importing-tables/im_tbl.rtf,,
