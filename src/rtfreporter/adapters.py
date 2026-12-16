@@ -455,10 +455,9 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
     if split == "by_value":
         # One page per group; a group longer than max_rows is force-split the
         # way group_force splits it, and every page keeps the group's name.
-        if group_idx is not None:
-            _, labels, headers = _group_info(rows, group_idx, group_mode)
-        else:
-            labels, headers = [""] * n, [i == 0 for i in range(n)]
+        # with no group column the first column is the group (R): its value
+        # labels the continuation row
+        _, labels, headers = _group_info(rows, cont_col, group_mode)
         groups: list[tuple[Any, list[int]]] = []
         if group_mode in (None, "value"):
             buckets: dict[Any, list[int]] = {}
@@ -477,7 +476,11 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
             if max_rows and len(grp) > max_rows:
                 sub = _split_group_force(
                     grp, {"id": [g] * len(idx), "label": [labels[i] for i in idx],
-                          "headers": [headers[i] for i in idx], "no_cont": no_cont},
+                          # a value's rows gathered from runs are one group:
+                          # its first row is its only header (R #608)
+                          "headers": [k == 0 for k in range(len(idx))]
+                          if group_mode in (None, "value") else [headers[i] for i in idx],
+                          "no_cont": no_cont},
                     max_rows, cont_label, cont_col, min_group_rows,
                 )
                 pages.extend((p, name) for p in sub)

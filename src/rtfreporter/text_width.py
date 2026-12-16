@@ -84,6 +84,45 @@ def _opt_font():
     return _opt("font")
 
 
+def _fit_col_widths(w: list[int], total: int, min_w: int) -> list[int]:
+    """R .fit_col_widths(): scale ``w`` to sum to ``total``.  A column the
+    scaling takes under ``min_w`` is held at it and the others are scaled to
+    what is left (repeated); below ``n * min_w`` plain proportion.  The last
+    free column takes the rounding."""
+    n = len(w)
+    if n == 0:
+        return []
+    if sum(w) <= 0:
+        out = [int(v) for v in w]
+        out[-1] += total - sum(out)
+        return out
+    pinned = [False] * n
+    if total >= n * min_w:
+        while True:
+            free = [j for j in range(n) if not pinned[j]]
+            remaining = total - min_w * sum(pinned)
+            sw = sum(w[j] for j in free)
+            low = [j for j in free if round(w[j] * remaining / sw) < min_w]
+            if not low:
+                break
+            for j in low:
+                pinned[j] = True
+    free = [j for j in range(n) if not pinned[j]]
+    remaining = total - min_w * sum(pinned)
+    sw = sum(w[j] for j in free)
+    out = [int(min_w)] * n
+    for j in free:
+        out[j] = int(round(w[j] * remaining / sw))
+    last = free[-1]
+    out[last] += total - sum(out)
+    if total >= n * min_w and out[last] < min_w:
+        deficit = min_w - out[last]
+        out[last] = int(min_w)
+        donor = max(free, key=lambda j: (out[j], -j))
+        out[donor] -= deficit
+    return out
+
+
 def auto_col_widths(
     data,
     col_header=None,
@@ -111,9 +150,10 @@ def auto_col_widths(
         table_width_twips: If given, scale the widths so their sum equals this.
         min_col_width_twips: Minimum width per column (default 720 = 0.5in).
         col_padding_twips: Extra twips added per column (default 288 = 0.2in).
-        protect_cols: 0-based column indices kept at natural width when scaling
-            *down*; only the remaining columns shrink.  Dropped if it would push
-            the scalable columns below ``min_col_width_twips``.
+        protect_cols: 0-based column indices kept at natural width when a
+            table width is given (squeezed or scaled up); only the remaining
+            columns are scaled.  Dropped if it would push the scalable columns
+            below ``min_col_width_twips``.
 
     Returns:
         An integer list of column widths in twips, one per column.
@@ -157,13 +197,16 @@ def auto_col_widths(
         remaining = total_w - fixed_w
         min_needed = len(scalable) * int(min_col_width_twips)
         if remaining >= min_needed:
-            nat = sum(col_w[j] for j in scalable)
-            if nat > 0:
-                for j in scalable:
-                    col_w[j] = max(round(col_w[j] * remaining / nat), int(min_col_width_twips))
-            drift = total_w - sum(col_w)
-            col_w[scalable[-1]] += drift
+            fit = _fit_col_widths([col_w[j] for j in scalable], remaining,
+                                  int(min_col_width_twips))
+            for j, w in zip(scalable, fit, strict=False):
+                col_w[j] = w
             return col_w
+        # Fall through to uniform scaling when protection cannot be honoured.
+
+    if sum(col_w) > 0:
+        col_w = _fit_col_widths(col_w, total_w, int(min_col_width_twips))
+    return col_w
         # Fall through to uniform scaling when protection cannot be honoured.
 
     total_natural = sum(col_w)
