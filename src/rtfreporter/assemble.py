@@ -27,7 +27,7 @@ import re
 from dataclasses import dataclass
 
 from ._escape import rtf_unicode_decode, rtf_unicode_escape
-from ._rtext import match_arg
+from ._rtext import as_list, is_vector, match_arg
 from .config import _UNSET, _resolve
 
 # -- TOC entries (the internal list a table of contents becomes) -------------
@@ -54,7 +54,7 @@ class TocEntry:
 def _check_toc_level(level, max: int, what: str) -> int:
     """A TOC level: a whole number from 1 to `max` (a heading 2, an entry 3;
     R ``.check_toc_level()``)."""
-    ok = (not isinstance(level, bool) and isinstance(level, (int, float))
+    ok = (not isinstance(level, bool) and isinstance(level, numbers.Real)
           and level == level and level not in (float("inf"), float("-inf"))
           and level == round(level) and 1 <= level <= max)
     if not ok:
@@ -284,6 +284,8 @@ def _normalize_toc(toc, input_files: list[str]) -> list[dict] | None:
     # vector of length 1)
     if isinstance(toc, str):
         toc = [toc]
+    elif is_vector(toc):  # an array, a Series, an Index: R's vector
+        toc = as_list(toc)
     if isinstance(toc, (list, tuple)) and all(t is None or isinstance(t, str) for t in toc):
         if len(toc) != len(input_files):
             raise ValueError(
@@ -804,9 +806,6 @@ def _fill_book_page_slots(lines, book_page, total_pages):
     return [line.replace(C.BOOK_PAGE_SLOT, filled) for line in lines]
 
 
-_COVER_FIELDS = ("title", "subtitle", "date", "version", "meta")
-
-
 def _check_assemble_args(output_file, overwrite, cover, toc_title, bookmark_prefix,
                          book_page) -> None:
     """The scalar arguments of assemble_rtf(): each one value of its kind
@@ -919,7 +918,9 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
         toc = _check_toc_table(toc)
         if input_files is None:
             input_files = [r["file"] for r in toc]
-    if (not isinstance(input_files, (list, tuple))
+    if is_vector(input_files):
+        input_files = as_list(input_files)
+    if (not isinstance(input_files, list)
             or not all(f is None or isinstance(f, (str, os.PathLike)) for f in input_files)
             or len(input_files) < 2):
         raise ValueError("`input_files` must be a list of paths with at least 2 elements.")
@@ -1288,7 +1289,7 @@ def _check_toc_table(spec) -> list[dict]:
     """A table of contents given as a table: rows as dicts, the keys it needs,
     its rows in ``order`` when it has one, and its files present."""
     has_file = True
-    if not isinstance(spec, (list, tuple)):
+    if not isinstance(spec, (list, tuple)):  # a data frame (a list of dicts is rows)
         from .pagination import as_frame
 
         frame = as_frame(spec)
@@ -1459,7 +1460,7 @@ def _check_folder_args(dir, spec_file, recursive) -> None:
     check_flag(recursive, "recursive")
     if spec_file is None:
         return
-    if isinstance(spec_file, (list, tuple)):
+    if is_vector(spec_file):
         raise ValueError("`spec_file` must be None or a single path ending in .xlsx or .csv.")
     _spec_ext(spec_file, "`spec_file`")
     folder = os.path.dirname(os.fspath(spec_file)) or "."

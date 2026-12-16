@@ -15,7 +15,7 @@ import re
 import warnings
 from dataclasses import replace
 
-from ._rtext import check_col_ref, is_logical
+from ._rtext import as_list, check_col_ref, is_logical, is_vector
 from .borders import (
     TABLE_BORDER_ZONES,
     Border,
@@ -36,8 +36,7 @@ def _col_indices(tbl: RtfTable, cols, verb: str = "style_cols") -> list[int]:
     messages (R ``.style_resolve_cols()``)."""
     if cols is None:
         return list(range(tbl.ncols))
-    if not isinstance(cols, (list, tuple)):
-        cols = [cols]
+    cols = as_list(cols) if is_vector(cols) else [cols]
     arg = f"{verb}(cols)"
     out = []
     for c in cols:

@@ -24,10 +24,12 @@ from . import gt_adapter
 from ._inputs import MULTI_SEP, check_index, read_input
 from ._rtext import (
     _is_whole,
+    as_list,
     check_col_ref,
     check_flag,
     is_logical,
     is_na,
+    is_vector,
     match_arg,
     r_as_character,
 )
@@ -204,8 +206,7 @@ def _resolve_index(ref, names: list[str], arg: str | None = None) -> int:
 def _resolve_indices(refs, names, arg: str | None = None) -> list[int]:
     if refs is None:
         return []
-    if isinstance(refs, (str, int, float)):
-        refs = [refs]
+    refs = as_list(refs) if is_vector(refs) else [refs]
     if arg is not None:
         # a whole position or a name: True or 1.5 stops (R .resolve_col_indices())
         refs = [check_col_ref(r, len(names), f"`{arg}`") for r in refs]
@@ -1406,7 +1407,7 @@ def _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
     check_flag(blank_row_end, "blank_row_end")
     check_flag(count_blank_rows, "count_blank_rows")
     if split_rows is not None:
-        pos = split_rows if isinstance(split_rows, (list, tuple)) else [split_rows]
+        pos = as_list(split_rows) if is_vector(split_rows) else [split_rows]
         if not all(_is_whole(p) for p in pos):
             raise ValueError("`split_rows` must be whole row positions (numbers) or None.")
     elif split == "rows":
@@ -1614,13 +1615,25 @@ def as_rtftables(
     _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
                        blank_row_first, blank_row_end, count_blank_rows)
     check_flag(auto_width, "auto_width")
+    # R's vectors in any Python form (a list, tuple, numpy array, pandas
+    # Series / Index) are lists from here on
+    (drop_cols, sort_by, collapse_repeats, page_by, read_meta, header_sep, sort_desc,
+     split_rows) = (
+        as_list(v) if is_vector(v) else v
+        for v in (drop_cols, sort_by, collapse_repeats, page_by, read_meta, header_sep,
+                  sort_desc, split_rows))
+    if is_vector(blank_rows):
+        blank_rows = as_list(blank_rows)
+    if is_vector(group_col):
+        group_col = as_list(group_col)
+        if len(group_col) != 1:
+            raise ValueError("`group_col` must be one column, by name or position, or None.")
+        group_col = group_col[0]
     # read_meta / header_sep checked for every source, as R
     if read_meta is not None and not isinstance(read_meta, bool) and not (
             isinstance(read_meta, str) or (isinstance(read_meta, (list, tuple))
                                            and all(isinstance(t, str) for t in read_meta))):
         raise ValueError("`read_meta` must be False/True or a list of token names.")
-    if group_col is not None and isinstance(group_col, (list, tuple)) and len(group_col) != 1:
-        raise ValueError("`group_col` must be one column, by name or position, or None.")
     if na is None:
         na = ""                      # R: NULL -> ""
     # a list of dicts of scalars is records, one table; a dict of columns is
