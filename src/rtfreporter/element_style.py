@@ -18,28 +18,24 @@ from ._escape import resolve_markup
 
 def check_font_size(x, arg: str) -> int | None:
     """A single positive integer (half-points), or ``None``."""
+    from ._rtext import _is_whole
+
     if x is None:
         return None
-    try:
-        v = int(x)
-    except (TypeError, ValueError):
-        v = None
-    if v is None or isinstance(x, bool) or v <= 0:
+    if not _is_whole(x) or x < 1:          # R .is_whole_number(x, 1)
         raise ValueError(f"`{arg}` must be a single positive integer (half-points).")
-    return v
+    return int(x)
 
 
 def check_row_height(x, arg: str) -> int | None:
     """A single non-negative integer (twips), or ``None``."""
+    from ._rtext import _is_whole
+
     if x is None:
         return None
-    try:
-        v = int(x)
-    except (TypeError, ValueError):
-        v = None
-    if v is None or isinstance(x, bool) or v < 0:
+    if not _is_whole(x) or x < 0:          # R .is_whole_number(x, 0)
         raise ValueError(f"`{arg}` must be a single non-negative integer (twips) or None.")
-    return v
+    return int(x)
 
 
 def check_align(x, arg: str) -> str | None:

@@ -22,19 +22,19 @@ def _resolve_group_summary(group_summary) -> set[str]:
     """Resolve the ``group_summary`` argument to a set of active modes."""
     if group_summary is None:
         return set()
-    if isinstance(group_summary, str):
-        group_summary = [group_summary]
-    modes = set(group_summary)
+    from ._rtext import check_token_vector
+
+    allowed = 'c("empty", "parent") (or "all" / "none" / None)'
+    vals = check_token_vector(group_summary, "group_summary", allowed)
+    modes = set(vals)
     if "all" in modes:
         return {"empty", "parent"}
     if "none" in modes:
         return set()
-    unknown = modes - {"empty", "parent"}
+    unknown = [v for v in dict.fromkeys(vals) if v not in ("empty", "parent")]
     if unknown:
-        raise ValueError(
-            f"`group_summary` values must be a subset of "
-            f"{{'empty', 'parent', 'all', 'none'}}; got {sorted(unknown)}."
-        )
+        raise ValueError(f"`group_summary` must be a subset of {allowed}; "
+                         f"got: {', '.join(unknown)}")
     return modes
 
 

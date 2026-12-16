@@ -15,8 +15,8 @@ import shutil
 
 def rtf_replace_text(
     input_file: str,
-    target,
-    replacement,
+    target=None,
+    replacement=None,
     output_file: str | None = None,
     encoding: str = "utf-8",
     use_regex: bool = False,
@@ -44,6 +44,8 @@ def rtf_replace_text(
         raise TypeError("`input_file` must be a single file path.")
     if not os.path.exists(input_file):
         raise FileNotFoundError(f"`input_file` not found: {input_file}")
+    if target is None or replacement is None:
+        raise ValueError("Both `target` and `replacement` must be supplied.")
 
     targets = [target] if isinstance(target, str) else list(target)
     reps = [replacement] if isinstance(replacement, str) else list(replacement)

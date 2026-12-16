@@ -21,7 +21,6 @@ from . import gt_adapter
 from ._inputs import MULTI_SEP, check_index, read_input
 from ._rtext import (
     _is_whole,
-    check_col_ref,
     check_flag,
     is_logical,
     is_na,
@@ -1447,7 +1446,7 @@ def _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
     check_flag(count_blank_rows, "count_blank_rows")
     if split_rows is not None:
         pos = split_rows if isinstance(split_rows, (list, tuple)) else [split_rows]
-        if not pos or not all(_is_whole(p) for p in pos):
+        if not all(_is_whole(p) for p in pos):
             raise ValueError("`split_rows` must be whole row positions (numbers) or None.")
     elif split == "rows":
         raise ValueError('`split_rows` is required when split = "rows".')
@@ -1624,6 +1623,19 @@ def as_rtftables(
     group_by = match_arg(group_by, _GROUP_BYS, "group_by")
     _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
                        blank_row_first, blank_row_end, count_blank_rows)
+    check_flag(auto_width, "auto_width")
+    # read_meta / header_sep checked for every source, as R
+    if read_meta is not None and not isinstance(read_meta, bool) and not (
+            isinstance(read_meta, str) or (isinstance(read_meta, (list, tuple))
+                                           and all(isinstance(t, str) for t in read_meta))):
+        raise ValueError("`read_meta` must be False/True or a list of token names.")
+    if header_sep is not None and not (
+            isinstance(header_sep, str) or (isinstance(header_sep, (list, tuple))
+                                            and all(s is None or isinstance(s, str)
+                                                    for s in header_sep))):
+        raise ValueError("`header_sep` must be None or a list of separators.")
+    if group_col is not None and isinstance(group_col, (list, tuple)) and len(group_col) != 1:
+        raise ValueError("`group_col` must be one column, by name or position, or None.")
     if na is None:
         na = ""                      # R: NULL -> ""
     is_list = isinstance(x, (list, tuple)) and not (x and isinstance(x[0], dict))
@@ -1713,12 +1725,8 @@ def as_rtftables(
             listing_meta = None
     column_names = coerced.column_names
     # page_by names a column of the table (R's message)
-    for ref in ([page_by] if isinstance(page_by, (str, int)) else (page_by or [])):
-        if isinstance(ref, str) and ref not in column_names:
-            raise ValueError(f"`page_by` column '{ref}' not found in the table.")
-        if not isinstance(ref, str) and isinstance(ref, int) and not 0 <= ref < len(column_names):
-            raise ValueError(f"`page_by` index {ref} out of range "
-                             f"(0..{len(column_names) - 1}).")
+    if page_by is not None:
+        _resolve_col_indices(page_by, column_names, "page_by")
     rows = coerced.rows
     auto_header = coerced.auto_header
     titles = coerced.titles
@@ -1746,7 +1754,7 @@ def as_rtftables(
     # Built on the whole body, a constant intermediate level would collapse
     # into one stub row spanning every group, and the groups would fragment.
     if split == "by_value" and spec is not None:
-        gi = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else 0
+        gi = _resolve_col_indices(group_col, column_names, "group_col")[0] if group_col is not None else 0
         gval = [_as_text(r[gi]) for r in rows]
         tk = {k: v for k, v in table_kwargs.items()
               if k not in ("table_width_twips", "style")}
@@ -1849,7 +1857,7 @@ def as_rtftables(
 
     # Resolve carrier / grouping / sort columns on the (possibly reshaped) body.
     drop_idx = _resolve_indices(drop_cols, column_names, "drop_cols")
-    group_idx = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else None
+    group_idx = _resolve_col_indices(group_col, column_names, "group_col")[0] if group_col is not None else None
     sort_idx = _resolve_indices(sort_by, column_names, "sort_by")
     collapse_idx = _resolve_indices(collapse_repeats, column_names, "collapse_repeats")
 

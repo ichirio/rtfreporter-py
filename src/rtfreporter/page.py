@@ -77,6 +77,28 @@ class Page:
         }
 
 
+def check_page_writable(geo: dict) -> None:
+    """Stop when the resolved page leaves nothing to write on (R
+    ``.check_page_writable()``, #847): the left + right margins narrower than
+    the page, the top + bottom ones lower than it, and a header / footer
+    distance on the page."""
+    def inch(tw):
+        return f"{round(tw / 1440, 4):g}"
+    w, h = geo["width_twips"], geo["height_twips"]
+    lr = geo["margin_left_twips"] + geo["margin_right_twips"]
+    tb = geo["margin_top_twips"] + geo["margin_bottom_twips"]
+    if lr >= w:
+        raise ValueError(f"The margins (L + R = {inch(lr)} in) leave no writable width "
+                         f"on a {inch(w)} in wide page.")
+    if tb >= h:
+        raise ValueError(f"The margins (T + B = {inch(tb)} in) leave no writable height "
+                         f"on a {inch(h)} in high page.")
+    for k in ("header_dist", "footer_dist"):
+        d = geo.get(f"{k}_twips")
+        if d is not None and d >= h:
+            raise ValueError(f"`{k}_in` ({inch(d)} in) is not on the {inch(h)} in high page.")
+
+
 def rtf_page(
     paper_size=_UNSET,
     orientation=_UNSET,
@@ -149,7 +171,7 @@ def _resolve_geometry(
                           UserWarning, stacklevel=2)
         return inferred, C.in_to_twips(w), C.in_to_twips(h)
 
-    key = (paper_size or "letter").lower()
+    key = ("letter" if paper_size is None else paper_size).lower()
     if key not in C.PAPER_SIZES:
         known = ", ".join(C.PAPER_SIZES)
         raise ValueError(f'Unknown `paper_size` "{paper_size}". Known sizes: {known}.')

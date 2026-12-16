@@ -397,7 +397,7 @@ def normalize_table_border(spec) -> TableBorder | None:
     if isinstance(spec, str):
         if spec == "tfl":
             return _rtf_border_tfl()
-        raise ValueError(f"Unknown border preset {spec!r}; use 'tfl' or 'none'.")
+        raise ValueError(_BORDER_MSG)
     if isinstance(spec, TableBorder):
         return spec
     if isinstance(spec, Border):
@@ -407,8 +407,11 @@ def normalize_table_border(spec) -> TableBorder | None:
         return spec.border
     if isinstance(spec, dict):
         return _plain_dict_to_table_border(spec)
-    raise TypeError('`border` must be "tfl", "none", None, a TableBorder, an '
-                    "rtf_table_style(), an rtf_border(), or a dict of zones.")
+    raise TypeError(_BORDER_MSG)
+
+
+_BORDER_MSG = ('`border` must be "tfl", "none", None, a TableBorder, an '
+               "rtf_table_style(), an rtf_border(), or a dict of zones.")
 
 
 def _plain_dict_to_table_border(spec: dict) -> TableBorder:

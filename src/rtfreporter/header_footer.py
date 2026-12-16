@@ -24,19 +24,26 @@ from .config import _UNSET
 Row = dict
 
 
-def _normalize_row(row) -> dict:
-    """Normalise one header/footer row to a dict of position -> text."""
+def _normalize_row(row, verb: str = "rtf_header", i: int = 1) -> dict:
+    """Normalise one header/footer row to a dict of position -> text.
+
+    ``verb`` and ``i`` name the row in R's message for a cell key that is not
+    l, c or r (counted from 1, as the band's other row messages are).
+    """
     if row is None:
         return {"c": ""}
     if isinstance(row, str):
         return {"c": row}
     if isinstance(row, dict):
+        bad = [k for k in row if k not in ("l", "c", "r")]
+        if bad:
+            raise ValueError(
+                f"`{verb}()` row {i}: a cell may only be named l, c or r "
+                f"(left, centre, right); got {', '.join(repr(str(k)) for k in bad)}.  e.g. "
+                '{"l": "Protocol", "r": "Page {AUTO_PAGE}"}.'
+            )
         out = {}
         for key, value in row.items():
-            if key not in ("l", "c", "r"):
-                raise ValueError(
-                    f"Header/footer row keys must be 'l', 'c', or 'r'; got {key!r}."
-                )
             out[key] = "" if value is None else str(value)
         if not out:
             return {"c": ""}
@@ -53,6 +60,16 @@ def _normalize_row(row) -> dict:
             return {"l": str(row[0]), "c": str(row[1]), "r": str(row[2])}
         raise ValueError("Header/footer supports up to 3 columns per row.")
     raise TypeError("Each header/footer row must be a str, dict, or sequence.")
+
+
+def _rows_arg(rows) -> list:
+    """``rows`` of rtf_header() / rtf_footer() as a list of rows (R refuses
+    what is not a named vector or a list of them)."""
+    if isinstance(rows, (str, dict)):
+        return [rows]
+    if not isinstance(rows, (list, tuple)):
+        raise TypeError("`rows` must be a dict of named cells or a list of them.")
+    return list(rows)
 
 
 #: What a band row given as a dict with ``columns`` may carry beside them
@@ -92,7 +109,7 @@ def _styled_row(row: dict, fn: str, i: int) -> dict:
     ``.check_hf_row_names()``): its height, colour, border and emphasis."""
     from .element_style import check_row_height
 
-    out = {"columns": _normalize_row(row["columns"])}
+    out = {"columns": _normalize_row(row["columns"], fn, i)}
     h = check_row_height(row.get("row_height_twips"),
                          f"{fn}()` row {i}'s `row_height_twips")
     if h is not None:
@@ -164,7 +181,8 @@ class HeaderFooter:
         )
 
         verb = "rtf_footer" if self.is_footer else "rtf_header"
-        self.rows = [_styled_row(r, verb, i) if is_styled_row(r) else _normalize_row(r)
+        self.rows = [_styled_row(r, verb, i) if is_styled_row(r)
+                     else _normalize_row(r, verb, i)
                      for i, r in enumerate(self.rows, start=1)]
         self.width = check_block_width(self.width, f"{verb}(width)")
         self.font_size_half_points = check_font_size(
@@ -175,6 +193,8 @@ class HeaderFooter:
             self.markup = resolve_markup(self.markup)
         if not isinstance(self.drop_empty_rows, bool):
             raise ValueError("`drop_empty_rows` must be True or False.")
+        if self.border is not None and not isinstance(self.border, Border):
+            raise TypeError("`border` must be None or an rtf_border object.")
         for name in ("cell_padding_top_twips", "cell_padding_bottom_twips"):
             setattr(self, name, check_row_height(getattr(self, name),
                                                  f"{verb}({name})"))
@@ -275,7 +295,7 @@ def rtf_header(
                      cell_padding_bottom_twips)
     border_default = border is _UNSET
     return HeaderFooter(
-        rows=[rows] if isinstance(rows, (str, dict)) else list(rows),
+        rows=_rows_arg(rows),
         border=None if border_default else border,
         border_default=border_default,
         row_height_twips=row_height_twips,
@@ -316,7 +336,7 @@ def rtf_footer(
                      cell_padding_bottom_twips)
     border_default = border is _UNSET
     return HeaderFooter(
-        rows=[rows] if isinstance(rows, (str, dict)) else list(rows),
+        rows=_rows_arg(rows),
         border=_FOOTER_RULE if border_default else border,
         border_default=border_default,
         row_height_twips=row_height_twips,

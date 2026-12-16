@@ -872,7 +872,8 @@ def render_header_footer(
     # Width: the absolute `width_twips` wins (the legacy form), then the shared
     # `width` vocabulary, then the writable width.  A header/footer band has no
     # table body above it, so "content" resolves to the writable width too.
-    if hf.width_twips is not None:
+    # `width_twips = 0` is "not set" (a band of no width cannot be read), as R
+    if hf.width_twips is not None and int(hf.width_twips) > 0:
         width = int(hf.width_twips)
     elif hf.width is not None:
         width = resolve_block_width(hf.width, writable, writable, default="page")
@@ -995,12 +996,16 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
         # titles, a report built by hand): it never prints (R)
         block = [r for r in block
                  if (r.get("text") if isinstance(r, dict) else r) != "{PAGE_HEADING}"]
+    from .element_style import check_row_height
+
+    fn = "rtf_footnotes" if is_footer else "rtf_titles"
     out = []
-    for r in block:
+    for i, r in enumerate(block, start=1):
         if r is None or isinstance(r, str):
             txt = "" if r is None else r
             rec = {"text": txt, "align": def_align, "bold": def_bold,
-                   "italic": False, "underline": False, "color": None, "border": None}
+                   "italic": False, "underline": False, "color": None, "border": None,
+                   "row_height_twips": None}
         elif isinstance(r, dict):
             rec = {
                 "text": r.get("text", ""),
@@ -1010,6 +1015,9 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
                 "underline": bool(r.get("underline", False)),
                 "color": check_hf_color(r.get("color"), "color"),
                 "border": r.get("border"),
+                # the row's own height, over the block's (R #125)
+                "row_height_twips": check_row_height(
+                    r.get("row_height_twips"), f"{fn}()` row {i}'s `row_height_twips"),
             }
             if rec["border"] is not None and not isinstance(rec["border"], Border):
                 raise ValueError("A title/footnote row `border` must be a Border or None.")
@@ -1100,7 +1108,8 @@ def render_text_block_table(
             content = build_cell_content(txt, rec["align"], rec["bold"], rec["italic"],
                                          rec["underline"], 0, pad_l, pad_r, color_idx,
                                          fs_cmd=fs_cmd)
-        out.append(build_row([cell_def], [content], full_h, table_align))
+        rh = rec["row_height_twips"] if rec["row_height_twips"] is not None else full_h
+        out.append(build_row([cell_def], [content], rh, table_align))
     return out
 
 
