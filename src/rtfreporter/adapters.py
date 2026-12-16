@@ -1663,17 +1663,23 @@ def as_rtftables(
                 args["first_rows"] = None
             out.extend(as_rtftables.__wrapped__(item, **args, **table_kwargs))
         return out
+    if isinstance(x, dict) and not x:
+        return []   # R: as_rtftables(list()) is list()
     if _is_named_sources(x):
         # R's named list, list(a = df1, b = df2): each source converted as
-        # above, its pages named '<list name>' or '<list name>.<page name>'
+        # above.  One page keeps the list name; pages its split does not name
+        # all take the list name; pages it names are '<list name>.<page name>'
+        # (R also numbers repeated names "...n": a Python list has no names)
         out = []
         for i, (key, item) in enumerate(x.items()):
             args = {**given, "stub": spec,
                     "first_rows": first_rows if i == 0 else None}
-            for p in as_rtftables.__wrapped__(item, **args, **table_kwargs):
-                if key not in (None, ""):
-                    p.name = str(key) if p.name is None else f"{key}.{p.name}"
-                out.append(p)
+            pages = as_rtftables.__wrapped__(item, **args, **table_kwargs)
+            if key not in (None, ""):
+                named = len(pages) > 1 and any(p.name for p in pages)
+                for p in pages:
+                    p.name = f"{key}.{p.name}" if named else str(key)
+            out.extend(pages)
         return out
     from .pagination import Frame
 

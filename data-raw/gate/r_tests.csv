@@ -1,0 +1,246 @@
+r_file,status,python,reason
+adapter-option-robustness,ported,test_r_adapter_option_robustness.py,
+adapter-pagination,ported,test_gt_adapter.py,the gtsummary and rtables blocks are R-only table sources
+ai-dev-manual,r_only,,the AI manuals describe the R API (rtfreporter_ai_manual is not ported on purpose)
+ai-kit-runs,r_only,,the AI manuals describe the R API (rtfreporter_ai_manual is not ported on purpose)
+ai-manual-version,r_only,,the AI manuals describe the R API (rtfreporter_ai_manual is not ported on purpose)
+ai-paste,r_only,,the AI manuals describe the R API (rtfreporter_ai_manual is not ported on purpose)
+ai-user-manual,r_only,,the AI manuals describe the R API (rtfreporter_ai_manual is not ported on purpose)
+api-surface,ported,test_api_parity.py;test_removed_api.py,
+ard-checks,out_of_scope,,ARD
+ard-combine,out_of_scope,,ARD
+ard-tables,out_of_scope,,ARD
+as-rtftables-generic,r_only,,S3 dispatch of as_rtftables() to registered methods
+as-rtftables-internals,ported,test_adapter_reshaping.py,
+as-rtftables-list-formals,ported,test_as_rtftables_list_formals.py,
+as-rtftables-stub,ported,test_stub.py,
+as-rtftables,ported,test_rtftable_construction.py;test_inputs.py,
+assemble-checks,ported,test_assemble.py,
+assemble-native-path,ported,test_r_assemble_native_path.py,
+assemble-page-sequence,ported,test_r_assemble_page_sequence.py,
+assemble-rtf,ported,test_assemble.py;test_assemble_vs_r.py,
+assemble-spec,ported,test_r_assemble_spec.py,
+assemble-title-reader,ported,test_r_assemble_title_reader.py,
+assemble-toc-books,ported,test_r_assemble_toc_books.py,
+assemble-toc-layout,ported,test_assemble_toc_table.py,
+assemble-toc-title,ported,test_r_assemble_toc_title.py,
+auto-title,ported,test_r_auto_title.py,
+band-row-emphasis,ported,test_r_band_row_emphasis.py,
+blank-row-normalize,ported,test_r_blank_row_normalize.py,
+blank-rows-group-by,ported,test_blank_rows.py;test_group_modes.py,
+blank-rows,ported,test_blank_rows.py,
+block-width,ported,test_r_block_width.py,
+book-page-slot,ported,test_assemble_vs_r.py;test_r_numpages_cache.py,
+border-band-zone,ported,test_borders.py;test_xcheck_vs_r.py,
+border-colors,ported,test_border_colors.py,
+border-group,ported,test_r_border_group.py,
+border-inside,ported,test_r_border_inside.py,
+border-plan-blocks,out_of_scope,,table_plan
+catx,ported,test_formatters_vs_r.py,
+cell-background,ported,test_style_verbs.py;test_style_vs_r.py,
+cell-chain-type-rule,out_of_scope,,ARD and table_plan
+cell-color,ported,test_cell_color.py,
+cell-format,ported,test_r_cell_format.py,
+cell-padding-vertical,ported,test_cell_padding.py,
+cell-padding,ported,test_cell_padding.py,
+cmd-fmt,ported,test_r_cmd_fmt.py,
+col-header-values,ported,test_r_col_header_values.py,
+col-header,ported,test_r_col_header.py,
+col-key,ported,test_r_col_key.py,
+collapse-repeats-fn,ported,test_phase4_helpers.py,
+collapse-repeats,ported,test_adapter_reshaping.py;test_phase4_helpers.py,
+combine-sections,ported,test_sections_vs_r.py;test_final_choices_vs_r.py,
+cont-label-factor,ported,test_r_cont_label_factor.py,
+count-blank-rows-edges,ported,test_xcheck_vs_r.py;test_pagination.py,
+count-blank-rows-groups,ported,test_xcheck_vs_r.py;test_pagination.py,
+count-blank-rows,ported,test_xcheck_vs_r.py;test_pagination.py,
+cov-ard,out_of_scope,,ARD
+cov-as-rtftables,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+cov-assemble,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+cov-gt,ported,test_r_cov_gt.py,
+cov-paginate,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+cov-plan-append,out_of_scope,,table_plan
+cov-render,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+cov-report-misc,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+cov-rtftable,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+cov-table-plan,out_of_scope,,table_plan
+coverage-edges,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+coverage-fillins,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+coverage-pre-cran,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+custom-split,ported,test_pagination_hooks.py,
+decimal-split-width,ported,test_r_decimal_split_width.py,
+decimal-split,ported,test_r_decimal_split.py,
+default-row-height,ported,test_r_defaults_parity.py;test_header_footer.py,
+default-widths,ported,test_r_default_widths.py,
+defaults,ported,test_config.py;test_r_defaults_parity.py,
+deny-words,r_only,,a check of the R repository's own source tree
+df-label-attrs,ported,test_r_df_label_attrs.py,
+docs-flow,r_only,,a check of the R package's README and articles
+document-rendering,ported,test_document.py,
+document-style-defaults,ported,test_config.py;test_document.py,
+dots-check,ported,test_r_dots_check.py,
+drop-cols,ported,test_adapter_reshaping.py;test_paginate_cols_vs_r.py,
+element-style,ported,test_r_element_style.py,
+flextable-adapter,r_only,,flextable is an R-only table source
+flow,ported,test_flow_layout.py;test_flow_leftovers.py,
+font-names-cjk,ported,test_r_font_names_cjk.py,
+font-slots,ported,test_r_font_slots.py,
+font-table,ported,test_document.py,
+footnote-band,ported,test_title_footnote.py;test_parity_p4b_vs_r.py,
+footnote-placement,ported,test_r_footnote_placement.py,
+format-count-pct,ported,test_format_count_pct.py;test_count_pct_vs_r.py,
+group-by,ported,test_group_modes.py,
+gt-adapter,ported,test_gt_adapter.py;test_gt_vs_r.py,
+gt-group,r_difference,,r-differences.md#where-the-shape-of-a-call-differs (gt_group: great_tables has no multi-table container; a list of GT objects is ported in test_gt_adapter.py)
+gt-styles,ported,test_r_gt_styles.py,
+gtsummary-adapter,r_only,,gtsummary is an R-only table source
+gtsummary-split,r_only,,gtsummary is an R-only table source
+header-alignment,ported,test_header_alignment.py,
+header-borders,ported,test_header_borders.py,
+header-footer-color,ported,test_r_header_footer_color.py,
+header-n-labels,out_of_scope,,table_plan (plan_labels)
+header-n-total-by-group,out_of_scope,,ARD and table_plan (header N from ard_total_n)
+header-n-variable-col,out_of_scope,,ARD and table_plan
+header-source,ported,test_phase4_helpers.py;test_post_hoc.py,
+header-split,ported,test_adapter_reshaping.py;test_header_vs_r.py,
+huxtable-adapter,r_only,,huxtable is an R-only table source
+input-checks,ported,test_arg_checks_vs_r.py,
+ix-plan-style-cell-style,out_of_scope,,table_plan
+labels-hierarchy-keys,out_of_scope,,table_plan (plan_labels on ARD keys)
+layout,ported,test_r_layout.py,
+listing-col-features,ported,test_r_listing_col_features.py,
+listing-fit,ported,test_r_listing_fit.py,
+listing-list-defaults,ported,test_listing_args.py,
+listing-vs-manual,ported,test_r_listing_vs_manual.py,
+listing,ported,test_listing_args.py;test_listing_vs_r.py,
+look-precedence,ported,test_table_style.py,
+markup,ported,test_markup.py,
+need-pkg,r_only,,reads the R package's DESCRIPTION; Python's optional dependencies are tested in test_inputs.py
+news,r_only,,a check of the R package's NEWS.md
+normalize-ard-total-only,out_of_scope,,ARD
+num-format,ported,test_formatters_vs_r.py;test_num_format_rules.py,
+numpages-cache,ported,test_r_numpages_cache.py,
+page-orientation,ported,test_page.py,
+page-tokens,ported,test_user_tokens.py;test_render.py,
+page-values,ported,test_xcheck_vs_r.py;test_header_vs_r.py,
+paginate-blanks,ported,test_pagination.py,
+paginate-cols,ported,test_r_paginate_cols.py,
+paginate-names,ported,test_r_paginate_names.py,
+paginate-page-by,ported,test_r_paginate_page_by.py,
+paginate,ported,test_pagination.py,
+pipe-api,ported,test_pipe_methods.py;test_r_api.py,
+pipe-validation,ported,test_r_pipe_validation.py,
+pk-conc-example,ported,test_r_pk_conc_example.py,
+plan-append,out_of_scope,,table_plan
+plan-cell-border,out_of_scope,,table_plan
+plan-empty-columns,out_of_scope,,table_plan
+plan-header-look,out_of_scope,,table_plan
+plan-null-defaults,out_of_scope,,table_plan
+plan-preset-look,out_of_scope,,table_plan
+plan-site,out_of_scope,,table_plan
+plan-total-two-cols,out_of_scope,,table_plan
+plan-validation-cells,out_of_scope,,table_plan
+plan-validation-pages,out_of_scope,,table_plan
+plan-validation,out_of_scope,,table_plan
+plot,ported,test_r_plot.py,
+print-methods,ported,test_r_print_methods.py,
+promoted-header,ported,test_r_promoted_header.py,
+render-helpers,ported,test_escape.py;test_markup.py,
+render-page,ported,test_render.py,
+rlistings-adapter,r_only,,rlistings is an R-only table source
+rlistings-paging,r_only,,rlistings is an R-only table source
+round-num,ported,test_num_format_rules.py;test_parity_p1_vs_r.py,
+rtables-adapter,r_only,,rtables is an R-only table source
+rtf-generation,ported,test_render.py,
+rtf-page,ported,test_page.py,
+rtf-replace-text,ported,test_rtf_replace_text.py,
+rtf-style,ported,test_rtf_style.py,
+rtfplot,ported,test_figure.py;test_figures.py;test_rtfplot_objects.py,
+rtfreport-helpers,ported,test_header_footer.py,
+rtftable-construction,ported,test_rtftable_construction.py,
+rtftable-validation,ported,test_rtftable_validation.py,
+run-tokens,ported,test_run_tokens.py,
+set-blank-rows,ported,test_r_set_blank_rows.py,
+set-col-header,ported,test_col_header.py,
+skip-reasons,r_only,,a check of the R repository's validation/skip-reasons.csv
+sort-by,ported,test_adapter_reshaping.py;test_pagination_hooks.py,
+sort-parent-first,out_of_scope,,table_plan (plan_total / plan_levels sort)
+spanner-align,ported,test_spanning_align.py;test_gt_vs_r.py,the gtsummary block is an R-only table source
+spanning-align,ported,test_spanning_align.py,
+split-strategies,ported,test_pagination_hooks.py,
+stub-cols,ported,test_stub.py,
+stub-layout,ported,test_r_stub_layout.py,
+stub-spec,ported,test_r_stub_spec.py,
+style-verbs,ported,test_style_verbs.py,
+styles,ported,test_r_styles.py,
+table-plan,out_of_scope,,table_plan
+table-width-contract,ported,test_r_table_width_contract.py,
+text-width,ported,test_text_width.py,
+title-footnote,ported,test_title_footnote.py,
+tm-gaps-g1,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-gaps-g2,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-gaps-g3,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-gaps-g4,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-gaps-g5,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-1,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-10,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-11,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-12,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-13,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-2,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-3,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-4,out_of_scope,,ARD and table_plan (batch 4: table_plan verbs and ARD tools)
+tm-thicken-5,out_of_scope,,ARD (batch 5: the ARD tools)
+tm-thicken-6,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-7,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-8,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+tm-thicken-9,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+unicode-escape,ported,test_escape.py,
+user-tokens,ported,test_user_tokens.py,
+validation-ar,out_of_scope,,ARD (the ARD area's requirements)
+validation-as,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-audit-ard-fmt,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-audit-assemble,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-audit-document,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-audit-listing,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-audit-plan,out_of_scope,,table_plan
+validation-audit-plan2,out_of_scope,,table_plan
+validation-audit-table,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-audit-table2,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-boundaries-batch2,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-boundaries-batch3,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-boundaries-batch4,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-boundaries-document,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-coverage,r_only,,a check of the R validation kit's requirements against the R exports
+validation-dc,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-fm,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-interactions,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-kit,r_only,,rtfreporter_validation_kit() is not ported on purpose
+validation-leaves,r_only,,a check of the R validation kit's traceability matrix
+validation-ls,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-numbering,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-paginate,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-pairwise-append,out_of_scope,,table_plan (plan_append)
+validation-pairwise-as-rtftables,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-pairwise-assemble,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-pairwise-figures,out_of_scope,,table_plan (plan figures)
+validation-pairwise-fmt-numeric,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-pairwise-kit,r_only,,rtfreporter_validation_kit() is not ported on purpose
+validation-pairwise-listing,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-pairwise-page,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-pairwise-plan-cell-style,out_of_scope,,table_plan
+validation-pairwise-plan-style,out_of_scope,,table_plan
+validation-pairwise-table-style,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-pairwise-titles,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-pairwise-tokens,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-pairwise-widen-ard,out_of_scope,,ARD (widen_ard)
+validation-pairwise-widths,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-plan-cells,out_of_scope,,table_plan (plan_cells / plan_digits / plan_stub)
+validation-references,r_only,,a check of the R validation kit's reference_review.csv
+validation-scenarios,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-style-precedence,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation-table-order,r_only,,a check of the R validation kit's CSV order
+validation-tb,p5d,,"cross-cutting file: each block is mapped in r_blocks.csv (covered, or to port in P5d)"
+validation,r_only,,a check of the R validation kit's requirements and test map
+watermark,ported,test_watermark.py,
+word-checked-examples,ported,test_r_word_checked_examples.py,
