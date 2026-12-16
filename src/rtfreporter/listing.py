@@ -643,7 +643,12 @@ def _quantile7(values, prob):
 def _writable_twips(page) -> int:
     from .page import Page
 
-    page = page or Page()
+    if page is None:
+        # no page: R's sheet (Letter, landscape) less the margin options
+        from .config import _opt
+
+        page = Page(margin_left_in=_opt("page.margin_left_in"),
+                    margin_right_in=_opt("page.margin_right_in"))
     geo = page.geometry()
     w = geo["width_twips"] - (float(page.margin_left_in) + float(page.margin_right_in)) * 1440
     if not math.isfinite(w) or w <= 0:
