@@ -18,7 +18,8 @@ import re
 import unicodedata
 from dataclasses import dataclass, field, replace
 
-from ._rtext import match_arg
+from ._fonts import check_font
+from ._rtext import _is_number, _is_whole, match_arg
 from .catx import _as_text, catx
 
 # -- measurements --------------------------------------------------------------
@@ -197,8 +198,7 @@ def listing_wrap(text, width, sep: str = "/", layout: str = "stack"):
     layout = match_arg(layout, ("stack", "flow"), "layout")
     if sep is not None and not isinstance(sep, str):
         raise ValueError("`sep` must be a single string, or None.")
-    if width is not None and not (isinstance(width, (int, float)) and width == width
-                                  and width >= 1):
+    if width is not None and not (_is_number(width) and width == width and width >= 1):
         raise ValueError("`width` must be a single positive number, or None.")
     if isinstance(text, (list, tuple)):
         return [_listing_wrap_sep_word(t, width, sep, layout) for t in text]
@@ -275,7 +275,8 @@ def listing_col(vars, sep=None, width=None, label=None, name=None, rel_width=Non
     element), output ``name``, ``rel_width``, ``align``, ``layout``
     (``"stack"`` / ``"flow"``) and whether it is a key column whose repeats
     are blanked (``collapse_repeats``)."""
-    vars = [vars] if isinstance(vars, str) else list(vars or [])
+    vars = ([vars] if isinstance(vars, str) else
+            list(vars) if isinstance(vars, (list, tuple)) else [])
     if not vars or not all(isinstance(v, str) and v for v in vars):
         raise ValueError("`vars` must be one or more non-empty source column names.")
     if sep is not None and not isinstance(sep, str):
@@ -376,7 +377,12 @@ def listing_spec(cols, type="multiline", sep=None, spacer=None, spacer_rel_width
     if isinstance(cols, (ListingCol, str)):
         cols = [cols]
     # R's named list: the names are labels for the reader, the values the columns
-    cols = list(cols.values()) if isinstance(cols, dict) else list(cols)
+    if isinstance(cols, dict):
+        cols = list(cols.values())
+    elif isinstance(cols, (list, tuple)):
+        cols = list(cols)
+    else:
+        cols = []
     if not cols:
         raise ValueError("`cols` must be a non-empty list of listing_col() objects "
                          "(or column names).")
@@ -389,11 +395,14 @@ def listing_spec(cols, type="multiline", sep=None, spacer=None, spacer_rel_width
         out.append(replace(cl))
     for cl, nm in zip(out, _make_unique([c.name for c in out]), strict=True):
         cl.name = nm
+    if sep is not None and not isinstance(sep, str):
+        raise ValueError("`sep` must be a single string, or None.")
     for v, nm in ((spacer, "spacer"), (blank_row, "blank_row"),
                   (blank_row_first, "blank_row_first")):
         if v is not None and not isinstance(v, bool):
             raise ValueError(f"`{nm}` must be True or False, or None.")
-    if spacer_rel_width is not None and not (isinstance(spacer_rel_width, (int, float))
+    if spacer_rel_width is not None and not (_is_number(spacer_rel_width)
+                                             and math.isfinite(spacer_rel_width)
                                              and spacer_rel_width > 0):
         raise ValueError("`spacer_rel_width` must be a single positive number, or None.")
     if align is not None:
@@ -672,8 +681,10 @@ def _quantile7(values, prob):
 
 
 def _writable_twips(page) -> int:
+    from .document import _as_page
     from .page import Page
 
+    page = _as_page(page)  # a dict of rtf_page() settings is a page too
     if page is None:
         # no page: R's sheet (Letter, landscape) less the margin options
         from .config import _opt
@@ -715,24 +726,37 @@ def fit_listing_widths(data, spec: ListingSpec, page=None, font: str | None = No
                          "on the source data instead.")
     names, rows = _coerce_data(data)
     if labels is not None:
-        if not isinstance(labels, dict) or not labels:
+        if not isinstance(labels, dict) or not labels or not all(
+                isinstance(k, str) and k for k in labels):
             raise ValueError("`labels` must be a dict mapping SOURCE column names to labels.")
         labels = {k: ("" if v is None else v) for k, v in labels.items()}
     # what a header is measured against: `labels`, then the data's own (R)
     labels = {**_attr_labels(data), **(labels or {})}
-    if not (isinstance(header_lines, (int, float)) and header_lines >= 1):
+    if not (_is_number(header_lines) and header_lines >= 1):
         raise ValueError("`header_lines` must be a single number >= 1, or math.inf.")
-    min_width = int(min_width)
-    if min_width < 1:
+    if not _is_whole(min_width) or min_width < 1:
         raise ValueError("`min_width` must be a single positive integer.")
-    if not (isinstance(probs, (int, float)) and 0 <= probs <= 1):
+    min_width = int(min_width)
+    fs = font_size_half_points
+    if not _is_number(fs) or (math.isfinite(fs) and fs != round(fs)):
+        raise ValueError("`font_size_half_points` must be a single positive integer "
+                         "(half-points).")
+    font = check_font(font, "font")
+    if isinstance(font, dict):
+        font = font["latin"]
+    if not (_is_number(probs) and 0 <= probs <= 1):
         raise ValueError("`probs` must be a single number in [0, 1].")
     if total_width is None:
-        char_in = text_width_in("0", font=font, font_size_half_points=font_size_half_points)[0]
+        # (page, font and size are read only here: a total_width given wins)
+        char_in = (text_width_in("0", font=font, font_size_half_points=fs)[0]
+                   if math.isfinite(fs) and fs > 0 else math.nan)
+        if not math.isfinite(char_in) or char_in <= 0:
+            raise ValueError('Could not measure the width of one character in font "'
+                             + ("" if font is None else font) + '".')
         total_width = int(math.floor(_writable_twips(page) / (char_in * 1440)))
-    total_width = int(total_width)
-    if total_width < 1:
+    if not _is_whole(total_width) or total_width < 1:
         raise ValueError("`total_width` must be a single positive number of characters.")
+    total_width = int(total_width)
 
     spec = replace(spec, cols=[replace(c) for c in spec.cols])
     k = len(spec.cols)
@@ -825,7 +849,7 @@ def _py(value) -> str:
     return repr(value)
 
 
-def listing_code(spec: ListingSpec, name: str | None = None, indent: int = 4) -> str:
+def listing_code(spec: ListingSpec, name: str | None = None, indent: int = 2) -> str:
     """The spec as Python source to paste into the program and tune (R
     ``listing_code()``): every column's settings, the spec's own where they
     differ from the type's defaults."""
@@ -834,7 +858,7 @@ def listing_code(spec: ListingSpec, name: str | None = None, indent: int = 4) ->
     if name is not None and (not isinstance(name, str) or not name):
         raise ValueError("`name` must be a single non-empty string, or None.")
     if isinstance(indent, bool) or not isinstance(indent, int) or indent < 0:
-        raise ValueError("`indent` must be a single non-negative whole number.")
+        raise ValueError("`indent` must be a single non-negative integer.")
     pad = " " * int(indent)
     tpl = _template(spec.type)
     col_lines = []
