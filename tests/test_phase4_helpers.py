@@ -209,14 +209,14 @@ def test_add_header_row_top_and_copy():
 def test_collapse_repeats_table():
     tbl = rr.rtftable({"grp": ["A", "A", "B"], "v": [1, 2, 3]})
     out = rr.collapse_repeats(tbl, ["grp"])
-    assert [r[0] for r in out.rows] == ["A", "", "B"]
+    assert [r[0] for r in out.rows] == ["A", None, "B"]
 
 
 def test_collapse_repeats_pages_independent():
     pages = rr.as_rtftables({"grp": ["A", "A", "A", "A"], "v": [1, 2, 3, 4]},
                             split="rows", split_rows=2)
     out = rr.collapse_repeats(pages, ["grp"])
-    assert [r[0] for r in out[0].rows] == ["A", ""]
+    assert [r[0] for r in out[0].rows] == ["A", None]
     assert out[1].rows[0][0] == "A"  # run restarts per page
 
 

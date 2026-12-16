@@ -316,14 +316,15 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
     Returns:
         ``data`` (the same kind) with the selected numeric columns as text.
     """
-    from .table import _coerce_data, _resolve_col
+    from .table import _coerce_data
 
     small = _check_small(small)
     rnd = rounder(rounding)
     names, rows = _coerce_data(data)
     columns = {n: [r[j] for r in rows] for j, n in enumerate(names)}
-    sel = cols if isinstance(cols, (list, tuple)) else [cols]
-    col_idx = [_resolve_col(c, names) for c in sel]
+    from .adapters import _resolve_arg
+
+    col_idx = _resolve_arg(cols, names, "fmt_numeric(cols)")
     num_idx = [j for j in col_idx if _is_numeric_column(columns[names[j]])]
     if not num_idx:
         return data
@@ -338,8 +339,8 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
             if len(by) != 1:
                 raise ValueError("`fmt_numeric(by=)` must name a single column.")
             by = by[0]
-        keys = ["" if _is_missing(v) else str(v).strip()
-                for v in columns[names[_resolve_col(by, names)]]]
+        by_j = _resolve_arg(by, names, "fmt_numeric(by)")[0]
+        keys = ["" if _is_missing(v) else str(v).strip() for v in columns[names[by_j]]]
         rules = {k: _format_rule_to_dec(r, k, small) for k, r in formats.items()}
         if ".default" not in rules:
             needed = [any(not _is_missing(columns[names[j]][i]) for j in num_idx)

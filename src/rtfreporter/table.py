@@ -385,6 +385,9 @@ def _resolve_cell_ref(ref, names: list[str]) -> int:
         if ref not in names:
             raise ValueError(f'`pos` column name "{ref}" not found in data columns. '
                              "Available: " + ", ".join(f'"{n}"' for n in names) + ".")
+        if names.count(ref) > 1:
+            raise ValueError(f'`pos` column name "{ref}" is ambiguous (matches '
+                             f'{names.count(ref)} columns).')
         return names.index(ref)
     return int(ref)
 

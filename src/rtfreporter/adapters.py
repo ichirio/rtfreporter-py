@@ -191,6 +191,27 @@ def _resolve_index(ref, names: list[str]) -> int:
     return idx
 
 
+def _resolve_arg(refs, names, arg: str) -> list[int]:
+    """Column names and/or whole 0-based positions, as indices (R
+    ``.resolve_col_indices()``); ``arg`` names the argument in the messages."""
+    if refs is None:
+        return []
+    if isinstance(refs, (str, int, float)):
+        refs = [refs]
+    out = []
+    for ref in refs:
+        ref = check_col_ref(ref, len(names), f"`{arg}`")
+        if isinstance(ref, str):
+            if ref not in names:
+                raise ValueError(f"`{arg}` column '{ref}' not found in the table.")
+            out.append(names.index(ref))
+        else:
+            if not 0 <= ref < len(names):
+                raise ValueError(f"`{arg}` index {ref} out of range (0..{len(names) - 1}).")
+            out.append(ref)
+    return out
+
+
 def _resolve_indices(refs, names) -> list[int]:
     if refs is None:
         return []
@@ -329,7 +350,7 @@ def _collapse_repeats(rows, collapse_idx, record=None):
             dup = [d or rdup[run[i]] for i, d in enumerate(dup)]
         for i, d in enumerate(dup):
             if d:
-                out[i][c] = ""
+                out[i][c] = None  # R: NA
     return out
 
 
@@ -1607,6 +1628,10 @@ def as_rtftables(
             raise ValueError("`data` was already built by build_listing(), and carries its own "
                              "listing spec.  Drop the `listing` argument, or pass the unbuilt "
                              "source data.")
+        if lspec is None and (x is None or isinstance(x, (str, bytes, int, float, bool))):
+            # R: "applies to a data.frame or tibble source"
+            raise ValueError("`listing` applies to a data frame source; "
+                             f"got '{type(x).__name__}'.")
         if lspec is None:
             x = build_listing(x, listing)
             lspec = x.listing
@@ -1630,6 +1655,12 @@ def as_rtftables(
             else:
                 drop_cols = ([drop_cols] if isinstance(drop_cols, (str, int)) else list(drop_cols)) + [rec]
 
+    if blank_rows is None:
+        # an rtf_blank_rows attribute on the input (set_blank_rows()) is
+        # honoured, as in R
+        from .table import _read_attr_blank_rows
+
+        blank_rows = _read_attr_blank_rows(x)
     coerced = _coerce_input(x, read_meta, header_sep, index)
     if listing_meta is not None:
         coerced.auto_header = [HeaderRow(kind="labels", labels=listing_meta["col_header"])]
@@ -1639,12 +1670,7 @@ def as_rtftables(
             listing_meta = None
     column_names = coerced.column_names
     # page_by names a column of the table (R's message)
-    for ref in ([page_by] if isinstance(page_by, (str, int)) else (page_by or [])):
-        if isinstance(ref, str) and ref not in column_names:
-            raise ValueError(f"`page_by` column '{ref}' not found in the table.")
-        if not isinstance(ref, str) and isinstance(ref, int) and not 0 <= ref < len(column_names):
-            raise ValueError(f"`page_by` index {ref} out of range "
-                             f"(0..{len(column_names) - 1}).")
+    _resolve_arg(page_by, column_names, "page_by")
     rows = coerced.rows
     auto_header = coerced.auto_header
     titles = coerced.titles
@@ -1738,7 +1764,7 @@ def as_rtftables(
 
         n0 = len(column_names)
         column_names_pre = list(column_names)
-        vars_idx = _resolve_indices(spec.vars, column_names)
+        vars_idx = _resolve_arg(spec.vars, column_names, "stub(vars)")
         keep = [j for j in range(n0) if j not in vars_idx]
         stubbed = stub_cols((column_names, rows), spec.vars, label=spec.label,
                             indent=spec.indent, group_summary=spec.group_summary,
@@ -1774,10 +1800,12 @@ def as_rtftables(
         rows = [list(r) + [styles[i]] for i, r in enumerate(rows)]
 
     # Resolve carrier / grouping / sort columns on the (possibly reshaped) body.
-    drop_idx = _resolve_indices(drop_cols, column_names)
+    drop_idx = _resolve_arg(drop_cols, column_names, "drop_cols")
+    if drop_idx and len(set(drop_idx)) >= len(column_names):
+        raise ValueError("`drop_cols` must leave at least one column to display.")
     group_idx = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else None
-    sort_idx = _resolve_indices(sort_by, column_names)
-    collapse_idx = _resolve_indices(collapse_repeats, column_names)
+    sort_idx = _resolve_arg(sort_by, column_names, "sort_by")
+    collapse_idx = _resolve_arg(collapse_repeats, column_names, "collapse_repeats")
 
     if sort_idx:
         lv = coerced.levels or {}
@@ -1970,7 +1998,12 @@ def as_rtftables(
             from .blank_rows import BEFORE_FIRST
 
             extra = [BEFORE_FIRST if q == 0 else q - 1 for q in local]
-            return extra if pblank is None else [pblank, *extra]
+            if pblank is None:
+                return extra
+            # the rules stay top-level items, so each is still trimmed to the
+            # page's interior
+            rules = list(pblank) if isinstance(pblank, (list, tuple)) else [pblank]
+            return [*rules, *extra]
 
         # (the last element: which page of its table it is, 1, 2, ...)
         return [(r, nm, materialised, page_blank(r), None, None, k, _column_page_value(r, nm))

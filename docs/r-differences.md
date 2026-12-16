@@ -102,6 +102,10 @@ does the same job as its R counterpart:
 `render_format` other than `"png"` and `png_device` other than `"auto"`: not
 available in Python (figures are PNG; other values are an error).
 
+An EMF file (`rtfplot("f.emf")`, R's `\emfblip`): not embedded in Python, which
+takes PNG and JPEG files. A file of another extension stops with
+"rtfplot supports PNG and JPEG files only." where R's message names EMF too.
+
 ## Missing values and sort order (case 1: cannot be the same)
 
 | R | Python | why |

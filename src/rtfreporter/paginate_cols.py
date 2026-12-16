@@ -63,15 +63,10 @@ def _page_row_keys(pages):
 
 
 def _indices(refs, names, arg) -> list[int]:
-    if isinstance(refs, (str, int)):
-        refs = [refs]
-    out = []
-    for ref in refs:
-        try:
-            out.append(_resolve_col(ref, names))
-        except ValueError as exc:
-            raise ValueError(f"`{arg}`: {exc}") from None
-    return out
+    # R .resolve_col_indices(): its messages
+    from .adapters import _resolve_arg
+
+    return _resolve_arg(refs, names, arg)
 
 
 def _resolve_blocks(at, cols, by, names, carry) -> list[list[int]]:
@@ -242,7 +237,7 @@ def _every_at(first: RtfTable, every, keep) -> list[int] | None:
     k = int(every)
     names = first.column_names
     car = keep if keep is not None else (first.row_title or [0])
-    ci = set(_indices(car, names, "paginate_cols(keep)"))
+    ci = set(_indices(car, names, "paginate_cols(carry)"))
     rest = [j for j in range(len(names)) if j not in ci]
     if len(rest) <= k:
         return None
@@ -294,7 +289,7 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
             by = cut_by
     carry = keep
     if not isinstance(fit, bool):
-        raise ValueError("`paginate_cols(fit=)` is True (page 1's scale on every block) or "
+        raise ValueError("`paginate_cols(fit = )` is True (page 1's scale on every block) or "
                          "False (each column keeps its width).")
     if not isinstance(allow_span_break, bool):
         raise ValueError("`paginate_cols(allow_span_break=)` is True or False.")
@@ -327,14 +322,14 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
                              f"page 0 has {n0} and page {i} has {p.ncols}.")
 
     carry_idx = (sorted(set(pages[0].row_title or [0])) if carry is None
-                 else sorted(set(_indices(carry, names, "paginate_cols(keep)"))))
+                 else sorted(set(_indices(carry, names, "paginate_cols(carry)"))))
     blocks = _resolve_blocks(at, cols, by, names, set(carry_idx))
 
     hdr_names = isinstance(col_header, str) and col_header == "names"
     if hdr_names:
         if not isinstance(by, str):
-            raise ValueError('`col_header="names"` needs `cut_by` to be the separator in the '
-                             'column names (e.g. cut_by="____").')
+            raise ValueError('`col_header = "names"` needs `cut_by` to be the separator in the '
+                             'column names (e.g. cut_by = "____").')
     elif col_header is not None:
         from .table import check_col_header_width
 
