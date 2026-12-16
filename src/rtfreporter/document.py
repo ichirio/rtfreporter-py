@@ -174,10 +174,11 @@ class RtfDocument:
         if file is not None and (not isinstance(file, str) or not file):
             raise ValueError("`file` must be a single string: the RTF file's path.")
 
-        # no page: the page options, read here, when the document is made (R)
+        # no page: the page options, read here, when the document is made (R);
+        # a dict: rtf_page() of its settings, as R's named list
         if page is None:
             page = rtf_page()
-        self.page = page
+        self.page = _as_page(page)
         #: The program ``{PROGRAM}`` names (R ``rtf_document(program=)``).
         self.program = _check_program(program)
         #: The program named when none is said or found (R #566).
@@ -489,13 +490,33 @@ class RtfDocument:
         )
 
 
+def _as_page(page):
+    """``page`` as a :class:`Page`: R's ``rtf_document(page = )`` takes an
+    ``rtf_page()`` or a named list of its settings (a dict here); a setting
+    left out takes its option, as ``rtf_page()`` gives it."""
+    if page is None or isinstance(page, Page):
+        return page
+    if isinstance(page, dict):
+        try:
+            return rtf_page(**page)
+        except TypeError:
+            known = rtf_page.__code__.co_varnames[:rtf_page.__code__.co_argcount]
+            bad = [k for k in page if k not in known]
+            raise ValueError(f"`page` has a setting rtf_page() does not know: "
+                             f"{', '.join(map(str, bad))}.") from None
+    hint = (f'  For a paper size write page=rtf_page(paper_size="{page}").'
+            if isinstance(page, str) else "")
+    raise ValueError('`page` must be an rtf_page() object or a dict of its settings '
+                     f'(e.g. {{"paper_size": "A4"}}), not {type(page).__name__}.{hint}')
+
+
 # -- functional layer ---------------------------------------------------------
 
 
 def rtf_document(
     font_table=None,
     color_table: list[str] | None = None,
-    page: Page | None = None,
+    page: Page | dict | None = None,
     watermark=None,
     program: str | None = None,
     tokens=None,
@@ -535,6 +556,10 @@ def rtf_document(
             (``program``, the option) and none is found: the last resort,
             e.g. the program a report is to be written to.  Said in a message
             when used.
+        page: The page, an :func:`~rtfreporter.rtf_page` or a dict of its
+            settings (R's named list, ``{"paper_size": "letter",
+            "orientation": "landscape"}``): a setting left out takes its
+            option.  ``None`` (default): every setting from the options.
         watermark: A diagonal word behind the page body on every page: an
             :func:`~rtfreporter.rtf_watermark`, or a bare string
             (``"DRAFT"``) for the defaults.  A section can override it
