@@ -527,7 +527,7 @@ def test_decimal_split_several_frames_and_paginate_cols():
 
 # ---- auto_col_widths() ------------------------------------------------------------
 
-# R: FT-TB5921 [FR-TB370] (partial: see the text_width_in() note)
+# R: FT-TB5921 [FR-TB370]
 def test_auto_col_widths_average_character_width():
     sig = inspect.signature(rr.auto_col_widths).parameters
     assert sig["font_size_half_points"].default == 18
@@ -537,9 +537,11 @@ def test_auto_col_widths_average_character_width():
         assert rr.auto_col_widths(d, font=f) == [2454, 2454], f
     assert rr.auto_col_widths(d, font="Arial") == [2088, 2088]
     assert rr.auto_col_widths(d, font="arial") == [2088, 2088]
-    # R's text_width_in() measures Arial per character from the AFM metrics
-    # (#740); Python's uses the average width, so R's i-vs-W lines are not
-    # ported (reported as a divergence)
+    wi = rr.text_width_in("i" * 20, font="Arial")[0]
+    ww = rr.text_width_in("W" * 20, font="Arial")[0]
+    assert wi < ww
+    assert ww * 1440 + 288 > 2088
+    assert wi * 1440 + 288 < 2088
     assert rr.auto_col_widths(d, font_size_half_points=12) == [1732, 1732]
     assert rr.auto_col_widths(d, font_size_half_points=18) == [2454, 2454]
     assert rr.auto_col_widths(d, font_size_half_points=36) == [4620, 4620]

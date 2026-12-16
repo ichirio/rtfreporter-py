@@ -47,12 +47,14 @@ def _font_key(font: str | None) -> str:
 def text_width_in(text, font: str | dict | None = None, font_size_half_points: int = 18) -> list[float]:
     """Estimate the display width, in inches, of one or more strings.
 
-    Reliable for Courier New (monospace); an average-width approximation for
-    proportional fonts (Arial).
+    Reliable for Courier New (monospace); Arial and Times New Roman are
+    measured character by character from the Helvetica and Times-Roman AFM
+    widths (any character outside printable ASCII as wide as "n").
 
     Args:
         text: A string or an iterable of strings (``None`` is treated as ``""``).
-        font: ``"courier_new"``, ``"courier"``, or ``"arial"``.  ``None``
+        font: ``"courier_new"``, ``"courier"``, ``"arial"`` or
+            ``"times_new_roman"``.  ``None``
             (default) is the package font option (``rtfreporter_options()``).
             Unrecognised values fall back to Courier New.
         font_size_half_points: Font size in half-points (18 = 9pt).
@@ -63,7 +65,11 @@ def text_width_in(text, font: str | dict | None = None, font_size_half_points: i
     """
     items = [text] if isinstance(text, str) or text is None else list(text)
     size_pt = float(font_size_half_points) / 2
-    char_w = _char_width_in(_font_key(font), size_pt)
+    key = _font_key(font)
+    prop = _prop_family(key)
+    if prop is not None:
+        return _prop_width_in(items, prop, size_pt, font)
+    char_w = _char_width_in(key, size_pt)
     # a font with an east_asian slot sets CJK twice as wide as its Latin
     # letters, so a wide character counts as two (R .text_columns())
     from ._fonts import ea_wide_count, is_slotted
@@ -76,6 +82,39 @@ def text_width_in(text, font: str | dict | None = None, font_size_half_points: i
         return len(t) + (ea_wide_count(t) if wide else 0)
 
     return [cols(t) * char_w for t in items]
+
+
+def _prop_family(key: str) -> str | None:
+    """A proportional family measured per character (R ``.prop_family()``,
+    #740): Arial by Helvetica's widths, Times New Roman by Times-Roman's."""
+    key = re.sub(r"[ -]+", "_", key)
+    if key in ("arial", "arial_mt", "arialmt", "helvetica"):
+        return "arial"
+    if key in ("times_new_roman", "timesnewroman", "times", "times_roman"):
+        return "times"
+    return None
+
+
+def _prop_width_in(items, family: str, size_pt: float, font) -> list[float]:
+    """Width in inches, character by character (R ``.prop_width_in()``):
+    printable ASCII from the AFM table, any other character the width of
+    "n" -- two of them for an East Asian wide character in a font with an
+    east_asian slot."""
+    from ._afm import AFM_WIDTHS
+    from ._fonts import ea_wide_count, is_slotted
+
+    w = AFM_WIDTHS[family]
+    n_w = w[ord("n") - 32]
+    f = font if font is not None else _opt_font()
+    wide = is_slotted(f) and "east_asian" in f
+    out = []
+    for t in items:
+        t = "" if t is None else str(t)
+        units = sum(w[ord(c) - 32] if 32 <= ord(c) <= 126 else n_w for c in t)
+        if wide:
+            units += ea_wide_count(t) * n_w
+        out.append(units / 1000 * size_pt / 72)
+    return out
 
 
 def _opt_font():
