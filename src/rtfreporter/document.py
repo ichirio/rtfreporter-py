@@ -185,7 +185,8 @@ class RtfDocument:
         #: The watermark on every page (R ``rtf_document(watermark=)``).
         self.watermark = normalize_watermark(watermark)
         #: The declared fonts, first = the document default (R ``font_table``);
-        #: ``None`` declares the ``font`` option's family alone.
+        #: ``None`` declares the ``font`` option's family alone, read here,
+        #: when the document is made, as R reads it.
         self.font_table = _font_names(font_table)
         if self.font_table is None:
             # the font option is the default then: checked as R checks it
@@ -193,6 +194,7 @@ class RtfDocument:
             from .config import _opt
 
             check_font(_opt("font"), "rtfreporter_options(font)")
+            self.font_table = _font_names([_opt("font")])
         #: A language per font slot, ``{"east_asian": "ja"}`` (R ``font_lang``);
         #: ``None`` takes the ``font_lang`` option.
         self.font_lang = _check_font_lang(font_lang)
