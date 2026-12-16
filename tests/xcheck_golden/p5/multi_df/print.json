@@ -1,0 +1,5 @@
+{
+  "names": ["────────", "a     b ", "────────", "Age  1.5", "Sex  20 ", "", "<rtftable> 2 tables, 3 body rows x 2 columns", "  Row title:  col 1", "  Borders:    set", "  Widths:     auto / inherited", ""],
+  "per_df": ["────────", "a     b ", "────────", "Age  1.5", "Sex  20 ", "", "<rtftable> 2 tables, 3 body rows x 2 columns", "  Row title:  col 1", "  Borders:    set", "  Widths:     auto / inherited", ""],
+  "summary": ["<rtftable> 3 tables, 6 body rows x 2 columns", "  Columns:    Item | Value", "  Row title:  col 1", "  Borders:    set", "  Widths:     auto / inherited", "", "───────────", "Item  Value", "───────────", "Age    1.5 ", "Sex    20  ", "", "<rtftable> 3 tables, 6 body rows x 2 columns", "  Columns:    Item | Value", "  Row title:  col 1", "  Borders:    set", "  Widths:     auto / inherited", ""]
+}

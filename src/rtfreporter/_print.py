@@ -86,6 +86,7 @@ def _lines(s: str) -> list[str]:
 def format_lines(tbl, n=10) -> list[str]:
     """The table body as console lines (R ``format.rtftable()``)."""
     unicode = _uses_unicode()
+    tbl = tbl.sections()[0]  # several data frames: the first one's table (R)
     nc, nr = len(tbl.column_names), len(tbl.rows)
     if nc == 0:
         return []
@@ -244,12 +245,18 @@ def _num(x) -> str:
 def meta_lines(tbl) -> list[str]:
     """The metadata block (R ``.rtftable_meta_lines()``)."""
     nr, nc = len(tbl.rows), len(tbl.column_names) or len(tbl.col_spec)
-    out = [f"<rtftable> {nr} row{'' if nr == 1 else 's'} x {nc} columns"]
     # R lists the labels of a header that was given; a header that is the
     # column names (R: no col_header) is not listed
-    hdr = tbl.col_header or []
-    given = not (len(hdr) == 1 and hdr[0].kind == "labels"
-                 and list(hdr[0].labels or []) == list(tbl.column_names))
+    if tbl.is_multi:
+        out = [f"<rtftable> {len(tbl.section_sizes)} tables, {nr} body rows x {nc} columns"]
+        given = tbl.col_header_list[0] is not None
+        tbl = tbl.sections()[0]
+        hdr = tbl.col_header
+    else:
+        out = [f"<rtftable> {nr} row{'' if nr == 1 else 's'} x {nc} columns"]
+        hdr = tbl.col_header or []
+        given = not (len(hdr) == 1 and hdr[0].kind == "labels"
+                     and list(hdr[0].labels or []) == list(tbl.column_names))
     labs = leaf_labels(tbl) if given else None
     if labs is not None and any(labs):
         out.append("  Columns:    " + _fmt_label_line(labs))
@@ -310,13 +317,16 @@ def plot_table(tbl, width: float = 8, ax=None):
     for v in rel:
         acc += v
         xs.append(acc / tot * width)
-    n_header = max(len(tbl.col_header or []), 1)
+    n_header = (1 if tbl.is_multi and not tbl.multi_header_set
+                else max(len(tbl.col_header or []), 1))
     n_data = len(tbl.rows)
     total = n_header + 2
     ax.set_xlim(0, width)
     ax.set_ylim(total, 0)
     ax.set_axis_off()
-    ax.set_title(f"<rtftable> {ncols} col x {n_data} data rows", fontsize=10)
+    n_dfs = len(tbl.section_sizes) if tbl.is_multi else 1
+    ax.set_title(f"<rtftable> {ncols} col x {n_data} data rows"
+                 + (f" ({n_dfs} data.frames)" if n_dfs > 1 else ""), fontsize=10)
     ax.add_patch(plt.Rectangle((0, 0), width, n_header, color="0.9", lw=0))
     ax.text(width / 2, n_header / 2, f"column header x {n_header}",
             ha="center", va="center", fontweight="bold", fontsize=9)

@@ -82,7 +82,21 @@ def add_header_row(x, row, position: str = "top"):
     def one(tbl: RtfTable) -> RtfTable:
         new_rows = _normalize_col_header([row], tbl.ncols, tbl.column_names)
         out = tbl.copy()
-        out.col_header = new_rows + list(out.col_header) if position == "top" else list(out.col_header) + new_rows
+
+        def insert(hdr):
+            return new_rows + list(hdr) if position == "top" else list(hdr) + new_rows
+
+        if tbl.is_multi:
+            # every data frame takes the row; a table that had no header of
+            # its own had its column names (R)
+            out.col_header_list = [insert(h) for h in
+                                   (s.col_header for s in tbl.sections())]
+            base = (tbl.col_header if tbl.multi_header_set
+                    else _normalize_col_header(None, tbl.ncols, tbl.column_names))
+            out.col_header = insert(base)
+            out.multi_header_set = True
+        else:
+            out.col_header = insert(out.col_header)
         return out
 
     return _map_pages(x, one, "add_header_row")
@@ -121,14 +135,16 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
     Returns:
         An object of the same shape as ``x``.
     """
-    from .table import check_col_header_width
+    from .table import ColHeader, check_col_header_width
 
     if len(rows) == 0:
         header = None
     elif len(rows) == 1:
         header = rows[0]
     else:
-        header = list(rows)
+        # several rows are one header (R ``do.call(rtf_col_header, rows)``),
+        # which a table of several data frames gives every one of them
+        header = ColHeader(rows)
 
     if values is not None:
         pages = [x] if isinstance(x, RtfTable) else list(x)
@@ -137,6 +153,8 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
         for p, i in zip(pages, idx, strict=True):
             vals = {k: v for k, v in records[i].items() if k not in keys}
             h = _fill_header_tokens(header, vals, "set_col_header(values = )")
+            if isinstance(header, ColHeader) and h is not None:
+                h = ColHeader(h)
             filled.append(set_col_header(p, *([] if h is None else [h]), align=align))
         return filled[0] if isinstance(x, RtfTable) else filled
 
@@ -145,9 +163,17 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
         nc = out.ncols
         check_col_header_width(header, nc, "set_col_header")
         # a named patch on a labels row promoted to cells renames those cells
-        promoted = _patch_promoted_labels(header, out.col_header, out.column_names)
-        out.col_header = (promoted if promoted is not None
-                          else _normalize_col_header(header, nc, out.column_names))
+        if out.is_multi:
+            # one header for every data frame, or one each (R)
+            from .table import _normalize_multi_col_header
+
+            out.col_header_list = _normalize_multi_col_header(header, out.section_names, nc)
+            out.col_header = out.sections()[0].col_header
+            out.multi_header_set = header is not None
+        else:
+            promoted = _patch_promoted_labels(header, out.col_header, out.column_names)
+            out.col_header = (promoted if promoted is not None
+                              else _normalize_col_header(header, nc, out.column_names))
         if align is not None:
             a = [align] * nc if isinstance(align, str) else list(align)
             if len(a) != nc:
@@ -361,7 +387,9 @@ def collapse_repeats(x, cols):
     def one(tbl: RtfTable) -> RtfTable:
         idx = _resolve_indices(cols, tbl.column_names)
         out = tbl.copy()
-        out.rows = _collapse_repeats(out.rows, idx)
+        # a table of several data frames collapses each on its own
+        out.rows = [r for sec in tbl.sections() for r in _collapse_repeats(
+            [list(r) for r in sec.rows], idx)]
         return out
 
     return _map_pages(x, one, "collapse_repeats")
