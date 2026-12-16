@@ -131,6 +131,23 @@ sources do not exist here.  Page values
 come from what the port does have: `split="by_value"` with `group_col`,
 `page_by`, and the `by_value` + stub path (#39).
 
+## Table objects of R-only packages (case 1: cannot be the same)
+
+R's `as_rtftables()` reads table objects of R packages: gtsummary, rtables /
+tern, rlistings, tfrmt, flextable and huxtable.  These packages have no Python
+form, so the R reports made from them cannot be made here.  The same report
+is made from a pandas / polars DataFrame or a great_tables `GT` (see
+[Importing tables](importing-tables.md) and the showcase pages
+[Demographics](showcase-dm.md) and [Adverse events](showcase-ae.md)).
+
+## Pictures drawn by each ecosystem (case 1: cannot be the same)
+
+A figure drawn by ggplot2 or R graphics in R is drawn by matplotlib (or
+plotnine, or a drawing function) here (see `rtfplot()` above), so the PNG bytes
+embedded in the RTF differ.  Everything around the picture -- the page, the
+titles, the footnotes, the picture's size and placement -- is R's byte for
+byte; the parity tests compare figure reports with the picture data masked.
+
 ## Everything else matches R
 
 The module-level functions (`rtf_document`, `rtf_tables`, `rtf_header`,

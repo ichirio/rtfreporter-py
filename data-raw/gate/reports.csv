@@ -1,0 +1,122 @@
+source,page,report,status,golden,python,reason
+sample,inst/rtf-examples,figure-example,identical,tests/xcheck_golden/gate/samples/figure-example.rtf,,embeds the PNG R drew: identical with its picture data too
+sample,inst/rtf-examples,watermark-example,identical,tests/xcheck_golden/gate/samples/watermark-example.rtf,,
+sample,inst/rtf-examples,pk-concentration,identical,tests/xcheck_golden/gate/samples/pk-concentration.rtf,,
+sample,inst/rtf-examples,pharmaverse-demographic-tern,r_only,,"docs/showcase-dm.md (examples/showcase_dm.py, from a DataFrame)",R-only table source (tern / rtables): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+sample,inst/rtf-examples,pharmaverse-demographic-gtsummary,r_only,,"docs/showcase-dm.md (examples/showcase_dm.py, from a DataFrame)",R-only table source (gtsummary): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+sample,inst/rtf-examples,pharmaverse-demographic-tfrmt,r_only,,"docs/showcase-dm.md (examples/showcase_dm.py, from a DataFrame)",R-only table source (tfrmt): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+sample,inst/rtf-examples,pharmaverse-adverse-events-tern,r_only,,"docs/showcase-ae.md (examples/showcase_ae.py, from a DataFrame)",R-only table source (tern / rtables): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+sample,inst/rtf-examples,pharmaverse-adverse-events-tfrmt,r_only,,"docs/showcase-ae.md (examples/showcase_ae.py, from a DataFrame)",R-only table source (tfrmt): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+sample,inst/rtf-examples,pharmaverse-assembled,identical,tests/xcheck_golden/gate/samples/pharmaverse-assembled.rtf,,
+showcase,articles/showcase-dm,dm_gtsummary,r_only,,"docs/showcase-dm.md (examples/showcase_dm.py, from a DataFrame)",R-only table source (gtsummary): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-dm,dm_gtsummary_ard,r_only,,"docs/showcase-dm.md (examples/showcase_dm.py, from a DataFrame)",R-only table source (gtsummary): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-dm,dm_rtables,r_only,,"docs/showcase-dm.md (examples/showcase_dm.py, from a DataFrame)",R-only table source (tern / rtables): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-dm,dm_tfrmt,r_only,,"docs/showcase-dm.md (examples/showcase_dm.py, from a DataFrame)",R-only table source (tfrmt): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-dm,dm_tfrmt_rtfreporter,r_only,,"docs/showcase-dm.md (examples/showcase_dm.py, from a DataFrame)",R-only table source (tfrmt): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-dm,dm_tplyr,identical,tests/xcheck_golden/gate/samples/dm_tplyr.rtf,,
+showcase,articles/showcase-ae,ae_flextable,r_only,,"docs/showcase-ae.md (examples/showcase_ae.py, from a DataFrame)",R-only table source (flextable): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-ae,ae_gtsummary,r_only,,"docs/showcase-ae.md (examples/showcase_ae.py, from a DataFrame)",R-only table source (gtsummary): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-ae,ae_gtsummary_ard,r_only,,"docs/showcase-ae.md (examples/showcase_ae.py, from a DataFrame)",R-only table source (gtsummary): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-ae,ae_huxtable,r_only,,"docs/showcase-ae.md (examples/showcase_ae.py, from a DataFrame)",R-only table source (huxtable): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-ae,ae_tern,r_only,,"docs/showcase-ae.md (examples/showcase_ae.py, from a DataFrame)",R-only table source (tern / rtables): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-ae,ae_tfrmt,r_only,,"docs/showcase-ae.md (examples/showcase_ae.py, from a DataFrame)",R-only table source (tfrmt): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+showcase,articles/showcase-ae,ae_tplyr,identical,tests/xcheck_golden/gate/samples/ae_tplyr.rtf,,
+article,articles/headers-footers,hf_auto_section,identical,tests/xcheck_golden/gate/articles/headers-footers/hf_auto_section.rtf,,
+article,articles/headers-footers,hf_own_tokens,identical,tests/xcheck_golden/gate/articles/headers-footers/hf_own_tokens.rtf,,
+article,articles/headers-footers,hf_ranges,identical,tests/xcheck_golden/gate/articles/headers-footers/hf_ranges.rtf,,
+article,articles/headers-footers,hf_run_tokens,differs,tests/xcheck_golden/gate/articles/headers-footers/hf_run_tokens.rtf,,"{PROGRAM}: each language finds its own running program (r-differences.md#where-the-shape-of-a-call-differs); with the same program set, the bytes are R's"
+article,articles/headers-footers,hf_whole_doc,identical,tests/xcheck_golden/gate/articles/headers-footers/hf_whole_doc.rtf,,
+article,articles/pagination,pg_blank,identical,tests/xcheck_golden/gate/articles/pagination/pg_blank.rtf,,
+article,articles/pagination,pg_by_value,identical,tests/xcheck_golden/gate/articles/pagination/pg_by_value.rtf,,
+article,articles/pagination,pg_compose,identical,tests/xcheck_golden/gate/articles/pagination/pg_compose.rtf,,
+article,articles/pagination,pg_custom,identical,tests/xcheck_golden/gate/articles/pagination/pg_custom.rtf,,
+article,articles/pagination,pg_group_force,identical,tests/xcheck_golden/gate/articles/pagination/pg_group_force.rtf,,
+article,articles/pagination,pg_group_safe,identical,tests/xcheck_golden/gate/articles/pagination/pg_group_safe.rtf,,
+article,articles/pagination,pg_group_value,identical,tests/xcheck_golden/gate/articles/pagination/pg_group_value.rtf,,
+article,articles/pagination,pg_rows,identical,tests/xcheck_golden/gate/articles/pagination/pg_rows.rtf,,
+article,articles/borders,bd_colspec,identical,tests/xcheck_golden/gate/articles/borders/bd_colspec.rtf,,
+article,articles/borders,bd_grid,identical,tests/xcheck_golden/gate/articles/borders/bd_grid.rtf,,
+article,articles/borders,bd_header_suppress,identical,tests/xcheck_golden/gate/articles/borders/bd_header_suppress.rtf,,
+article,articles/borders,bd_header,identical,tests/xcheck_golden/gate/articles/borders/bd_header.rtf,,
+article,articles/borders,bd_preset,identical,tests/xcheck_golden/gate/articles/borders/bd_preset.rtf,,
+article,articles/borders,bd_verbs,identical,tests/xcheck_golden/gate/articles/borders/bd_verbs.rtf,,
+article,articles/borders,bd_whole,identical,tests/xcheck_golden/gate/articles/borders/bd_whole.rtf,,
+article,articles/borders,bd_zones,identical,tests/xcheck_golden/gate/articles/borders/bd_zones.rtf,,
+article,articles/figures,fg_function,figure,tests/xcheck_golden/gate/articles/figures/fg_function.rtf,,picture drawn by matplotlib (r-differences.md#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same); its size and everything around it are R's
+article,articles/figures,fg_ggplot,figure,tests/xcheck_golden/gate/articles/figures/fg_ggplot.rtf,,picture drawn by matplotlib (r-differences.md#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same); its size and everything around it are R's
+article,articles/figures,fg_mixed,figure,tests/xcheck_golden/gate/articles/figures/fg_mixed.rtf,,picture drawn by matplotlib (r-differences.md#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same); its size and everything around it are R's
+article,articles/listings,ls_composed,identical,tests/xcheck_golden/gate/articles/listings/ls_composed.rtf,,
+article,articles/listings,ls_paginate,identical,tests/xcheck_golden/gate/articles/listings/ls_paginate.rtf,,
+article,articles/listings,ls_report,identical,tests/xcheck_golden/gate/articles/listings/ls_report.rtf,,page = list(...) as a dict (rtfreporter-py#106)
+article,articles/importing-tables,im_df,identical,tests/xcheck_golden/gate/articles/importing-tables/im_df.rtf,,
+article,articles/importing-tables,im_flextable,r_only,,docs/importing-tables.md (a DataFrame / great_tables),R-only table source (flextable): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+article,articles/importing-tables,im_gt,open,tests/xcheck_golden/gate/articles/importing-tables/im_gt.rtf,,"an unformatted number of a GT: great_tables prints 6.0 as ""6.0"", R gt formats its column as format() does (""6""); the maintainer decides between R's output and a r-differences.md row"
+article,articles/importing-tables,im_gtsummary,r_only,,docs/importing-tables.md (a DataFrame / great_tables),R-only table source (gtsummary): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+article,articles/importing-tables,im_huxtable,r_only,,docs/importing-tables.md (a DataFrame / great_tables),R-only table source (huxtable): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+article,articles/importing-tables,im_tbl,identical,tests/xcheck_golden/gate/articles/importing-tables/im_tbl.rtf,,
+article,articles/page-setup,ps_colors_border,identical,tests/xcheck_golden/gate/articles/page-setup/ps_colors_border.rtf,,
+article,articles/page-setup,ps_colors,identical,tests/xcheck_golden/gate/articles/page-setup/ps_colors.rtf,,
+article,articles/page-setup,ps_font,identical,tests/xcheck_golden/gate/articles/page-setup/ps_font.rtf,,
+article,articles/page-setup,ps_fontsize,identical,tests/xcheck_golden/gate/articles/page-setup/ps_fontsize.rtf,,
+article,articles/page-setup,ps_portrait,fixed,tests/xcheck_golden/gate/articles/page-setup/ps_portrait.rtf,,rtfreporter-py#106: rtf_document(page = list(...)) as a dict
+article,articles/page-setup,ps_quick,identical,tests/xcheck_golden/gate/articles/page-setup/ps_quick.rtf,,
+article,articles/page-setup,ps_rowheight,identical,tests/xcheck_golden/gate/articles/page-setup/ps_rowheight.rtf,,
+article,articles/section-splitting,ss_by_value,fixed,tests/xcheck_golden/gate/articles/section-splitting/ss_by_value.rtf,,rtfreporter-py#106: rtf_document(page = list(...)) as a dict
+article,articles/section-splitting,ss_combine,identical,tests/xcheck_golden/gate/articles/section-splitting/ss_combine.rtf,,
+article,articles/multistub-section-split,ms_pages,r_only,,docs/section-splitting.md (a DataFrame),R-only table source (tfrmt): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+article,articles/adding-content,ac_figure,figure,tests/xcheck_golden/gate/articles/adding-content/ac_figure.rtf,,picture drawn by matplotlib (r-differences.md#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same); its size and everything around it are R's
+article,articles/adding-content,ac_row_title,identical,tests/xcheck_golden/gate/articles/adding-content/ac_row_title.rtf,,
+article,articles/adding-content,ac_single,identical,tests/xcheck_golden/gate/articles/adding-content/ac_single.rtf,,
+article,articles/adding-content,ac_titles_common,identical,tests/xcheck_golden/gate/articles/adding-content/ac_titles_common.rtf,,
+article,articles/adding-content,ac_titles_pages,identical,tests/xcheck_golden/gate/articles/adding-content/ac_titles_pages.rtf,,
+article,articles/adding-content,ac_titles,identical,tests/xcheck_golden/gate/articles/adding-content/ac_titles.rtf,,
+article,articles/plan-and-as-rtftables,pa_both,out_of_scope,,,table_plan
+article,articles/output,out_doc,identical,tests/xcheck_golden/gate/articles/output/out_doc.rtf,,
+article,rtfreporter-quickstart,qs_autowidth,identical,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_autowidth.rtf,,
+article,rtfreporter-quickstart,qs_blank,identical,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_blank.rtf,,
+article,rtfreporter-quickstart,qs_borders,identical,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_borders.rtf,,
+article,rtfreporter-quickstart,qs_fig_table,figure,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_fig_table.rtf,,picture drawn by matplotlib (r-differences.md#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same); its size and everything around it are R's
+article,rtfreporter-quickstart,qs_figure,figure,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_figure.rtf,,picture drawn by matplotlib (r-differences.md#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same); its size and everything around it are R's
+article,rtfreporter-quickstart,qs_minimal,identical,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_minimal.rtf,,
+article,rtfreporter-quickstart,qs_multi,identical,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_multi.rtf,,
+article,rtfreporter-quickstart,qs_shift,fixed,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_shift.rtf,,rtfreporter-py#109: a legacy from/to span row is left as R leaves it
+article,rtfreporter-quickstart,qs_sizing,identical,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_sizing.rtf,,
+article,rtfreporter-quickstart,qs_spanning,identical,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_spanning.rtf,,
+article,rtfreporter-quickstart,qs_titles,identical,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_titles.rtf,,
+article,rtfreporter-quickstart,qs_widths,identical,tests/xcheck_golden/gate/articles/rtfreporter-quickstart/qs_widths.rtf,,
+article,from-gt,gt_ae,fixed,tests/xcheck_golden/gate/articles/from-gt/gt_ae.rtf,,"rtfreporter-py#104: a row group's rows are indented with two no-break spaces, as R"
+article,from-gt,gt_basic,identical,tests/xcheck_golden/gate/articles/from-gt/gt_basic.rtf,,
+article,from-gt,gt_summary,r_only,,docs/importing-tables.md (great_tables),R-only table source (gtsummary): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+article,from-rtables,rt_basic,r_only,,docs/importing-tables.md (a DataFrame),R-only table source (rtables): r-differences.md#table-objects-of-r-only-packages-case-1-cannot-be-the-same
+article,rtfreporter,t_byo,identical,tests/xcheck_golden/gate/articles/rtfreporter/t_byo.rtf,,
+article,rtfreporter,t_dm,out_of_scope,,,ARD and table_plan
+article,articles/several-contents,a_table_table,out_of_scope,,,table_plan
+article,articles/several-contents,b_table_figure,out_of_scope,,,table_plan
+article,articles/several-contents,c_listing,out_of_scope,,,table_plan
+article,articles/several-contents,t_tokens,identical,tests/xcheck_golden/gate/articles/several-contents/t_tokens.rtf,,
+article,articles/several-contents-ja,a_table_table,out_of_scope,,,table_plan
+article,articles/several-contents-ja,b_table_figure,out_of_scope,,,table_plan
+article,articles/several-contents-ja,c_listing,out_of_scope,,,table_plan
+article,articles/several-contents-ja,t_tokens,identical,tests/xcheck_golden/gate/articles/several-contents/t_tokens.rtf,,the same R bytes as the English article (several-contents)
+article,articles/gallery,f_km,figure,tests/xcheck_golden/gate/articles/gallery/f_km.rtf,,picture drawn by matplotlib (r-differences.md#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same); its size and everything around it are R's
+article,articles/gallery,f_vs,figure,tests/xcheck_golden/gate/articles/gallery/f_vs.rtf,,picture drawn by matplotlib (r-differences.md#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same); its size and everything around it are R's
+article,articles/gallery,l_sae,out_of_scope,,,table_plan
+article,articles/gallery,t_ae,out_of_scope,,,table_plan
+article,articles/gallery,t_dm,out_of_scope,,,table_plan
+article,articles/gallery,t_vs,out_of_scope,,,table_plan
+article,articles/tables-from-ard,t_ae,out_of_scope,,,ARD and table_plan
+article,articles/tables-from-ard,t_ae5,out_of_scope,,,ARD and table_plan
+article,articles/tables-from-ard,t_dm_p,out_of_scope,,,ARD and table_plan
+article,articles/tables-from-ard,t_dm,out_of_scope,,,ARD and table_plan
+article,articles/tables-from-ard,t_orr,out_of_scope,,,ARD and table_plan
+article,articles/plan-verbs,pv_cells,out_of_scope,,,table_plan
+article,articles/plan-verbs,pv_digits,out_of_scope,,,table_plan
+article,articles/plan-verbs,pv_header,out_of_scope,,,table_plan
+article,articles/plan-verbs,pv_labels,out_of_scope,,,table_plan
+article,articles/plan-verbs,t_style,out_of_scope,,,table_plan
+article,articles/plan-verbs,t_vs,out_of_scope,,,table_plan
+article,articles/plan-listings,l_sae,out_of_scope,,,table_plan
+article,articles/plan-append,pk_conc,out_of_scope,,,table_plan
+article,articles/plan-append-ja,pk_conc,out_of_scope,,,table_plan
+article,articles/assembling,asm_auto,identical,tests/xcheck_golden/gate/articles/assembling/asm_auto.rtf,,
+article,articles/assembling,asm_manual,identical,tests/xcheck_golden/gate/articles/assembling/asm_manual.rtf,,
