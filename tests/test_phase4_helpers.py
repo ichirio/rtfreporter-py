@@ -209,7 +209,7 @@ def test_add_header_row_top_and_copy():
 def test_collapse_repeats_table():
     tbl = rr.rtftable({"grp": ["A", "A", "B"], "v": [1, 2, 3]})
     out = rr.collapse_repeats(tbl, ["grp"])
-    assert [r[0] for r in out.rows] == ["A", None, "B"]
+    assert [r[0] for r in out.rows] == ["A", None, "B"]  # R: NA
 
 
 def test_collapse_repeats_pages_independent():

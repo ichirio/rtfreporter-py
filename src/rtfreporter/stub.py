@@ -10,6 +10,7 @@ leaf row.  Non-breaking spaces are used for the indent so viewers preserve it.
 
 from __future__ import annotations
 
+import numbers
 from dataclasses import dataclass
 
 from ._rtext import match_arg
@@ -18,31 +19,35 @@ from .pagination import Frame
 _NBSP = " "
 
 
-_GS_ALLOWED = 'c("empty", "parent") (or "all" / "none" / None)'
-
-
 def _resolve_group_summary(group_summary) -> set[str]:
     """Resolve the ``group_summary`` argument to a set of active modes (R
     ``.resolve_group_summary()``): ``""`` or another type stops, as in R."""
     if group_summary is None:
         return set()
-    x = [group_summary] if isinstance(group_summary, str) else group_summary
-    if (not isinstance(x, (list, tuple)) or not all(isinstance(v, str) for v in x)
-            or not all(x)):
-        if isinstance(x, (list, tuple)) and all(isinstance(v, str) for v in x):
-            got = ", ".join(f'"{v}"' for v in x)
+    head = ('`group_summary` must be a subset of c("empty", "parent") '
+            '(or "all" / "none" / None); got: ')
+    vals = [group_summary] if isinstance(group_summary, str) else group_summary
+    # R .check_token_vector(): another type, or a None / "" token, is an error
+    if not isinstance(vals, (list, tuple)) or not all(isinstance(v, str) for v in vals):
+        if isinstance(vals, (list, tuple)) and all(v is None or isinstance(v, str)
+                                                    for v in vals):
+            got = ", ".join("None" if v is None else f'"{v}"' for v in vals)
         else:
-            got = f"a {type(group_summary).__name__}"
-        raise ValueError(f"`group_summary` must be a subset of {_GS_ALLOWED}; got: {got}")
-    if not x or list(x) == ["none"]:
+            got = "a " + ("logical" if isinstance(vals, bool) else
+                          "numeric" if isinstance(vals, numbers.Real) else
+                          "list" if isinstance(vals, (list, tuple)) else
+                          type(vals).__name__)
+        raise ValueError(head + got)
+    if not all(vals):
+        raise ValueError(head + ", ".join(f'"{v}"' for v in vals))
+    if not vals or list(vals) == ["none"]:
         return set()
-    if list(x) == ["all"]:
+    if list(vals) == ["all"]:
         return {"empty", "parent"}
-    bad = [v for v in dict.fromkeys(x) if v not in ("empty", "parent")]
+    bad = [v for v in dict.fromkeys(vals) if v not in ("empty", "parent")]
     if bad:
-        raise ValueError(f"`group_summary` must be a subset of {_GS_ALLOWED}; got: "
-                         + ", ".join(bad))
-    return set(x)
+        raise ValueError(head + ", ".join(bad))
+    return set(vals)
 
 
 def stub_cols(
@@ -85,7 +90,7 @@ def stub_cols(
         row (``None`` for an inserted label row) and ``label_rows`` the rows
         to span, which :func:`~rtfreporter.rtftable` reads.
     """
-    from .adapters import _resolve_arg
+    from .adapters import _resolve_indices
     from .table import _coerce_data
 
     layout = match_arg(layout, ("merged", "columns"), "layout")
@@ -100,7 +105,7 @@ def stub_cols(
                              'layout = "columns" does not create.')
 
     names, rows = _coerce_data(data)
-    idx = _resolve_arg(vars, names, "vars")
+    idx = _resolve_indices(vars, names, "vars")
     if len(set(idx)) != len(idx):
         raise ValueError("`vars` must name distinct columns.")
     if len(idx) < 2:

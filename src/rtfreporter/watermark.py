@@ -14,6 +14,7 @@ the text; ``\\shpbxpage`` / ``\\shpbypage`` anchor the offsets to the page.
 from __future__ import annotations
 
 import math
+import numbers
 import re
 from dataclasses import dataclass
 
@@ -31,6 +32,21 @@ class Watermark:
     font: str | dict | None = None
     width_in: float = 6.0
     height_in: float = 2.0
+
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_watermark>)`` writes."""
+        from ._fonts import font_label
+
+        def num(v):
+            return f"{v:.15g}"
+
+        out = ["<rtf_watermark>", f"  text  : {self.text}",
+               f"  size  : {num(self.font_size_half_points / 2)} pt",
+               f"  color : {self.color}", f"  angle : {num(self.angle)} deg",
+               f"  box   : {num(self.width_in)} x {num(self.height_in)} in"]
+        if self.font is not None:
+            out.append(f"  font  : {font_label(self.font)}")
+        return "\n".join(out)
 
 
 def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8",
@@ -53,19 +69,22 @@ def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8"
         width_in, height_in: The box the text is scaled into, in inches,
             centred on the page.
     """
+    if isinstance(text, (list, tuple)):
+        # R's vector: the first element (none -> required)
+        text = text[0] if text else None
     if text is None:
         raise ValueError('`text` is required; give the word to draw, e.g. "DRAFT".')
     text = "" if isinstance(text, float) and math.isnan(text) else str(text)
     if (isinstance(font_size_half_points, bool)
-            or not isinstance(font_size_half_points, (int, float))
+            or not isinstance(font_size_half_points, numbers.Real)
             or not font_size_half_points > 0):
         raise ValueError("`font_size_half_points` must be one positive number.")
     if not isinstance(color, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
         raise ValueError(f"`color` must be one \"#RRGGBB\" string; got '{color}'.")
-    if isinstance(angle, bool) or not isinstance(angle, (int, float)) or math.isnan(angle):
+    if isinstance(angle, bool) or not isinstance(angle, numbers.Real) or math.isnan(angle):
         raise ValueError("`angle` must be one number, in degrees.")
     for name, v in (("width_in", width_in), ("height_in", height_in)):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+        if isinstance(v, bool) or not isinstance(v, numbers.Real) or not v > 0:
             raise ValueError(f"`{name}` must be one positive number, in inches.")
     if font is not None and not isinstance(font, (str, dict)):
         raise ValueError("`font` must be None or one font-family name.")

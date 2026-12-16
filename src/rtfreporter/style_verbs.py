@@ -15,7 +15,7 @@ import re
 import warnings
 from dataclasses import replace
 
-from ._rtext import is_logical
+from ._rtext import check_col_ref, is_logical
 from .borders import (
     TABLE_BORDER_ZONES,
     Border,
@@ -31,19 +31,31 @@ _HEADER_FIELDS = ("header_align", "header_bold", "header_italic", "header_backgr
                   "header_color")
 
 
-def _col_indices(tbl: RtfTable, cols, verb: str = "style") -> list[int]:
-    """``cols`` (names / positions / None = all) as indices (R
-    ``.style_resolve_cols()``)."""
+def _col_indices(tbl: RtfTable, cols, verb: str = "style_cols") -> list[int]:
+    """``cols`` (names / 0-based positions / None = all) as positions, with R's
+    messages (R ``.style_resolve_cols()``)."""
     if cols is None:
         return list(range(tbl.ncols))
-    from .adapters import _resolve_arg
-
-    return _resolve_arg(cols, tbl.column_names, f"{verb}(cols)")
+    if not isinstance(cols, (list, tuple)):
+        cols = [cols]
+    arg = f"{verb}(cols)"
+    out = []
+    for c in cols:
+        c = check_col_ref(c, tbl.ncols, f"`{arg}`")
+        if isinstance(c, str):
+            if c not in tbl.column_names:
+                raise ValueError(f"`{arg}` column '{c}' not found in the table.")
+            out.append(tbl.column_names.index(c))
+        else:
+            if c < 0 or c >= tbl.ncols:
+                raise ValueError(f"`{arg}` index {c} out of range (0..{tbl.ncols - 1}).")
+            out.append(c)
+    return out
 
 
 def _check_border(b, verb: str) -> None:
     if b is not None and not isinstance(b, Border):
-        raise TypeError(f"`{verb}(border=)` must be None or an rtf_border() object.")
+        raise TypeError(f"`{verb}(border = )` must be an rtf_border() object.")
 
 
 def _map_pages(x, fun, verb: str, **kw):
@@ -117,7 +129,7 @@ def style_cols(x, cols=None, align=None, bold=None, italic=None, underline=None,
               header_color=header_color)
     if isinstance(x, (list, tuple)):
         return _map_pages(x, style_cols, "style_cols", **kw)
-    cols_idx = _col_indices(x, cols, "style_cols")
+    cols_idx = _col_indices(x, cols)
     if align is not None:
         _check_align(align, "style_cols")
     if header_align is not None:
@@ -277,10 +289,10 @@ def style_body(x, rows=None, cols=None, bold=None, italic=None, underline=None,
     if isinstance(x, (list, tuple)):
         if rows is not None and not callable(rows):
             raise ValueError(
-                "`style_body()` on a page list cannot take row positions or bools -- "
-                "page-local row numbers are ambiguous across pages.  Use a predicate "
+                "`style_body()` on a page list cannot take integer/logical `rows` -- "
+                "page-local row numbers are ambiguous across pages. Use a predicate "
                 "function (evaluated per page), or style a single page directly.")
-        return [style_body(p, rows=rows, cols=cols, **kw) for p in x]
+        return _map_pages(x, style_body, "style_body", rows=rows, cols=cols, **kw)
     for arg in ("bold", "italic", "underline"):
         if kw[arg] is not None:
             _check_flag(kw[arg], arg, "style_body")
@@ -409,7 +421,7 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
     kw = dict(row=row, cols=cols, label=label, border=border, align=align, bold=bold,
               italic=italic, underline=underline)
     if isinstance(x, (list, tuple)):
-        return [style_header(p, **kw) for p in x]
+        return _map_pages(x, style_header, "style_header", **kw)
     if x.is_multi and not x.multi_header_set:
         # several data frames: each one's header (its column names when it
         # has none), the first one's the table's (R #1195)
@@ -417,7 +429,7 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
         x.col_header_list = [sec.col_header for sec in x.sections()]
         x.col_header = list(x.col_header_list[0])
         x.multi_header_set = True
-    if not x.col_header:
+    if not x.col_header or not x.ncols:
         raise ValueError("`style_header()`: this rtftable has no column header.")
     _check_border(border, "style_header")
     if align is not None:

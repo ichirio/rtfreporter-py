@@ -34,6 +34,10 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     "page.footer_dist_in": None,
     "font": "Courier New",
     "font_size_half_points": 18,
+    # A language per font slot for every document (R: rtfreporter.font_lang),
+    # a dict such as {"east_asian": "ja"}; a document's rtf_document(font_lang=)
+    # wins.
+    "font_lang": None,
     "row_height_twips": None,
     "cell_padding_left_twips": None,
     "cell_padding_right_twips": None,
@@ -50,25 +54,21 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     # One rounding rule for the whole package (R #476): "r" = half to even,
     # "sas" = half away from zero with SAS's fuzz.  See round_num().
     "rounding": "r",
-    # The run tokens (R: rtfreporter.program / .render_time /
-    # .datetime_format): the program {PROGRAM} names when none is given (the
-    # running script is looked for after it), a
-    # fixed time for {DATETIME} (a datetime or an ISO string; None = now), and
-    # {DATETIME}'s default format.
-    "program": None,
-    "render_time": None,
-    "datetime_format": "%d%b%Y  %H:%M",
-    # Tokens of one's own for a session (R: rtfreporter.tokens), a dict such
-    # as {"STUDY": "ABC-123"}; a document's rtf_document(tokens=) wins.
-    "tokens": None,
     # The text styles of assemble_rtf()'s table of contents (R:
     # rtfreporter.toc_style): a dict of title / heading / entry / gap, each
     # {"size": , "bold": }, and indent; None = the built-in values.
     "toc_style": None,
-    # A language per font slot for every document (R: rtfreporter.font_lang),
-    # a dict such as {"east_asian": "ja"}; a document's rtf_document(font_lang=)
-    # wins.
-    "font_lang": None,
+    # The run tokens (R: rtfreporter.program / .datetime_format /
+    # .render_time): the program {PROGRAM} names when none is given (the
+    # running script is looked for after it), a
+    # fixed time for {DATETIME} (a datetime or an ISO string; None = now), and
+    # {DATETIME}'s default format.
+    "program": None,
+    "datetime_format": "%d%b%Y  %H:%M",
+    "render_time": None,
+    # Tokens of one's own for a session (R: rtfreporter.tokens), a dict such
+    # as {"STUDY": "ABC-123"}; a document's rtf_document(tokens=) wins.
+    "tokens": None,
     # print(RtfTable) draws its rules with ASCII "-" instead of box-drawing
     # characters (R: rtfreporter.print_ascii)
     "print_ascii": False,

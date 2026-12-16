@@ -7,6 +7,7 @@ its embedded DPI.
 
 from __future__ import annotations
 
+import numbers
 import os
 import struct
 import tempfile
@@ -135,7 +136,7 @@ class Figure:
         if density is not None:
             self.dpi_x, self.dpi_y = density
         if self.align not in ("left", "center", "right"):
-            raise ValueError('`align` must be "left", "center", or "right".')
+            raise ValueError("`align` must be 'left', 'center', or 'right'.")
 
     def display_twips(self) -> dict:
         """Resolve the display size (twips), honouring explicit width/height."""
@@ -208,6 +209,9 @@ class Figure:
 def _rtfplot_is_object(x) -> bool:
     if isinstance(x, (str, os.PathLike)):
         return False
+    if isinstance(x, (list, tuple)) and all(isinstance(v, (str, os.PathLike)) for v in x):
+        # R: a character vector of other than one element names no class
+        raise ValueError("A figure is one file path, or one plot object.")
     if x is None or isinstance(x, (bool, int, float, bytes, list, tuple)):
         got = "None" if x is None else f"a {type(x).__name__}"
         raise ValueError(f"A figure is one file path, or one plot object; got {got}.")
@@ -216,7 +220,7 @@ def _rtfplot_is_object(x) -> bool:
 
 def _rtfplot_render(x, width, height, dpi) -> str:
     for nm, v in (("render_width", width), ("render_height", height), ("render_dpi", dpi)):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+        if isinstance(v, bool) or not isinstance(v, numbers.Real) or not v > 0:
             raise ValueError(f"`{nm}` must be a single positive number.")
     mod = type(x).__module__.split(".")[0]
     if mod in ("altair", "plotly"):

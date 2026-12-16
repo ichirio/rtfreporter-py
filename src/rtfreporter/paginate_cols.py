@@ -18,11 +18,12 @@ table width by ``share(page) / share(reference)`` -- page 1's share under
 
 from __future__ import annotations
 
+import numbers
 import warnings
 from dataclasses import replace
 
 from .default_widths import default_table_weights
-from .table import HeaderRow, RtfTable, _normalize_col_header
+from .table import HeaderRow, RtfTable, _normalize_col_header, _resolve_col
 
 _PAGE_AXES = ("group", "rows", "cols")
 
@@ -63,10 +64,19 @@ def _page_row_keys(pages):
 
 
 def _indices(refs, names, arg) -> list[int]:
-    # R .resolve_col_indices(): its messages
-    from .adapters import _resolve_arg
+    from ._rtext import check_col_ref
 
-    return _resolve_arg(refs, names, arg)
+    if not isinstance(refs, (list, tuple, range)):
+        refs = [refs]
+    out = []
+    for ref in refs:
+        # a name or a whole position: not True, not 1.5 (R .resolve_col_indices())
+        check_col_ref(ref, len(names), f"`{arg}`")
+        try:
+            out.append(_resolve_col(ref, names))
+        except ValueError as exc:
+            raise ValueError(f"`{arg}`: {exc}") from None
+    return out
 
 
 def _resolve_blocks(at, cols, by, names, carry) -> list[list[int]]:
@@ -231,7 +241,7 @@ def _two_level_header(names, sep, carry_pos):
 def _every_at(first: RtfTable, every, keep) -> list[int] | None:
     """The columns to cut before, every ``every`` columns a block does not
     keep (R ``.every_at()``); ``None`` for a table no wider than one block."""
-    if isinstance(every, bool) or not isinstance(every, (int, float)) \
+    if isinstance(every, bool) or not isinstance(every, numbers.Real) \
             or every != int(every) or every < 1:
         raise ValueError("`every` is a positive number of columns.")
     k = int(every)
@@ -311,15 +321,16 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
         return []
     bad = [i for i, p in enumerate(pages) if not isinstance(p, RtfTable)]
     if bad:
-        raise TypeError("`paginate_cols()` on a list expects every element to be an RtfTable "
-                        f"(as returned by as_rtftables()); element {bad[0]} is "
+        # R's message, its element counted from 1 as the style verbs' is
+        raise TypeError("`paginate_cols()` on a list expects every element to be an rtftable "
+                        f"(as returned by as_rtftables()); element {bad[0] + 1} is "
                         f"'{type(pages[bad[0]]).__name__}'.")
     names = pages[0].column_names
     n0 = len(names)
     for i, p in enumerate(pages):
         if p.ncols != n0:
             raise ValueError(f"`paginate_cols()` needs every page to have the same columns; "
-                             f"page 0 has {n0} and page {i} has {p.ncols}.")
+                             f"page 1 has {n0} and page {i + 1} has {p.ncols}.")
 
     carry_idx = (sorted(set(pages[0].row_title or [0])) if carry is None
                  else sorted(set(_indices(carry, names, "paginate_cols(carry)"))))

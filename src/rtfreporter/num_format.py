@@ -11,6 +11,7 @@ study that has to match a SAS-produced table says so **once**, with
 from __future__ import annotations
 
 import math
+import numbers
 from collections.abc import Callable
 
 from ._rtext import as_vector, is_na, match_arg
@@ -86,12 +87,12 @@ def _check_digits(d, arg: str, fn: str, whole: bool = True, min_: int = 0) -> in
     :func:`round_num` cuts one to an integer instead.  ``min_=1`` is for a
     count of significant digits: zero of them prints nothing.  A string or a
     bool is not read as a number."""
-    num = isinstance(d, (int, float)) and not isinstance(d, bool)
+    num = isinstance(d, numbers.Real) and not isinstance(d, bool)
     frac = whole and num and math.isfinite(d) and d != round(d)
     v = int(d) if num and math.isfinite(d) else None
     if not num or frac or v is None or v < min_:
         kind = "positive" if min_ > 0 else "non-negative"
-        raise ValueError(f"`{fn}({arg} = )` must be a single {kind} integer.")
+        raise ValueError(f"`{fn}({arg}=)` must be a single {kind} integer.")
     return v
 
 
@@ -121,7 +122,7 @@ def round_num(x, digits: int = 0, rounding: str | None = None):
             return None
         if is_na(v) and not isinstance(v, float):
             return v  # pd.NA / pd.NaT: R's NA passes through
-        if isinstance(v, bool) or not isinstance(v, (int, float)):
+        if isinstance(v, bool) or not isinstance(v, numbers.Real):
             raise TypeError(f"`round_num()` rounds numeric input; got {type(v).__name__}.")
         return rnd(float(v), d)
 
@@ -178,7 +179,7 @@ def _fmt_num_one(v, dec_fun, rnd, na: str, recompute: bool) -> str:
 def _check_num_value(v, fn: str) -> None:
     if _is_missing(v):
         return
-    if isinstance(v, bool) or not isinstance(v, (int, float)):
+    if isinstance(v, bool) or not isinstance(v, numbers.Real):
         raise TypeError(
             f"`{fn}()` formats numeric input; got {type(v).__name__}. Character "
             "columns are taken as already formatted -- leave them alone."
@@ -188,7 +189,7 @@ def _check_num_value(v, fn: str) -> None:
 def _as_values(x) -> tuple[list, bool]:
     """A scalar or a vector (list / tuple / Series / array) as a list, and
     whether it was a vector."""
-    if isinstance(x, (int, float)) or x is None:
+    if isinstance(x, numbers.Real) or x is None:
         return [x], False
     if hasattr(x, "tolist"):
         return list(x.tolist()), True
@@ -281,7 +282,7 @@ def _format_rule_to_dec(rule, key: str, small: str):
 def _is_numeric_column(values: list) -> bool:
     present = [v for v in values if not _is_missing(v)]
     return bool(present) and all(
-        isinstance(v, (int, float)) and not isinstance(v, bool) for v in present
+        isinstance(v, numbers.Real) and not isinstance(v, bool) for v in present
     )
 
 
@@ -316,15 +317,19 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
     Returns:
         ``data`` (the same kind) with the selected numeric columns as text.
     """
-    from .table import _coerce_data
+    from .format_count_pct import check_na_text
+    from .table import _coerce_data, _resolve_col
 
+    na = check_na_text(na)
     small = _check_small(small)
     rnd = rounder(rounding)
     names, rows = _coerce_data(data)
     columns = {n: [r[j] for r in rows] for j, n in enumerate(names)}
-    from .adapters import _resolve_arg
+    from ._rtext import check_col_ref
 
-    col_idx = _resolve_arg(cols, names, "fmt_numeric(cols)")
+    sel = cols if isinstance(cols, (list, tuple)) else [cols]
+    col_idx = [_resolve_col(check_col_ref(c, len(names), "`fmt_numeric(cols)`"), names)
+               for c in sel]
     num_idx = [j for j in col_idx if _is_numeric_column(columns[names[j]])]
     if not num_idx:
         return data
@@ -339,8 +344,9 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
             if len(by) != 1:
                 raise ValueError("`fmt_numeric(by=)` must name a single column.")
             by = by[0]
-        by_j = _resolve_arg(by, names, "fmt_numeric(by)")[0]
-        keys = ["" if _is_missing(v) else str(v).strip() for v in columns[names[by_j]]]
+        check_col_ref(by, len(names), "`fmt_numeric(by)`")
+        keys = ["" if _is_missing(v) else str(v).strip()
+                for v in columns[names[_resolve_col(by, names)]]]
         rules = {k: _format_rule_to_dec(r, k, small) for k, r in formats.items()}
         if ".default" not in rules:
             needed = [any(not _is_missing(columns[names[j]][i]) for j in num_idx)

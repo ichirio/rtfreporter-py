@@ -65,7 +65,7 @@ def test_listing_on_a_source_or_value_it_cannot_take():
         "`data` was already built by build_listing(), and carries its own listing spec.  "
         "Drop the `listing` argument, or pass the unbuilt source data.")
     assert _err(rr.as_rtftables, 42, listing=ls) == (
-        "`listing` applies to a data frame source; got 'int'.")
+        "`listing` applies to a data.frame or tibble source; got 'int'.")
 
 
 GS_HEAD = ('`group_summary` must be a subset of c("empty", "parent") (or "all" / "none" / '
@@ -187,7 +187,7 @@ def test_indent_and_group_summary_of_a_folding_stub_stop():
         assert _err(rr.stub_cols, h, vars=v, indent=bad) == ie
         assert _err(rr.as_rtftables, h, stub=rr.stub_spec(v, indent=bad)) == ie
     # R's NA has no Python form (None is R's NULL: no folding)
-    for bad, shown in (("", '""'), (1, "a int"), ([["empty"]], "a list")):
+    for bad, shown in (("", '""'), (1, "a numeric"), ([["empty"]], "a list")):
         assert _err(rr.stub_cols, h, vars=v, group_summary=bad) == GS_HEAD + shown
         assert _err(rr.as_rtftables, h, stub=rr.stub_spec(v, group_summary=bad)) == (
             GS_HEAD + shown)

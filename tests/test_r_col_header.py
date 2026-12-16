@@ -204,3 +204,17 @@ def test_gap_fill_keeps_a_cells_decoration():
 def test_a_cell_without_a_label_gets_an_empty_one():
     t = rr.rtftable({k: [1] for k in "ABC"}, col_header=[rr.col_cell(1, None)])
     assert t.col_header[0].spans[1].label == ""
+
+
+def test_legacy_from_to_row_is_left_as_it_is():
+    # R (rtftable.R): a row whose first cell is a legacy list(from =, to =,
+    # label =) cell is left as it is -- an uncovered column is not filled
+    # with an empty span, and renders as an empty left-aligned cell
+    import rtfreporter as rr
+
+    t = rr.rtftable({"a": [1], "b": [2], "c": [3]},
+                    col_header=[[{"from": 1, "to": 2, "label": "X"}], ["A", "B", "C"]])
+    assert [(s.start, s.end, s.label) for s in t.col_header[0].spans] == [(1, 2, "X")]
+    rtf = rr.rtf_document().rtf_tables(t).generate_rtfreport()
+    row = next(ln for ln in rtf.splitlines() if " X\\cell" in ln)
+    assert row.endswith("\\ql\\li0\\ri0 \\cell\\qc\\li0\\ri0 X\\cell\\row")

@@ -156,7 +156,7 @@ def test_fmt_numeric_text_is_what_decimal_split_cuts():
 
 # R: FT-FM5708 [FR-FM146] (R's NA has no Python form)
 def test_fmt_signif_digits_check():
-    msg = "`fmt_signif(digits = )` must be a single positive integer."
+    msg = "`fmt_signif(digits=)` must be a single positive integer."
     for bad in (0, -1, 1.5, float("inf"), [1, 2], "2", True):
         assert _msg(rr.fmt_signif, 1.234, digits=bad) == msg, bad
     assert rr.fmt_signif(0.012345, digits=1) == "0.01"
