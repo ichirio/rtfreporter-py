@@ -998,3 +998,148 @@ def test_print_stub_spec():
     assert re.search("layout +: columns", cols[2])
     assert re.search("indent +: 0", cols[3])
     assert len(cols) == 4
+
+
+# ---- paginate_cols() ----------------------------------------------------------------
+
+def _pc_df():
+    return {"P": ["a", "b"], "A_n": ["1", "2"], "A_m": ["3", "4"], "B_n": ["5", "6"],
+            "B_m": ["7", "8"]}
+
+
+def _pc_hdr():
+    return [[rr.col_cell([1, 2], "Alpha"), rr.col_cell([3, 4], "Beta")],
+            ["P", "n", "m", "n", "m"]]
+
+
+def _pc_names(pages):
+    return [p.column_names for p in pages]
+
+
+# R: FT-TB5938 [FR-TB271] (`at` is the 0-based first column of the next block)
+def test_paginate_cols_cuts_built_pages():
+    tb = rr.rtftable(_pc_df(), col_header=_pc_hdr(),
+                     column_widths_twips=[1000, 1100, 1200, 1300, 1400],
+                     col_spec=[{"col": 0, "bold": True}, {"col": 2, "align": "right"},
+                               {"col": 4, "italic": True}],
+                     cell_styles=[{"bold": [None, True, None, None, True]}, None],
+                     blank_rows=[0])
+    pg = rr.paginate_cols(tb, at=3, fit=False)
+    assert isinstance(pg, list)
+    assert len(pg) == 2
+    assert all(isinstance(p, rr.RtfTable) for p in pg)
+    assert _pc_names(pg) == [["P", "A_n", "A_m"], ["P", "B_n", "B_m"]]
+    assert _col(pg[1], "P") == ["a", "b"]
+    assert _hdr(pg[0]) == [[(0, 0, ""), (1, 2, "Alpha")], ["P", "n", "m"]]
+    assert _hdr(pg[1]) == [[(0, 0, ""), (1, 2, "Beta")], ["P", "n", "m"]]
+    assert pg[0].column_widths_twips == [1000, 1100, 1200]
+    assert pg[1].column_widths_twips == [1000, 1300, 1400]
+
+    def spec(p, f):
+        return [getattr(s, f) for s in p.col_spec]
+    assert spec(pg[0], "align") == ["left", "center", "right"]
+    assert spec(pg[1], "align") == ["left", "center", "center"]
+    assert spec(pg[0], "bold") == [True, False, False]
+    assert spec(pg[1], "bold") == [True, False, False]
+    assert spec(pg[0], "italic") == [False, False, False]
+    assert spec(pg[1], "italic") == [False, False, True]
+    assert pg[0].cell_styles[0]["bold"] == [None, True, None]
+    assert pg[1].cell_styles[0]["bold"] == [None, None, True]
+    assert pg[0].cell_styles[1] is None
+    assert pg[1].cell_styles[1] is None
+    assert pg[0].row_title == [0]
+    assert pg[1].row_title == [0]
+    assert pg[0].blank_rows == tb.blank_rows
+    assert pg[1].blank_rows == tb.blank_rows
+    t2 = rr.rtftable(_pc_df(), row_title=[0, 1])
+    p2 = rr.paginate_cols(t2, at=3, fit=False)
+    assert _pc_names(p2) == [["P", "A_n", "A_m"], ["P", "A_n", "B_n", "B_m"]]
+    assert p2[1].row_title == [0, 1]
+    p3 = rr.paginate_cols(t2, at=3, fit=False, keep=0)
+    assert _pc_names(p3) == [["P", "A_n", "A_m"], ["P", "B_n", "B_m"]]
+    r = _render(pg[1], 3700)
+    assert _cx(r[-1]) == [1000, 2300, 3700]
+
+
+# R: FT-TB5939 [FR-TB274] (positions 0-based; a list's pages keep their base
+# name, R's "...n" tails: docs/r-differences.md)
+def test_paginate_cols_cut_by_forms():
+    d = _pc_df()
+
+    def names(**kw):
+        return _pc_names(rr.paginate_cols(rr.rtftable(kw.pop("data", d)), fit=False, **kw))
+    two = [["P", "A_n", "A_m"], ["P", "B_n", "B_m"]]
+    assert names(cut_by=[[1, 2], [3, 4]]) == two
+    assert names(cut_by=[["A_n", "A_m"], "B_n"]) == [["P", "A_n", "A_m"], ["P", "B_n"]]
+    assert names(cut_by="_") == two
+    d2 = {k: d[k] for k in ["P", "A_n", "B_n", "A_m", "B_m"]}
+    assert names(data=d2, cut_by="_") == [["P", "A_n"], ["P", "B_n"], ["P", "A_m"],
+                                          ["P", "B_m"]]
+    assert names(cut_by=["k", "a", "a", "b", "b"]) == two
+    assert names(cut_by=["k", "a", "b", "b", "a"]) == [["P", "A_n"], ["P", "A_m", "B_n"],
+                                                       ["P", "B_m"]]
+    assert names(cut_by=["a", "a", "a", "b", "b"]) == two
+    assert names(cut_by="_", keep=[]) == [["P"], ["A_n", "A_m"], ["B_n", "B_m"]]
+    assert _err(rr.paginate_cols, rr.rtftable(d), cut_by=["a", "b"]) == (
+        "`cut_by` must be a list of column blocks, a single separator found in the column "
+        "names, or one key per column (5).")
+    a, b = rr.rtftable(d), rr.rtftable(d)
+    a.name, b.name = "a", "b"
+    out = rr.paginate_cols([a, b], cut_by="_", fit=False)
+    assert [p.name for p in out] == ["a", "b", "a", "b"]
+    assert _pc_names(out) == [two[0], two[0], two[1], two[1]]
+
+
+# R: FT-TB5940 [FR-TB281]
+def test_paginate_cols_col_header():
+    d = _pc_df()
+    lab = rr.paginate_cols(rr.rtftable(d), at=3, fit=False, col_header=["Lbl", "a", "b", "c", "d"])
+    assert _hdr(lab[0]) == [["Lbl", "a", "b"]]
+    assert _hdr(lab[1]) == [["Lbl", "c", "d"]]
+    span = [[rr.col_cell([1, 3], "Wide")], ["Lbl", "a", "b", "c", "d"]]
+    sp = rr.paginate_cols(rr.rtftable(d), at=3, fit=False, col_header=span)
+    assert _hdr(sp[0]) == [[(0, 0, ""), (1, 2, "Wide")], ["Lbl", "a", "b"]]
+    assert _hdr(sp[1]) == [[(0, 0, ""), (1, 1, "Wide"), (2, 2, "")], ["Lbl", "c", "d"]]
+    own = rr.paginate_cols(rr.rtftable(d, col_header=_pc_hdr()), at=3, fit=False)
+    assert _hdr(own[0]) == [[(0, 0, ""), (1, 2, "Alpha")], ["P", "n", "m"]]
+    assert _hdr(own[1]) == [[(0, 0, ""), (1, 2, "Beta")], ["P", "n", "m"]]
+    rep = rr.paginate_cols(rr.rtftable(d, col_header=_pc_hdr()), at=3, fit=False,
+                           col_header=["Lbl", "a", "b", "c", "d"])
+    assert _hdr(rep[0]) == [["Lbl", "a", "b"]]
+    w = {"P": ["x"], "A____n": ["1"], "A____m": ["2"], "B____n": ["3"], "B____m": ["4"]}
+    nm = rr.paginate_cols(rr.rtftable(w), cut_by="____", col_header="names", fit=False)
+    assert len(nm) == 2
+    assert _hdr(nm[0]) == [[(0, 0, ""), (1, 2, "A")], ["P", "n", "m"]]
+    assert _hdr(nm[1]) == [[(0, 0, ""), (1, 2, "B")], ["P", "n", "m"]]
+    assert not rr.paginate_cols(rr.rtftable(w), cut_by="____", fit=False)[0].col_header_given
+    assert _err(rr.paginate_cols, rr.rtftable(w), at=3, col_header="names") == (
+        '`col_header = "names"` needs `cut_by` to be the separator in the column names '
+        '(e.g. cut_by = "____").')
+
+
+# R: FT-TB5941 [FR-TB251] (0-based page / row / cell / from / to; a page's
+# name is its base name, R's "...n" tails: docs/r-differences.md)
+def test_header_map_columns_and_cells():
+    d = {"period": ["P1", "P1", "P2"], "pg": ["1", "2", "1"], "lab": ["x", "y", "z"],
+         "v1": ["1"] * 3, "v2": ["2"] * 3}
+    pages = rr.as_rtftables(d, split="by_value", group_col="period", page_by="pg",
+                            drop_cols=["pg", "period"])
+    assert [p.name for p in pages] == ["P1", "P1", "P2"]
+    pages = rr.set_col_header(pages, [rr.col_cell([1, 2], "Grp")], ["Lab", "a", "b"])
+    hm = rr.header_map(pages)
+    assert isinstance(hm, list)
+    assert list(hm[0]) == ["page", "name", "group", "rows", "row", "cell", "from", "to", "text"]
+    assert len(hm) == 15
+    first = [r for r in hm if r["page"] == 0]
+    assert [r["name"] for r in first] == ["P1"] * 5
+    assert [r["group"] for r in first] == ["P1"] * 5
+    assert [r["rows"] for r in first] == ["1"] * 5
+    assert [r["row"] for r in first] == [0, 0, 1, 1, 1]
+    assert [r["cell"] for r in first] == [0, 1, 0, 1, 2]
+    assert [r["from"] for r in first] == [0, 1, 0, 1, 2]
+    assert [r["to"] for r in first] == [0, 2, 0, 1, 2]
+    assert [r["text"] for r in first] == ["", "Grp", "Lab", "a", "b"]
+    assert list(dict.fromkeys(r["page"] for r in hm)) == [0, 1, 2]
+    assert [r["text"] for r in hm if r["page"] == 2] == [r["text"] for r in first]
+    assert all(r["from"] == r["to"] for r in hm if r["row"] == 1)
+    assert all(r["to"] > r["from"] for r in hm if r["row"] == 0 and r["text"] == "Grp")

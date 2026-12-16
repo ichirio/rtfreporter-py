@@ -333,8 +333,8 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
     hdr_names = isinstance(col_header, str) and col_header == "names"
     if hdr_names:
         if not isinstance(by, str):
-            raise ValueError('`col_header="names"` needs `cut_by` to be the separator in the '
-                             'column names (e.g. cut_by="____").')
+            raise ValueError('`col_header = "names"` needs `cut_by` to be the separator in the '
+                             'column names (e.g. cut_by = "____").')
     elif col_header is not None:
         from .table import check_col_header_width
 
