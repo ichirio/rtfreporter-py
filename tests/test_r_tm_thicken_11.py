@@ -556,3 +556,29 @@ def test_gt_tab_style_declarations_are_carried():
     tp = rr.as_rtftables(tg)[0]
     assert tp.cell_styles is None
     assert tp.col_header[0].labels is not None
+
+
+# R: FT-TB6106 [FR-TB116].  A dict is R's named list; each page carries its
+# name on .name.  R also numbers repeated names on the list ("X...1",
+# "X...2"): a Python list has no names, so both pages are "X"
+# (docs/r-differences.md, set_col_header(by = "name")).
+def test_ft_tb6106_a_dict_names_its_pages_as_r():
+    d = pd.DataFrame({"grp": ["A", "A", "B"], "v": ["1", "2", "3"]})
+    df = pd.DataFrame({"x": [str(i) for i in range(1, 7)]})
+    p = rr.as_rtftables({"X": df, "Y": df.iloc[:2]}, split="group_force",
+                        max_rows=3, min_group_rows=0)
+    assert [pg.name for pg in p] == ["X", "X", "Y"]          # R: X...1, X...2, Y
+    assert [_col(pg, "x") for pg in p] == [["1", "2", "3"], ["4", "5", "6"], ["1", "2"]]
+    # one input making one page keeps its name, beside one whose split names its pages
+    q = rr.as_rtftables({"One": d.iloc[:2], "Z": d, "Last": d.iloc[2:]},
+                        split="by_value", group_col="grp")
+    assert [pg.name for pg in q] == ["One", "Z.A", "Z.B", "Last"]
+    assert _col(q[2], "v") == ["3"] and _col(q[3], "v") == ["3"]
+    assert rr.as_rtftables({}, split="by_value", group_col="grp") == []
+    assert rr.as_rtftables({}) == [] and rr.as_rtftables([]) == []
+    # without a split that names, one page keeps the list name
+    assert [pg.name for pg in rr.as_rtftables({"a": df, "b": df})] == ["a", "b"]
+    # a split input of a dict: <list name>.<page name>
+    s = rr.as_rtftables({"X": d}, split="by_value", group_col="grp")
+    assert [pg.name for pg in s] == ["X.A", "X.B"]
+    assert _col(s[0], "v") == ["1", "2"]
