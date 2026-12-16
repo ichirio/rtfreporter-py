@@ -690,3 +690,366 @@ def test_rtf_table_style_tfl():
     r = _render(rr.rtftable(_ab(), style=rr.rtf_table_style_tfl()))
     assert "\\clbrdrt\\brdrs\\brdrw15\\clbrdrb\\brdrs\\brdrw15" in r[0]
     assert not any("clbrdr" in ln for ln in r[1:3])
+
+
+# ---- rtf_border(), rtf_border_line() ------------------------------------------------
+
+_SLOTS = ["top", "bottom", "left", "right", "inside_h", "inside_v"]
+
+
+# R: FT-TB6028 [FR-TB473]
+def test_rtf_border_six_slots():
+    b0 = rr.rtf_border()
+    assert isinstance(b0, rr.Border)
+    assert [f.name for f in dataclasses.fields(b0)][:6] == _SLOTS
+    for s in _SLOTS:
+        assert getattr(b0, s) is None
+    b1 = rr.rtf_border(top=True, inside_v="dot")
+    assert b1.top == rr.rtf_border_line("single", 15)
+    assert b1.inside_v == rr.rtf_border_line("dot")
+    for s in ("bottom", "left", "right", "inside_h"):
+        assert getattr(b1, s) is None
+    keep = dataclasses.replace(b1)
+    b2 = rr.rtf_border(all="double", inside_h=True)
+    b3 = rr.rtf_border(bottom="thick")
+    assert b1 == keep
+    assert b1 == rr.rtf_border(top=True, inside_v="dot")
+    assert b0 == rr.rtf_border()
+    assert b3.bottom.style == "thick"
+    assert b3.top is None
+    assert b2.left.style == "double"
+
+
+# R: FT-TB6029 [FR-TB474]
+def test_rtf_border_side_values():
+    for side in ("top", "bottom", "left", "right"):
+        def mk(v):
+            return getattr(rr.rtf_border(**{side: v}), side)
+        assert mk(True) == rr.rtf_border_line("single", 15, None)
+        assert mk(True).style == "single"
+        assert mk(True).width == 15
+        assert mk(True).color is None
+        assert mk(False).style == "none"
+        assert mk("none").style == "none"
+        for st in ("single", "double", "thick", "dash", "dot"):
+            assert mk(st) == rr.rtf_border_line(st, 15, None)
+        ln = rr.rtf_border_line("double", 30, "#003366")
+        assert mk(ln) == ln
+        assert mk(None) is None
+    assert rr.rtf_border(top=True).bottom is None
+    assert "`top` must be one of" in _err(rr.rtf_border, top="wavy")
+    assert "`left` must be True, False, a border style name" in _err(rr.rtf_border, left=3)
+
+
+# R: FT-TB6030 [FR-TB475]
+def test_rtf_border_all():
+    a = rr.rtf_border(all="dot")
+    for s in ("top", "bottom", "left", "right"):
+        assert getattr(a, s) == rr.rtf_border_line("dot")
+    assert a.inside_h is None
+    assert a.inside_v is None
+    w = rr.rtf_border(all=True, bottom="double", left=False)
+    assert w.top == rr.rtf_border_line("single")
+    assert w.right == rr.rtf_border_line("single")
+    assert w.bottom.style == "double"
+    assert w.left.style == "none"
+    e = rr.rtf_border(all=False)
+    for s in ("top", "bottom", "left", "right"):
+        assert getattr(e, s).style == "none"
+    for s in _SLOTS:
+        assert getattr(rr.rtf_border(), s) is None
+    base = rr.style_zone(rr.rtftable(_ab(), border="none"), last_row=rr.rtf_border(bottom=True))
+    erased = rr.style_zone(base, last_row=rr.rtf_border(all=False))
+    kept = rr.style_zone(base, last_row=rr.rtf_border())
+    assert erased.border.last_row.bottom.style == "none"
+    assert kept.border.last_row.bottom.style == "single"
+    assert not any("clbrdrb" in ln for ln in _render(erased))
+    assert any("clbrdrb" in ln for ln in _render(kept))
+
+
+# R: FT-TB6031 [FR-TB476]
+def test_rtf_border_inside_rules():
+    b = rr.rtf_border(inside_h=True, inside_v="dot")
+    assert b.inside_h == rr.rtf_border_line("single", 15)
+    assert b.inside_v == rr.rtf_border_line("dot")
+    assert rr.rtf_border(inside_h=False).inside_h.style == "none"
+    assert rr.rtf_border(inside_v="none").inside_v.style == "none"
+    ln = rr.rtf_border_line("thick", 30, "#FF0000")
+    assert rr.rtf_border(inside_h=ln, inside_v=ln).inside_v == ln
+    assert rr.rtf_border(inside_h=None).inside_h is None
+    assert rr.rtf_border().inside_h is None
+    assert rr.rtf_border(top=True).inside_v is None
+    assert "inside" not in str(rr.rtf_border(top=True))
+    assert "inside_h: single, 15 twips" in str(b)
+    assert "inside_v: dot, 15 twips" in str(b)
+    t0 = rr.rtftable({"Item": ["Age", "Sex", "Mean"], "A": ["1", "2", "3"]}, border="none")
+    r = _render(rr.style_zone(t0, body=rr.rtf_border(inside_h=True, inside_v="dot")))
+    assert ["\\clbrdrb\\brdrs" in ln for ln in r] == [False, True, True, False]
+    assert ["\\clbrdrr\\brdrdot" in ln for ln in r] == [False, True, True, True]
+    assert ["\\clbrdrl\\brdrdot" in ln for ln in r] == [False, True, True, True]
+    r0 = _render(rr.style_zone(t0, body=rr.rtf_border(top=False, inside_h="none")))
+    assert not any("clbrdr" in ln for ln in r0)
+
+
+# R: FT-TB6034 [FR-TB482] (R's invisible return of print() has no Python form)
+def test_print_rtf_border():
+    def p(b):
+        return str(b).split("\n")
+    assert p(rr.rtf_border()) == ["<rtf_border>", "  top     : none", "  bottom  : none",
+                                  "  left    : none", "  right   : none"]
+    assert p(rr.rtf_border(top=True, bottom=rr.rtf_border_line("double", 30, "#003366"))) == [
+        "<rtf_border>", "  top     : single, 15 twips",
+        "  bottom  : double, 30 twips, color=#003366", "  left    : none", "  right   : none"]
+    assert p(rr.rtf_border(left="dot", inside_h="thick", inside_v=False)) == [
+        "<rtf_border>", "  top     : none", "  bottom  : none", "  left    : dot, 15 twips",
+        "  right   : none", "  inside_h: thick, 15 twips", "  inside_v: none, 15 twips"]
+    assert p(rr.rtf_border(inside_v="dash"))[5] == "  inside_v: dash, 15 twips"
+    assert len(p(rr.rtf_border(inside_v="dash"))) == 6
+
+
+# R: FT-TB6035 [FR-TB489]
+def test_rtf_border_line_fields():
+    ln = rr.rtf_border_line("double", 30, "#003366")
+    assert isinstance(ln, rr.BorderSide)
+    assert [f.name for f in dataclasses.fields(ln)] == ["style", "width", "color"]
+    assert (ln.style, ln.width, ln.color) == ("double", 30, "#003366")
+    d = rr.rtf_border_line()
+    assert (d.style, d.width, d.color) == ("single", 15, None)
+    b = rr.rtf_border(top=rr.rtf_border_line("double", 30, "#003366"),
+                      bottom=rr.rtf_border_line("dot", 10),
+                      left=rr.rtf_border_line("thick", 45, "#C9372C"), right="dash")
+    assert b.top.style == "double"
+    assert b.bottom.style == "dot"
+    assert b.left.style == "thick"
+    assert [b.top.width, b.bottom.width, b.left.width, b.right.width] == [30, 10, 45, 15]
+    assert [b.top.color, b.left.color] == ["#003366", "#C9372C"]
+    assert b.bottom.color is None
+    one = {"Item": ["Age"], "A": ["1"]}
+    r = _rtf(rr.style_zone(rr.rtftable(one, border="none"),
+                           first_row=rr.rtf_border(top=b.top, bottom=b.bottom)))
+    row = [ln for ln in r if "trowd" in ln][1]
+    assert "\\clbrdrt\\brdrdb\\brdrw30\\brdrcf3" in row
+    assert "\\clbrdrb\\brdrdot\\brdrw10" in row
+
+
+# R: FT-TB6036 [FR-TB490]
+def test_rtf_border_line_style():
+    assert rr.rtf_border_line().style == "single"
+    for st in ("single", "double", "thick", "dash", "dot", "none"):
+        assert rr.rtf_border_line(st).style == st
+    assert "should be one of" in _err(rr.rtf_border_line, "wavy")
+    base = rr.style_zone(rr.rtftable(_ab(), border="none"),
+                         last_row=rr.rtf_border(bottom=rr.rtf_border_line("double")))
+    none = rr.style_zone(base, last_row=rr.rtf_border(bottom=rr.rtf_border_line("none")))
+    unset = rr.style_zone(base, last_row=rr.rtf_border(bottom=None))
+    assert none.border.last_row.bottom.style == "none"
+    assert unset.border.last_row.bottom.style == "double"
+    assert any("\\clbrdrb\\brdrdb" in ln for ln in _render(unset))
+    assert not any("clbrdrb" in ln for ln in _render(none))
+
+
+# R: FT-TB6037 [FR-TB492]
+def test_rtf_border_line_width():
+    assert rr.rtf_border_line().width == 15
+    assert rr.rtf_border_line(width=30).width == 30
+    assert isinstance(rr.rtf_border_line(width=30.0).width, int)
+    assert rr.rtf_border_line(width=12.7).width == 12
+    assert rr.rtf_border_line("dot", "20").width == 20
+    r = _render(rr.style_zone(rr.rtftable(_ab(), border="none"),
+                              last_row=rr.rtf_border(bottom=rr.rtf_border_line("single", 45))))
+    assert "\\clbrdrb\\brdrs\\brdrw45" in r[2]
+    assert rr.rtf_border_line("none", width=0).style == "none"
+    assert "`width` must be a positive integer (twips)" in _err(rr.rtf_border_line, "single",
+                                                                width=0)
+    r0 = _render(rr.style_zone(rr.rtftable(_ab(), border="none"),
+                               last_row=rr.rtf_border(bottom=rr.rtf_border_line("none", 99))))
+    assert not any("clbrdr" in ln for ln in r0)
+
+
+# R: FT-TB6038 [FR-TB494]
+def test_rtf_border_line_color():
+    assert rr.rtf_border_line().color is None
+    assert rr.rtf_border_line(color="#003366").color == "#003366"
+    assert rr.rtf_border_line(color="#abcdef").color == "#abcdef"
+    for bad in ("003366", "#00336", "#0033666", "red", "#GG0000", ""):
+        assert _err(rr.rtf_border_line, color=bad) == (
+            '`color` must be None or a 6-digit hex color string (e.g. "#FF0000").')
+    assert "6-digit hex color string" in _err(rr.rtf_border_line, color=["#000000", "#FFFFFF"])
+    t0 = rr.rtftable(_ab(), border="none")
+    plain = _rtf(rr.style_zone(t0, last_row=rr.rtf_border(bottom=rr.rtf_border_line())))
+    assert not any("brdrcf" in ln for ln in plain)
+    blue = _rtf(rr.style_zone(t0, last_row=rr.rtf_border(
+        bottom=rr.rtf_border_line(color="#003366"))))
+    i = _cidx(blue, "#003366")
+    assert i is not None
+    assert any(f"\\clbrdrb\\brdrs\\brdrw15\\brdrcf{i}" in ln for ln in blue)
+
+
+# ---- col_cell(), col_key() -----------------------------------------------------------
+
+def _g():
+    return {"Item": ["a", "b"], "g1": ["1", "2"], "g2": ["3", "4"], "g3": ["5", "6"]}
+
+
+_LEAF = ["Item", "g1", "g2", "g3"]
+
+
+def _spans(row):
+    return [(s.start, s.end, s.label) for s in row.spans]
+
+
+# R: FT-TB6039 [FR-TB520] (a Python col_cell() always has every field; one
+# not given is at its default)
+def test_col_cell_fields_and_positions():
+    c0 = rr.col_cell(1, "x")
+    assert (c0.pos, c0.label) == (1, "x")
+    assert (c0.align, c0.bold, c0.italic, c0.underline, c0.border) == (
+        None, False, False, False, None)
+    b = rr.rtf_border(bottom=True)
+    al = rr.col_cell(1, "x", align="right", bold=True, italic=True, underline=True, border=b)
+    assert al.align == "right"
+    assert al.border == b
+    assert al.bold and al.italic and al.underline
+    hdr = rr.rtf_col_header([rr.col_cell([1, 2], "G12"), rr.col_cell(3, "G3")],
+                            [rr.col_cell(2, "c3")], _LEAF)
+    row2 = rr.rtftable(_g(), col_header=hdr).col_header[1]
+    assert _spans(row2) == [(0, 1, ""), (2, 2, "c3"), (3, 3, "")]
+
+
+# R: FT-TB6040 [FR-TB521] (positions 0-based: at least 0)
+def test_col_cell_pos_range():
+    assert rr.col_cell(2, "x").pos == 2
+    assert list(rr.col_cell([1, 4], "x").pos) == [1, 4]
+    assert list(rr.col_cell([2, 2], "x").pos) == [2, 2]
+    one = rr.rtftable(_g(), col_header=rr.rtf_col_header(
+        [rr.col_cell(0, ""), rr.col_cell([1, 2], "Span"), rr.col_cell(3, "Last")], _LEAF))
+    cell = [s for s in one.col_header[0].spans if s.label == "Span"][0]
+    assert (cell.start, cell.end) == (1, 2)
+    w = _widths(one)
+    assert len(w[0]) == 3
+    assert len(w[1]) == 4
+    assert w[0][1] == w[1][1] + w[1][2]
+    assert w[0][2] == w[1][3]
+    assert _err(rr.col_cell, [4, 1], "x") == "`pos` start must be <= end."
+    for bad in (-1, [-1, 2]):
+        assert _err(rr.col_cell, bad, "x") == "`pos` values must be >= 0."
+
+
+# R: FT-TB6041 [FR-TB525]
+def test_col_cell_pos_selector():
+    d = _g()
+
+    def mk(f):
+        return rr.rtf_col_header([rr.col_cell(0, ""), rr.col_cell(f, "S")], _LEAF)
+
+    def span_of(f):
+        cells = rr.rtftable(d, col_header=mk(f)).col_header[0].spans
+        z = [c for c in cells if c.label == "S"][0]
+        return (z.start, z.end)
+    assert span_of(lambda nm: [n in ("g1", "g2") for n in nm]) == (1, 2)
+    assert span_of(lambda nm: [1, 2]) == (1, 2)
+    assert span_of(lambda nm: ["g1", "g2"]) == (1, 2)
+    assert span_of(lambda nm: [i for i, n in enumerate(nm) if n == "g3"]) == (3, 3)
+    seen = []
+
+    def sel(nm):
+        seen.append(list(nm))
+        return [1, 2]
+    cell = rr.col_cell(sel, "S")
+    mk(sel)
+    assert seen == []
+    assert callable(cell.pos)
+    rr.rtftable(d, col_header=mk(sel))
+    assert len(seen) >= 1
+    assert seen[-1] == list(d)
+    assert ("matched non-adjacent data columns (1, 3); a header cell can only span a "
+            "contiguous range.") in _err(rr.rtftable, d, col_header=mk(
+                lambda nm: [n in ("g1", "g3") for n in nm]))
+    assert "must return a logical, integer or character vector" in _err(
+        rr.rtftable, d, col_header=mk(lambda nm: [[1]]))
+    assert span_of(rr.col_key("g1")) == (1, 1)
+
+
+# R: FT-TB6042 [FR-TB530]
+def test_col_cell_border():
+    d = _g()
+
+    def hdr(**kw):
+        return rr.rtf_col_header([rr.col_cell(0, ""), rr.col_cell([1, 2], "Span", **kw),
+                                  rr.col_cell(3, "Y")], _LEAF)
+
+    def defs(x, row):
+        return re.split(r"\\cellx[0-9]+", _render(x)[row])
+    base = rr.rtftable(d, col_header=hdr())
+    r1 = defs(base, 0)
+    assert r1[1].startswith("\\clbrdrt\\brdrs\\brdrw15\\clbrdrb\\brdrs\\brdrw15\\clvertalb")
+    assert "\\clbrdrt\\brdrs\\brdrw15\\clvertalb" in r1[0]
+    top = rr.rtftable(d, col_header=hdr(border=rr.rtf_border(top="double")))
+    r2 = defs(top, 0)
+    assert r2[1].startswith("\\clbrdrt\\brdrdb\\brdrw15")
+    assert "\\clbrdrt\\brdrs\\brdrw15\\clvertalb" in r2[0]
+    assert r2[2].startswith("\\clbrdrt\\brdrs\\brdrw15\\clvertalb")
+    assert _render(top)[0].count("brdrdb") == 1
+    gone = rr.rtftable(d, col_header=hdr(border=rr.rtf_border(bottom="none")))
+    assert _count(base, "\\clbrdrb\\brdrs\\brdrw15")[0] == 1
+    assert _count(gone, "\\clbrdrb\\brdrs\\brdrw15")[0] == 0
+    assert _count(gone, "\\clbrdrb\\brdrs\\brdrw15")[1] == 4
+    z = rr.style_zone(top, header=rr.rtf_border(top="dot"))
+    r3 = defs(z, 0)
+    assert r3[1].startswith("\\clbrdrt\\brdrdb")
+    assert "\\clbrdrt\\brdrdot" in r3[0]
+
+
+# R: FT-TB6043 [FR-TB540 FR-TB541] (R's internal .pos_row_to_spans() without
+# the column names has no Python form)
+def test_col_key_and_selector_errors():
+    d = {"Item": ["Age", "Sex"], "P__1": ["1", "2"], "D__1": ["3", "4"], "P__2": ["5", "6"],
+         "D__2": ["7", "8"], "P__3": ["1", "1"]}
+
+    def hdr(sel):
+        return rr.rtf_col_header([rr.col_cell(sel, "G")], list(d))
+
+    def bad(sel):
+        return _err(rr.rtftable, d, col_header=hdr(sel))
+    assert bad(rr.col_key("Q", sep="__")) == (
+        'col_key("Q") matched no data columns. Available keys: "Item", "P", "D".')
+    assert bad(rr.col_key("Plcebo")) == (
+        'col_key("Plcebo") matched no data columns. Available keys: "Item", "P__1", "D__1", '
+        '"P__2", "D__2", "P__3".')
+    assert bad(rr.col_key("P", sep="__")) == (
+        'col_key("P") matched non-adjacent data columns (1, 3, 5); a header cell can only '
+        "span a contiguous range.")
+    assert bad(lambda nm: [True, False]) == (
+        "The `pos` selector returned 2 logical values for 6 data columns.")
+    assert bad(lambda nm: [9]) == (
+        "The `pos` selector matched positions outside the data column range 0..5.")
+    assert bad(lambda nm: ["zz"]) == 'The `pos` selector returned unknown column name(s): "zz".'
+    assert bad(lambda nm: [[1]]) == (
+        "The `pos` selector must return a logical, integer or character vector.")
+    assert "matched no data columns" in bad(lambda nm: [])
+
+
+# R: FT-TB6044 [FR-TB542] (R's AFM cache, emptied to fall back on the average
+# width, has no Python form: the widths are built in)
+def test_text_width_in_afm_metrics():
+    def ar(x, size=24):
+        return rr.text_width_in(x, font="Arial", font_size_half_points=size)[0]
+
+    def tr(x, size=24):
+        return rr.text_width_in(x, font="Times New Roman", font_size_half_points=size)[0]
+    em = 12 / 72
+    assert ar("i") == pytest.approx(0.222 * em)
+    assert ar("W") == pytest.approx(0.944 * em)
+    assert ar("i") < ar("W")
+    assert tr("i") == pytest.approx(0.278 * em)
+    assert tr("W") == pytest.approx(0.944 * em)
+    assert tr("i") < tr("W")
+    assert tr("n") == pytest.approx(0.500 * em)
+    assert ar("n") == pytest.approx(0.556 * em)
+    assert ar("n", 18) == pytest.approx(0.75 * ar("n", 24))
+    assert ar("é") == pytest.approx(ar("n"))
+    assert tr("é") == pytest.approx(tr("n"))
+    assert ar("éi") == pytest.approx(ar("n") + ar("i"))
+    assert rr.text_width_in("Total", font="Helvetica", font_size_half_points=24)[0] == ar("Total")
+    assert rr.text_width_in("Total", font="times-new-roman",
+                            font_size_half_points=24)[0] == tr("Total")
