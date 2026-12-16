@@ -428,7 +428,7 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
         return [style_header(p, **kw) for p in x]
     # a table of several data frames styles the header given to it after it
     # was built (set_col_header() / add_header_row()), as in R
-    if not x.col_header or (x.is_multi and not x.multi_header_set):
+    if not x.col_header or not x.ncols or (x.is_multi and not x.multi_header_set):
         raise ValueError("`style_header()`: this rtftable has no column header.")
     _check_border(border, "style_header")
     if align is not None:

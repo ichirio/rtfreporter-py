@@ -8,7 +8,7 @@ Python positions are 0-based where R's are 1-based.  R's one-sided formula
 ``rows = ~ expr`` is a Python function of the body (the R predicate form).
 """
 
-import inspect
+import dataclasses
 import re
 
 import pytest
@@ -428,3 +428,265 @@ def test_style_cols_background_and_header_background():
     rtf4 = _rtf(rr.style_cols(t1, cols="A", header_color="#336699"))
     assert f"\\cf{_cidx(rtf4, '#336699')} A\\cf1 " in _row(rtf4, "A")
     assert "\\cf" not in _row(rtf4, "1")
+
+
+# ---- style_header(), style_zone() ---------------------------------------------------
+
+def _hdr_tbl(n=True, border=None):
+    """R .t10_hdr_tbl(): a spanner "Group" over columns 2-3 (0-based) above the
+    leaf labels, and a row of "(N = 9)" between them when `n`."""
+    d = {"Item": ["Age", "Sex", "Mean"], "A": ["1", "2", "3"], "B": ["4", "5", "6"],
+         "C": ["7", "8", "9"]}
+    rows = [[rr.col_cell(0, ""), rr.col_cell(1, ""), rr.col_cell([2, 3], "Group")]]
+    if n:
+        rows.append([rr.col_cell(0, ""), rr.col_cell(1, ""), rr.col_cell([2, 3], "(N = 9)")])
+    hdr = rr.rtf_col_header(*rows, ["Item", "A", "B", "C"])
+    if border is None:
+        return rr.rtftable(d, col_header=hdr)
+    return rr.rtftable(d, col_header=hdr, border=border)
+
+
+def _count(tbl, pat):
+    return [ln.count(pat) for ln in _render(tbl)]
+
+
+# R: FT-TB6018 [FR-TB426] (row 0 is the top)
+def test_style_header_row():
+    t3 = _hdr_tbl()
+
+    def bold_rows(x):
+        r = _render(x)[:3]
+        return ["\\b Group\\b0" in r[0], "\\b (N = 9)\\b0" in r[1], "\\b Item\\b0" in r[2]]
+    assert bold_rows(t3) == [False, False, False]
+    assert bold_rows(rr.style_header(t3, bold=True)) == [True, True, True]
+    assert bold_rows(rr.style_header(t3, row=None, bold=True)) == [True, True, True]
+    assert bold_rows(rr.style_header(t3, row=0, bold=True)) == [True, False, False]
+    assert bold_rows(rr.style_header(t3, row=1, bold=True)) == [False, True, False]
+    assert bold_rows(rr.style_header(t3, row=2, bold=True)) == [False, False, True]
+    assert bold_rows(rr.style_header(t3, row=[0, 2], bold=True)) == [True, False, True]
+    out = rr.style_header(t3, row=1, bold=True)
+    assert all(c.bold is True for c in out.col_header[1].spans)
+    assert not any(c.bold is True for c in out.col_header[0].spans)
+    assert "`style_header(row=)` must be in 0..2" in _err(rr.style_header, t3, row=3, bold=True)
+
+
+# R: FT-TB6019 [FR-TB430]
+def test_style_header_border_merge():
+    t2 = _hdr_tbl()
+    assert _count(t2, "\\clbrdrb\\brdrs\\brdrw15")[1] == 1
+    b1 = rr.style_header(t2, row=1, cols=2, border=rr.rtf_border(top=True))
+    cell = b1.col_header[1].spans[2]
+    assert cell.border.top == rr.rtf_border_line("single", 15)
+    assert cell.border.bottom is None
+    assert ("\\clbrdrt\\brdrs\\brdrw15\\clbrdrb\\brdrs\\brdrw15\\clvertalb\\cellx9360"
+            in _render(b1)[1])
+    b2 = rr.style_header(rr.style_header(b1, row=1, cols=2, border=rr.rtf_border(bottom="dot")),
+                         row=1, cols=2, border=rr.rtf_border(top="double"))
+    cell2 = b2.col_header[1].spans[2]
+    assert cell2.border.top.style == "double"
+    assert cell2.border.bottom.style == "dot"
+    assert ("\\clbrdrt\\brdrdb\\brdrw15\\clbrdrb\\brdrdot\\brdrw15\\clvertalb\\cellx9360"
+            in _render(b2)[1])
+    assert rr.style_header(b2, row=1, cols=2, border=rr.rtf_border(bottom="thick")).col_header[
+        1].spans[2].border.top.style == "double"
+    gone = rr.style_header(t2, row=1, cols=2, border=rr.rtf_border(bottom="none"))
+    assert gone.col_header[1].spans[2].border.bottom.style == "none"
+    assert _count(gone, "\\clbrdrb\\brdrs\\brdrw15")[1] == 0
+    assert "\\clvertalb\\cellx5200\\clvertalb\\cellx9360" in _render(gone)[1]
+    assert _count(gone, "\\clbrdrb\\brdrs\\brdrw15")[2] == 4
+    lab = rr.style_header(rr.rtftable(_tb2()), cols=1, border=rr.rtf_border(bottom="double"))
+    assert lab.col_header[0].kind == "spanning"
+    assert lab.col_header[0].spans[1].border.bottom.style == "double"
+
+
+# R: FT-TB6020 [FR-TB436]
+def test_style_header_without_a_header_of_its_own():
+    d = {"Param": ["x", "x"], "Visit": ["V1", "V2"], "A": ["1", "2"]}
+    plain = rr.rtftable(d)
+    assert not plain.col_header_given
+    out = rr.style_header(plain, bold=True)
+    assert out.col_header_given
+    assert [h.labels for h in out.col_header] == [["Param", "Visit", "A"]]
+    assert [s.header_bold for s in out.col_spec] == [True, True, True]
+    r1 = _render(out)[0]
+    assert "\\b Param\\b0 \\cell" in r1
+    assert "\\b A\\b0 \\cell" in r1
+    stub = rr.as_rtftables(d, stub=rr.stub_spec(vars=["Param", "Visit"]))[0]
+    assert [h.labels for h in rr.style_header(stub, italic=True).col_header] == [
+        ["Param / Visit", "A"]]
+    assert _err(rr.style_header, rr.rtftable({}), bold=True) == (
+        "`style_header()`: this rtftable has no column header.")
+
+
+# R: FT-TB6021 [FR-TB439 FR-TB440]
+def test_style_zone_merges_per_zone():
+    t0 = _hdr_tbl(n=False, border="none")
+    assert t0.border is None
+
+    def z(**kw):
+        return rr.style_zone(t0, **kw)
+    h = z(header=rr.rtf_border(bottom="double"))
+    assert _count(h, "\\clbrdrb\\brdrdb") == [1, 4, 0, 0, 0]
+    s = z(spanning=rr.rtf_border(bottom="dot"))
+    assert _count(s, "\\clbrdrb\\brdrdot") == [1, 0, 0, 0, 0]
+    b = z(body=rr.rtf_border(bottom="dash"))
+    assert _count(b, "\\clbrdrb\\brdrdash") == [0, 0, 0, 0, 4]
+    fl = z(first_row=rr.rtf_border(top="thick"), last_row=rr.rtf_border(bottom="double"))
+    assert _count(fl, "\\clbrdrt\\brdrth") == [0, 0, 4, 0, 0]
+    assert _count(fl, "\\clbrdrb\\brdrdb") == [0, 0, 0, 0, 4]
+    zones = ["header", "spanning", "body", "first_row", "last_row"]
+    for zn in zones:
+        o = rr.style_zone(t0, **{zn: rr.rtf_border(bottom="dot")})
+        assert getattr(o.border, zn).bottom.style == "dot"
+        for k in zones:
+            if k != zn:
+                assert getattr(o.border, k) is None
+    assert t0.border is None
+    assert isinstance(h, rr.RtfTable)
+    m = rr.style_zone(h, header=rr.rtf_border(top="dash"))
+    assert m.border.header.top.style == "dash"
+    assert m.border.header.bottom.style == "double"
+    assert rr.style_zone(m, header=rr.rtf_border(bottom=False)).border.header.bottom.style == (
+        "none")
+    assert rr.style_zone(m, header=rr.rtf_border(top="none")).border.header.top.style == "none"
+    assert rr.style_zone(m, header=rr.rtf_border(top="none")).border.header.bottom.style == (
+        "double")
+    assert vars(rr.style_zone(m)) == vars(m)
+    assert vars(rr.style_zone(m, header=None)) == vars(m)
+    o2 = rr.style_zone(m, body=rr.rtf_border(bottom="dot", inside_h="none"))
+    for k in ("header", "spanning", "first_row", "last_row"):
+        assert getattr(o2.border, k) == getattr(m.border, k)
+
+
+# ---- rtf_table_style() ------------------------------------------------------------
+
+def _style_full():
+    return rr.rtf_table_style(
+        border_header=rr.rtf_border(bottom="double"),
+        border_spanning=rr.rtf_border(bottom="dot"),
+        border_body=rr.rtf_border(bottom="dash", inside_h="none"),
+        border_first_row=rr.rtf_border(top="thick"),
+        border_last_row=rr.rtf_border(bottom="dash"),
+        header_bold=True, header_italic=True, align="right", bold=True,
+        cell_padding_left_twips=60, cell_padding_right_twips=40)
+
+
+def _ab():
+    return {"Item": ["Age", "Sex"], "A": ["1", "2"]}
+
+
+# R: FT-TB6023 [FR-TB445]
+def test_rtftable_takes_a_snapshot_of_the_style():
+    st = _style_full()
+    assert isinstance(st, rr.TableStyle)
+    d = _ab()
+    tbl = rr.rtftable(d, style=st)
+    before = _rtf(tbl)
+    assert tbl.cell_padding_left_twips == 60
+    assert tbl.cell_padding_right_twips == 40
+    assert tbl.border.header == st.border_header
+    assert tbl.border.last_row == st.border_last_row
+    # a TableStyle is frozen: R's changed copy of the style is a replaced one
+    st = dataclasses.replace(st, align="left", header_bold=False, bold=False,
+                             cell_padding_left_twips=500, border_header=None)
+    derived = rr.rtf_table_style_with(st, align="center", header_italic=False)
+    assert isinstance(derived, rr.TableStyle)
+    assert _rtf(tbl) == before
+    assert tbl.cell_padding_left_twips == 60
+    assert tbl.border.header.bottom.style == "double"
+    assert _rtf(rr.rtftable(d, style=st)) != before
+    assert _rtf(rr.rtftable(d, style=derived)) != before
+    assert _style_full().align == "right"
+    assert rr.rtf_table_style_with(_style_full(), align="center").align == "center"
+    assert _style_full().align == "right"
+
+
+# R: FT-TB6024 [FR-TB449]
+def test_rtf_table_style_header_flags():
+    assert rr.rtf_table_style().header_bold is False
+    assert rr.rtf_table_style().header_italic is False
+    assert rr.rtf_table_style(header_bold=True).header_bold is True
+    assert rr.rtf_table_style(header_italic=True).header_italic is True
+    for v in (False, None, "TRUE", "yes", 1, 0, [True, True], []):
+        assert rr.rtf_table_style(header_bold=v).header_bold is False, v
+        assert rr.rtf_table_style(header_italic=v).header_italic is False, v
+    d = _ab()
+    r1 = _render(rr.rtftable(d, style=rr.rtf_table_style(header_bold=True)))
+    assert "\\b Item\\b0 \\cell" in r1[0]
+    assert "\\i " not in r1[0]
+    assert "\\b " not in r1[1]
+    r2 = _render(rr.rtftable(d, style=rr.rtf_table_style(header_italic=True)))
+    assert "\\i Item\\i0 \\cell" in r2[0]
+    assert "\\b " not in r2[0]
+    r3 = _render(rr.rtftable(d, style=rr.rtf_table_style(header_bold="yes")))
+    assert "\\b " not in r3[0]
+
+
+# R: FT-TB6025 [FR-TB452]
+def test_rtf_table_style_cell_padding():
+    d = _ab()
+    st = rr.rtf_table_style(cell_padding_left_twips=60, cell_padding_right_twips=40)
+    r = _render(rr.rtftable(d, style=st))
+    for i in range(3):
+        assert r[i].count("\\li60\\ri40") == 2
+    left = _render(rr.rtftable(d, style=rr.rtf_table_style(cell_padding_left_twips=90)))
+    assert left[1].count("\\li90\\ri0") == 2
+    right = _render(rr.rtftable(d, style=rr.rtf_table_style(cell_padding_right_twips=30)))
+    assert right[0].count("\\li0\\ri30") == 2
+    bare = rr.rtftable(d, style=rr.rtf_table_style())
+    assert bare.cell_padding_left_twips is None
+    assert bare.cell_padding_right_twips is None
+    doc = rr.rtf_config(rr.rtf_tables(rr.rtf_document(), [bare]),
+                        style=rr.rtf_style(cell_padding_left_twips=55,
+                                           cell_padding_right_twips=35))
+    x = [ln for ln in doc.generate_rtfreport().split("\n") if "trowd" in ln]
+    assert len(x) == 3
+    for row in x:
+        assert row.count("\\li55\\ri35") == 2
+
+
+# R: FT-TB6026 [FR-TB455]
+def test_style_as_border_or_style_gives_the_zones():
+    st = _style_full()
+    d = _ab()
+    zones = ["header", "spanning", "body", "first_row", "last_row"]
+    as_border = rr.rtftable(d, border=st)
+    as_style = rr.rtftable(d, style=st)
+    for z in zones:
+        assert getattr(as_border.border, z) == getattr(st, f"border_{z}")
+        assert getattr(as_style.border, z) == getattr(st, f"border_{z}")
+    assert as_style.border == as_border.border
+    r = _render(as_style)
+    assert "\\clbrdrb\\brdrdb\\brdrw15" in r[0]
+    assert "\\clbrdrt\\brdrth\\brdrw15" in r[1]
+    assert "\\clbrdrb\\brdrdash\\brdrw15" in r[2]
+
+    def cells_off(x):
+        return [re.sub(r"\\q[lcr]\\li.*$", "", ln) for ln in x]
+    assert cells_off(_render(as_border)[:3]) == cells_off(r[:3])
+    assert rr.rtftable(d).border != as_style.border
+    assert rr.rtftable(d, style=st, border="none").border is None
+
+
+# R: FT-TB6027 [FR-TB456]
+def test_rtf_table_style_tfl():
+    s = rr.rtf_table_style_tfl()
+    assert isinstance(s, rr.TableStyle)
+    line = rr.rtf_border_line("single", 15, None)
+    assert s.border_header.top == line
+    assert s.border_header.bottom == line
+    assert s.border_header.left is None
+    assert s.border_header.right is None
+    for z in ("border_spanning", "border_body", "border_first_row", "border_last_row"):
+        assert getattr(s, z) is None
+    assert s.header_bold is False
+    assert s.header_align is None
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        s.header_bold = True
+    s2 = rr.rtf_table_style_tfl()
+    assert s2.header_bold is False
+    assert s2.border_header.top == line
+    assert s2 == rr.rtf_table_style_tfl()
+    r = _render(rr.rtftable(_ab(), style=rr.rtf_table_style_tfl()))
+    assert "\\clbrdrt\\brdrs\\brdrw15\\clbrdrb\\brdrs\\brdrw15" in r[0]
+    assert not any("clbrdr" in ln for ln in r[1:3])
