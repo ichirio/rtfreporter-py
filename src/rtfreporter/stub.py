@@ -94,7 +94,7 @@ def stub_cols(
                              'layout="columns" does not create.')
 
     names, rows = _coerce_data(data)
-    idx = _resolve_indices(vars, names)
+    idx = _resolve_indices(vars, names, "vars")
     if len(set(idx)) != len(idx):
         raise ValueError("`vars` must name distinct columns.")
     if not idx:

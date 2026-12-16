@@ -594,14 +594,23 @@ def _normalize_row_title(row_title, ncols: int, names: list[str]) -> list[int]:
     """
     if row_title is None:
         return [0] if ncols else []
-    refs = row_title if isinstance(row_title, (list, tuple)) else [row_title]
+    from ._rtext import is_logical
+
+    refs = list(row_title) if isinstance(row_title, (list, tuple)) else [row_title]
+    # R's messages: names, else whole positions (0-based here), else neither
+    if refs and all(isinstance(r, str) for r in refs):
+        bad = [r for r in refs if r not in names]
+        if bad:
+            raise ValueError(f"`row_title` column(s) not found in data: {', '.join(bad)}")
+    elif all(isinstance(r, (int, float)) and not is_logical(r) for r in refs):
+        if any(r != r or r < 0 or r > ncols - 1 for r in refs):
+            raise ValueError(f"`row_title` indices must be within 0..{ncols - 1}.")
+    else:
+        raise ValueError("`row_title` must be None, an integer vector, or column names.")
     out: list[int] = []
     for ref in refs:
-        idx = _resolve_col(ref, names)
-        if idx < 0 or idx >= ncols:
-            raise ValueError(f"`row_title` index {idx} out of range 0..{ncols - 1}.")
-        out.append(idx)
-    return out
+        out.append(_resolve_col(ref if isinstance(ref, str) else int(ref), names))
+    return sorted(set(out))
 
 
 def _default_aligns_from_row_title(row_title_idx: list[int], ncols: int) -> list[str]:

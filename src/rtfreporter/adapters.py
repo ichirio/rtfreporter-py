@@ -191,12 +191,51 @@ def _resolve_index(ref, names: list[str]) -> int:
     return idx
 
 
-def _resolve_indices(refs, names) -> list[int]:
+def _resolve_indices(refs, names, arg: str | None = None) -> list[int]:
+    if arg is not None:
+        return _resolve_col_indices(refs, names, arg)
     if refs is None:
         return []
     if isinstance(refs, (str, int)):
         refs = [refs]
     return [_resolve_index(r, names) for r in refs]
+
+
+def _resolve_col_indices(cols, names, arg: str) -> list[int]:
+    """Column names and/or whole 0-based positions as positions, in the order
+    given, with R's messages (R ``.resolve_col_indices()``, #850): ``True``,
+    a fraction or anything else that is not a name stops."""
+    import math
+
+    from ._rtext import is_logical, r_as_character
+
+    n = len(names)
+    if cols is None:
+        return []
+    if isinstance(cols, (str, int, float)) or is_logical(cols):
+        cols = [cols]
+    if not isinstance(cols, (list, tuple)):
+        raise ValueError(f"`{arg}` must be column names or whole positions (0..{n - 1}).")
+    out = []
+    for c in cols:
+        if isinstance(c, str):
+            if c not in names:
+                raise ValueError(f"`{arg}` column '{c}' not found in the table.")
+            out.append(list(names).index(c))
+        elif c is None or (isinstance(c, float) and math.isnan(c)):
+            raise ValueError(f"`{arg}` index NA out of range (0..{n - 1}).")
+        elif (isinstance(c, (int, float)) and not is_logical(c) and math.isfinite(c)
+              and c == int(c)):
+            if c < 0 or c > n - 1:
+                raise ValueError(f"`{arg}` index {int(c)} out of range (0..{n - 1}).")
+            out.append(int(c))
+        else:
+            shown = (str(bool(c)) if is_logical(c) else
+                     f"<{type(c).__name__} of length {len(c)}>"
+                     if isinstance(c, (list, tuple)) else r_as_character(c, na="NA"))
+            raise ValueError(f"`{arg}` must be a column name or a whole position "
+                             f"(0..{n - 1}), not {shown}.")
+    return out
 
 
 # ============================================================================
@@ -1750,7 +1789,7 @@ def as_rtftables(
 
         n0 = len(column_names)
         column_names_pre = list(column_names)
-        vars_idx = _resolve_indices(spec.vars, column_names)
+        vars_idx = _resolve_indices(spec.vars, column_names, "stub(vars)")
         keep = [j for j in range(n0) if j not in vars_idx]
         stubbed = stub_cols((column_names, rows), spec.vars, label=spec.label,
                             indent=spec.indent, group_summary=spec.group_summary,
@@ -1786,10 +1825,10 @@ def as_rtftables(
         rows = [list(r) + [styles[i]] for i, r in enumerate(rows)]
 
     # Resolve carrier / grouping / sort columns on the (possibly reshaped) body.
-    drop_idx = _resolve_indices(drop_cols, column_names)
+    drop_idx = _resolve_indices(drop_cols, column_names, "drop_cols")
     group_idx = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else None
-    sort_idx = _resolve_indices(sort_by, column_names)
-    collapse_idx = _resolve_indices(collapse_repeats, column_names)
+    sort_idx = _resolve_indices(sort_by, column_names, "sort_by")
+    collapse_idx = _resolve_indices(collapse_repeats, column_names, "collapse_repeats")
 
     if sort_idx:
         lv = coerced.levels or {}

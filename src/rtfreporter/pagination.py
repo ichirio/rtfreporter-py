@@ -73,9 +73,11 @@ def _resolve_group(group_col, names: list[str]) -> int:
     """Resolve a group column (name / 0-based index / ``None`` = column 0)."""
     if group_col is None:
         return 0
-    from .table import _resolve_col
+    if isinstance(group_col, str) and group_col not in names:
+        raise ValueError(f"`group_col` '{group_col}' not found in the table.")
+    from .adapters import _resolve_col_indices
 
-    return _resolve_col(group_col, names)
+    return _resolve_col_indices([group_col], names, "group_col")[0]
 
 
 def _frames_from_pages(frame: Frame, pages) -> list[Frame]:

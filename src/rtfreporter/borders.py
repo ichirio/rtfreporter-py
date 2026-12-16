@@ -300,7 +300,7 @@ def _rtf_border_tfl(style: str = "single", width: int = 15, color: str | None = 
     """The preset itself, for ``border="tfl"`` and ``rtf_table_style_tfl()``:
     a top rule on the topmost header row and a bottom rule on the bottommost
     header row, no data-area borders."""
-    s = BorderSide(style, width, color)
+    s = rtf_border_line(style, width, color)
     return _rtf_table_border(header=Border(top=s, bottom=s))
 
 
