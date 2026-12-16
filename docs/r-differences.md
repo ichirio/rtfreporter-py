@@ -47,6 +47,9 @@ A bare integer position is **0-based** and means "insert a blank row *after*
 data row `i`".  A bare negative integer raises an error pointing at
 `AFTER_LAST`.
 
+The `blank_rows` a built table or page holds (`tbl.blank_rows`) keep R's
+numbering: `k` is after row `k` and `0` is the top edge, as R stores them.
+
 ### R → Python mapping
 
 | R `blank_rows`          | Python `blank_rows`      |
@@ -110,6 +113,7 @@ file, which Python does not (any other extension is refused, as R refuses
 | R | Python | why |
 |---|---|---|
 | `catx()` prints a `NaN` as `"NaN"` and drops only `NA` | a float NaN is dropped like `None` / `pd.NA` | pandas marks a missing number with NaN, so printing it would put `NaN` in every listing built from a frame with gaps (`build_listing()` joins with `catx()`) |
+| a title row given as `NA` is written as an empty bold paragraph (`\b \b0`) | a `None` title row is an empty paragraph | Python's `None` is R's `NULL`; there is no `NA` row to style |
 | a character `sort_by` follows the session's collation (`order()`; `"a" < "B"` in an English locale) | code-point order (`"B" < "a"`), as R gives under `LC_COLLATE=C` | R's own result changes with the locale, and Python's `locale` collation differs by platform; a byte-identical order needs both sides on code points |
 
 ## Argument checks and their messages
@@ -128,11 +132,13 @@ An argument R checks is checked here too, with R's message
   rtf_document object", a data frame (pandas / polars / dict of columns) for
   `data.frame`, a dict for a named list or vector, a list or a string for a
   character vector, `cover.title` for `cover$title`, `position=` for
-  `add_header_row(.position = )`.  A choice argument given a non-string
+  `add_header_row(.position = )`, `round()` for `base::round()`, `math.inf`
+  for `Inf`, "or None for none" for "or NULL / NA for none".  A choice argument given a non-string
   gives the one "should be one of" message where R's `match.arg()` has
   others, and an unknown argument is Python's `TypeError`.
 - `rtf_col_header()` counts its label rows from 1 in its message ("rows 1, 2
-  have 2, 3 labels"): they are the arguments in order, not positions.
+  have 2, 3 labels"): they are the arguments in order, not positions.  The
+  header and footer bands count their rows from 1 too ("row 2's ..."), as R.
 
 ## Page values from R-only sources (case 1: cannot be the same)
 
