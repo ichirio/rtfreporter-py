@@ -228,9 +228,10 @@ def test_table_width_pct_of_writable_out_of_range():
         rtftable({"A": [1]}, table_width_pct_of_writable=1.5)
 
 
-def test_table_width_pct_and_fraction_conflict():
-    with pytest.raises(ValueError):
-        rtftable({"A": [1]}, table_width_pct_of_writable=0.5, table_width_pct=50)
+def test_table_width_pct_wins_over_the_fraction():
+    # R FR-TB568: given both, table_width_pct is used (R gives no error)
+    t = rtftable({"A": [1]}, table_width_pct_of_writable=0.8, table_width_pct=50)
+    assert t.table_width_pct_of_writable == 0.5
 
 
 # -- as_rtftables new arguments ----------------------------------------------
