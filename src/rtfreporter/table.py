@@ -193,6 +193,9 @@ def col_cell(
     if border is not None and not isinstance(border, Border):
         raise TypeError("`border` must be None or a Border object.")
     _check_col_cell_pos(pos)
+    if isinstance(label, (list, tuple)):
+        # R: a longer label uses its first element, an empty one is ""
+        label = label[0] if label else ""
     return _ColCellSpec(
         pos=pos,
         label="" if label is None else str(label),
@@ -385,6 +388,9 @@ def _resolve_cell_ref(ref, names: list[str]) -> int:
         if ref not in names:
             raise ValueError(f'`pos` column name "{ref}" not found in data columns. '
                              "Available: " + ", ".join(f'"{n}"' for n in names) + ".")
+        if names.count(ref) > 1:
+            raise ValueError(f'`pos` column name "{ref}" is ambiguous '
+                             f"(matches {names.count(ref)} columns).")
         return names.index(ref)
     return int(ref)
 
@@ -794,6 +800,9 @@ def _resolve_blank_rows(blank_rows, column_names, rows) -> list[int]:
                 "`blank_rows` string shorthand is only resolved by as_rtftables(); "
                 f"got {item!r}. Use blank_rows_by_change() here instead."
             )
+        elif not isinstance(item, numbers.Real):
+            # R .resolve_blank_rows(): none of the accepted forms
+            raise ValueError("Unrecognised `blank_rows` specification.")
         else:
             f = float(item)
             if not math.isfinite(f) or f != math.trunc(f):

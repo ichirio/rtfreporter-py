@@ -446,8 +446,12 @@ class RtfDocument:
                 # show on, goes; an inherited footer stays
                 sections.remove(sec)
                 footer = footer or sec.get("footer")
-            sections.append({"header": header, "footer": footer,
-                             "from_page": p["number"], "explicit": False, "auto": True})
+            sec_new = {"header": header, "footer": footer,
+                       "from_page": p["number"], "explicit": False, "auto": True}
+            # and its watermark (R: default_sec$watermark)
+            if default is not None and "watermark" in default:
+                sec_new["watermark"] = default["watermark"]
+            sections.append(sec_new)
             added = True
         if added:
             # R keeps the running header (its "_default" section) only as the

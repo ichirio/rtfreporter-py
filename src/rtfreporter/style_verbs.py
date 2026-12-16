@@ -15,7 +15,7 @@ import re
 import warnings
 from dataclasses import replace
 
-from ._rtext import is_logical
+from ._rtext import check_col_ref, is_logical
 from .borders import (
     TABLE_BORDER_ZONES,
     Border,
@@ -31,28 +31,31 @@ _HEADER_FIELDS = ("header_align", "header_bold", "header_italic", "header_backgr
                   "header_color")
 
 
-def _col_indices(tbl: RtfTable, cols) -> list[int]:
+def _col_indices(tbl: RtfTable, cols, verb: str = "style_cols") -> list[int]:
+    """``cols`` (names / 0-based positions / None = all) as positions, with R's
+    messages (R ``.style_resolve_cols()``)."""
     if cols is None:
         return list(range(tbl.ncols))
-    if isinstance(cols, (str, int)):
+    if not isinstance(cols, (list, tuple)):
         cols = [cols]
+    arg = f"{verb}(cols)"
     out = []
     for c in cols:
+        c = check_col_ref(c, tbl.ncols, f"`{arg}`")
         if isinstance(c, str):
             if c not in tbl.column_names:
-                raise ValueError(f"Unknown column name {c!r}.")
+                raise ValueError(f"`{arg}` column '{c}' not found in the table.")
             out.append(tbl.column_names.index(c))
         else:
-            idx = int(c)
-            if idx < 0 or idx >= tbl.ncols:
-                raise ValueError(f"Column index {idx} out of range.")
-            out.append(idx)
+            if c < 0 or c >= tbl.ncols:
+                raise ValueError(f"`{arg}` index {c} out of range (0..{tbl.ncols - 1}).")
+            out.append(c)
     return out
 
 
 def _check_border(b, verb: str) -> None:
     if b is not None and not isinstance(b, Border):
-        raise TypeError(f"`{verb}(border=)` must be None or an rtf_border() object.")
+        raise TypeError(f"`{verb}(border = )` must be an rtf_border() object.")
 
 
 def _map_pages(x, fun, verb: str, **kw):
@@ -286,10 +289,10 @@ def style_body(x, rows=None, cols=None, bold=None, italic=None, underline=None,
     if isinstance(x, (list, tuple)):
         if rows is not None and not callable(rows):
             raise ValueError(
-                "`style_body()` on a page list cannot take row positions or bools -- "
-                "page-local row numbers are ambiguous across pages.  Use a predicate "
+                "`style_body()` on a page list cannot take integer/logical `rows` -- "
+                "page-local row numbers are ambiguous across pages. Use a predicate "
                 "function (evaluated per page), or style a single page directly.")
-        return [style_body(p, rows=rows, cols=cols, **kw) for p in x]
+        return _map_pages(x, style_body, "style_body", rows=rows, cols=cols, **kw)
     for arg in ("bold", "italic", "underline"):
         if kw[arg] is not None:
             _check_flag(kw[arg], arg, "style_body")
@@ -301,7 +304,7 @@ def style_body(x, rows=None, cols=None, bold=None, italic=None, underline=None,
         kw["background"] = _fill_color(background, "background", "style_body")
     _check_border(border, "style_body")
     rows_idx = _resolve_rows(x, rows, "style_body")
-    cols_idx = _col_indices(x, cols)
+    cols_idx = _col_indices(x, cols, "style_body")
     if not rows_idx:
         return x
 
@@ -418,10 +421,10 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
     kw = dict(row=row, cols=cols, label=label, border=border, align=align, bold=bold,
               italic=italic, underline=underline)
     if isinstance(x, (list, tuple)):
-        return [style_header(p, **kw) for p in x]
+        return _map_pages(x, style_header, "style_header", **kw)
     # a table of several data frames styles the header given to it after it
     # was built (set_col_header() / add_header_row()), as in R
-    if not x.col_header or (x.is_multi and not x.multi_header_set):
+    if not x.col_header or not x.ncols or (x.is_multi and not x.multi_header_set):
         raise ValueError("`style_header()`: this rtftable has no column header.")
     _check_border(border, "style_header")
     if align is not None:
@@ -435,7 +438,7 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
     if any(not isinstance(i, int) or i < 0 or i >= len(hdrs) for i in idx):
         raise ValueError(f"`style_header(row=)` must be in 0..{len(hdrs) - 1} "
                          "(the header rows, top first).")
-    cols_idx = _col_indices(x, cols)
+    cols_idx = _col_indices(x, cols, "style_header")
     out = x.copy()
     out.col_header_given = True   # R writes the header it styles onto the table
     n_label_rows = sum(1 for h in hdrs if h.kind == "labels")
@@ -563,7 +566,7 @@ def set_decimal_split(x, cols=_COLS_MISSING, ratio=None, decimal_mark: str = "."
     if cols is None:
         out.decimal_split = None
         return out
-    cols_idx = _col_indices(x, cols)
+    cols_idx = _col_indices(x, cols, "set_decimal_split")
     if not isinstance(decimal_mark, str) or not decimal_mark:
         raise ValueError("`decimal_mark` must be a single non-empty string.")
     if ratio is not None:

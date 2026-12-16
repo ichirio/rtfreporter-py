@@ -23,10 +23,11 @@ def test_title_blank_line_kept():
     assert rtf.count("\\par") >= 3
 
 
-def test_footnote_table_has_top_rule():
+def test_footnote_table_has_no_rule_by_default():
+    # R test-tm-gaps-g4.R FT-TB3039 [FR-TB173]: the footnote row is left-aligned
+    # and carries no border control words by default
     rtf = RtfDocument().rtf_tables({"A": [1]}, footnotes=[["Source: X"]]).generate_rtfreport()
-    assert "Source: X" in rtf
-    assert "\\clbrdrt\\brdrs" in rtf
+    assert "\\trowd\\trrh230\\cellx13680\\ql\\li0\\ri0 Source: X\\cell\\row" in rtf
 
 
 def test_footnote_default_form_is_table():
