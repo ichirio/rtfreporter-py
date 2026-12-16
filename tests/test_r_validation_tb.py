@@ -273,3 +273,18 @@ def test_cell_styles_override_single_cells():
     r = _body(rr.rtftable(_vg(), cell_styles=[{"bold": [None, True, None]}, None]))
     assert "a1\\cell\\qc\\li0\\ri0 \\b b1\\b0 \\cell\\qc\\li0\\ri0 c1\\cell" in r[1]
     assert "\\b " not in r[2]
+
+
+# R: FT-TB700 [FR-TB559] (completes tests/test_r_print_methods.py::test_ascii_fallback:
+# this table's first line, and the box rule when the option is off)
+def test_print_ascii_prints_an_rtftable_with_ascii_rules():
+    t = rr.rtftable({"A": ["a1", "a2"], "B": ["b1", "b2"]})
+    old = rr.rtfreporter_options(print_ascii=True)
+    try:
+        out = str(t).split("\n")
+        assert out[0] == "------"
+        assert all(re.fullmatch(r"[ -~]*", line) for line in out)
+        rr.rtfreporter_options(print_ascii=False)
+        assert str(t).split("\n")[0] == "─" * 6
+    finally:
+        rr.rtfreporter_options(**old)
