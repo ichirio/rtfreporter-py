@@ -163,3 +163,16 @@ def test_color_table_registers_custom():
 
     doc = RtfDocument().rtf_tables(style_body(rtftable({"A": [1]}), color="#123456"))
     assert "\\red18\\green52\\blue86" in doc.generate_rtfreport()
+
+
+def test_rtf_tables_named_pages_of_dicts_of_columns():
+    # R: rtf_tables(doc, list(Demographics = df1, Vitals = df2)) -- a dict
+    # whose values are dicts of columns is named pages, as with DataFrames
+    import pandas as pd
+
+    import rtfreporter as rr
+
+    pages = {"Demographics": {"a": ["x", "y"], "b": [1, 2]}, "Vitals": {"a": ["z"], "b": [3]}}
+    want = rr.rtf_document().rtf_tables(
+        {k: pd.DataFrame(v) for k, v in pages.items()}).generate_rtfreport()
+    assert rr.rtf_document().rtf_tables(pages).generate_rtfreport() == want

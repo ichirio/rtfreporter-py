@@ -1388,11 +1388,15 @@ def _is_figure(v) -> bool:
 
 def _is_content(v) -> bool:
     """A page, or what one is made from, as a value of a named contents dict
-    -- never a column of values (a dict of columns is one table)."""
+    -- never a column of values (a dict of columns is one table, but a dict
+    of such dicts is named pages, as R's list(A = df1, B = df2))."""
     from .pagination import Frame
+    from .table import _is_frame_like
 
     if isinstance(v, (RtfTable, Frame)) or hasattr(v, "columns") or _is_figure(v):
         return True
+    if isinstance(v, dict):
+        return _is_frame_like(v)
     return isinstance(v, (list, tuple)) and bool(v) and all(isinstance(p, RtfTable) for p in v)
 
 
