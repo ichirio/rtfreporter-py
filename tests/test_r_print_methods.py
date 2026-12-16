@@ -81,8 +81,6 @@ def test_long_body_truncated_with_a_more_rows_note():
     assert any("15 more rows" in x for x in out)
 
 
-@pytest.mark.xfail(strict=True, reason="R's multi-DF rtftable (a list of data frames) is "
-                   "not in Python yet: an open (a) gap")
 def test_only_the_first_table_of_a_multi_table_rtftable():
     tbl = rr.rtftable([{"x": ["p", "q"], "y": ["1", "2"]}, {"x": ["r", "s"], "y": ["3", "4"]}],
                       col_header=["x", "y"])

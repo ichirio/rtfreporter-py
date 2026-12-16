@@ -180,6 +180,10 @@ def _keep_cols(tbl: RtfTable, keep, scale) -> RtfTable:
     t.column_names = [tbl.column_names[j] for j in keep]
     t.rows = [[r[j] if j < len(r) else None for j in keep] for r in tbl.rows]
     t.col_header = _reindex_header(tbl.col_header, keep)
+    if tbl.col_header_list is not None:
+        t.col_header_list = [None if h is None else _reindex_header(h, keep)
+                             for h in tbl.col_header_list]
+        t.section_names = [[nm[j] for j in keep] for nm in tbl.section_names]
     t.col_spec = [tbl.col_spec[j] for j in keep]
     if tbl.col_rel_width is not None and len(tbl.col_rel_width) == n0:
         t.col_rel_width = [tbl.col_rel_width[j] for j in keep]
@@ -383,5 +387,8 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
             page = set_col_header(page, cells, bot)
         elif col_header is not None:
             page.col_header = _reindex_header(col_header, keeps[bi])
+            if page.col_header_list is not None:
+                # every data frame of the table takes the override
+                page.col_header_list = [list(page.col_header) for _ in page.col_header_list]
         out.append(page)
     return out
