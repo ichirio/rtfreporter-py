@@ -423,7 +423,9 @@ def test_ft_tb3278_help_example(tmp_path):
         col_rel_width=[2, 1, 1],
         border="tfl")
     assert isinstance(tbl, rr.RtfTable)
-    span = tbl.col_header[0].spans[0]  # R: col_header[[1]][[1]], the one span
+    # R: tbl$col_header[[1]][[1]] -- a legacy from/to row is kept as it is
+    # (rtfreporter-py#109), so Treatment is the row's first and only cell
+    span = tbl.col_header[0].spans[0]
     assert (span.start, span.end, span.label) == (1, 2, "Treatment")
     doc = rr.rtf_section(rr.rtf_document().rtf_tables([tbl]), page=1, header=None, footer=None)
     f = tmp_path / "t.rtf"
