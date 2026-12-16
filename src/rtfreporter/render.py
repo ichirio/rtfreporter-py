@@ -331,6 +331,10 @@ def _render_spanning_row(
         if k > 0:
             end = spans[k - 1].end
             bc = build_border_commands(cell_border(k, cell_idx=ci), color_index_map)
+            # A label-row cell promoted by style_header(border = / underline = )
+            # keeps its column's header fill, as the label row had it (R #872).
+            if getattr(spans[k - 1], "promoted", False) and j < len(col_spec):
+                bc += cell_shading_cmd(col_spec[j].header_background, color_index_map)
             cell_defs.append(f"{bc}{valign_cmd}\\cellx{cellx[end]}")
             j = end + 1
         else:
@@ -678,12 +682,14 @@ def _render_section(
                 nb = _header_row_boundaries(
                     _header_row_coverage(header_rows[idx + 1], ncols)
                 )
+                # border = "none" (no border at all) draws no group
+                # underline either (R #870)
                 gbs = None
                 if hdr_border and hdr_border.bottom:
                     gbs = hdr_border.bottom
                 elif span_border and span_border.bottom:
                     gbs = span_border.bottom
-                else:
+                elif border is not None:
                     gbs = BorderSide()
             else:
                 nb = []
@@ -705,12 +711,44 @@ def _render_section(
 
     align_cmd = _TABLE_ALIGN_CMD.get(table_align, "")
 
-    def blank_row_rtf() -> str:
-        total_w = cellx[ncols - 1]
-        return (
-            f"\\trowd\\trgaph0\\trleft0\\trrh{blank_h}{align_cmd}"
-            f"\\clvertalb\\cellx{total_w} \\cell\\row"
-        )
+    # A blank row is a body row (R #869): inside a frame it carries the body
+    # zone's left / right edges, its inside_v (then it is written one empty
+    # cell per column) and inside_h as its bottom.  A leading blank row of a
+    # table with no header row takes the frame's top edge off the first data
+    # row, a trailing one the frame's bottom edge off the last data row --
+    # only the edge the frame put there (TableBorder.frame).
+    nrows = tbl.nrows
+    frame = border.frame if border else None
+    body_zone = border.body if border else None
+    lead_blank = 0 in blank_set
+    trail_blank = nrows > 0 and nrows in blank_set
+    move_top = (lead_blank and frame is not None and frame.top is not None
+                and border.first_row is not None and border.first_row.top == frame.top)
+    move_bottom = (trail_blank and frame is not None and frame.bottom is not None
+                   and border.last_row is not None and border.last_row.bottom == frame.bottom)
+
+    def has_line(side) -> bool:
+        return side is not None and side.style != "none"
+
+    def blank_row_rtf(where: str = "inside") -> str:
+        bz = body_zone or Border()
+        if where == "trail":
+            bottom = frame.bottom if move_bottom else None
+        else:
+            bottom = bz.inside_h
+        b = Border(left=bz.left, right=bz.right, inside_v=bz.inside_v,
+                   top=frame.top if where == "lead" and move_top else None, bottom=bottom)
+        if not any(has_line(getattr(b, k)) for k in ("top", "bottom", "left", "right",
+                                                     "inside_v")):
+            # no rule touches it: the bare full-width spacer, as always
+            return (
+                f"\\trowd\\trgaph0\\trleft0\\trrh{blank_h}{align_cmd}"
+                f"\\clvertalb\\cellx{cellx[ncols - 1]} \\cell\\row"
+            )
+        cx = list(cellx) if has_line(b.inside_v) else [cellx[ncols - 1]]
+        defs = build_cell_defs(cx, b, "\\clvertalb", color_index_map)
+        return (f"\\trowd\\trgaph0\\trleft0\\trrh{blank_h}{align_cmd}"
+                + "".join(defs) + " \\cell" * len(cx) + "\\row")
 
     detect_blank = "detect" in tbl.blank_row_normalize
     collapse_blank = "collapse" in tbl.blank_row_normalize
@@ -721,19 +759,18 @@ def _render_section(
     out: list[str] = []
     state = {"prev_blank": False}
 
-    def add_blank():
+    def add_blank(where="inside"):
         if collapse_blank and state["prev_blank"]:
             return
-        out.append(blank_row_rtf())
+        out.append(blank_row_rtf(where))
         state["prev_blank"] = True
 
     def add_data(txt):
         out.append(txt)
         state["prev_blank"] = False
 
-    nrows = tbl.nrows
     if 0 in blank_set:
-        add_blank()
+        add_blank("lead")
 
     for i in range(nrows):
         row = tbl.rows[i]
@@ -745,6 +782,12 @@ def _render_section(
                 row_border = _effective_row_border(row_border, border.first_row)
             if i == nrows - 1 and border and border.last_row:
                 row_border = _effective_row_border(row_border, border.last_row)
+            # the frame's edge moved onto a leading / trailing blank row (R
+            # #869): this row meets the blank one at an inside boundary
+            if i == 0 and move_top:
+                row_border = replace(row_border, top=None)
+            if i == nrows - 1 and move_bottom:
+                row_border = replace(row_border, bottom=body_zone.inside_h if body_zone else None)
             rcs = None
             if tbl.cell_styles and i < len(tbl.cell_styles):
                 rcs = tbl.cell_styles[i]
@@ -768,7 +811,7 @@ def _render_section(
                     )
                 )
         if (i + 1) in blank_set:
-            add_blank()
+            add_blank("trail" if i + 1 == nrows else "inside")
 
     return lines + out
 
@@ -832,7 +875,8 @@ def render_header_footer(
     # Width: the absolute `width_twips` wins (the legacy form), then the shared
     # `width` vocabulary, then the writable width.  A header/footer band has no
     # table body above it, so "content" resolves to the writable width too.
-    if hf.width_twips is not None:
+    # `width_twips = 0` is "not set" (a band of no width cannot be read), as R
+    if hf.width_twips is not None and int(hf.width_twips) > 0:
         width = int(hf.width_twips)
     elif hf.width is not None:
         width = resolve_block_width(hf.width, writable, writable, default="page")
@@ -955,12 +999,16 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
         # titles, a report built by hand): it never prints (R)
         block = [r for r in block
                  if (r.get("text") if isinstance(r, dict) else r) != "{PAGE_HEADING}"]
+    from .element_style import check_row_height
+
+    fn = "rtf_footnotes" if is_footer else "rtf_titles"
     out = []
-    for r in block:
+    for i, r in enumerate(block, start=1):
         if r is None or isinstance(r, str):
             txt = "" if r is None else r
             rec = {"text": txt, "align": def_align, "bold": def_bold,
-                   "italic": False, "underline": False, "color": None, "border": None}
+                   "italic": False, "underline": False, "color": None, "border": None,
+                   "row_height_twips": None}
         elif isinstance(r, dict):
             rec = {
                 "text": r.get("text", ""),
@@ -970,6 +1018,9 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
                 "underline": bool(r.get("underline", False)),
                 "color": check_hf_color(r.get("color"), "color"),
                 "border": r.get("border"),
+                # the row's own height, over the block's (R #125)
+                "row_height_twips": check_row_height(
+                    r.get("row_height_twips"), f"{fn}()` row {i}'s `row_height_twips"),
             }
             if rec["border"] is not None and not isinstance(rec["border"], Border):
                 raise ValueError("A title/footnote row `border` must be a Border or None.")
@@ -1060,7 +1111,8 @@ def render_text_block_table(
             content = build_cell_content(txt, rec["align"], rec["bold"], rec["italic"],
                                          rec["underline"], 0, pad_l, pad_r, color_idx,
                                          fs_cmd=fs_cmd)
-        out.append(build_row([cell_def], [content], full_h, table_align))
+        rh = rec["row_height_twips"] if rec["row_height_twips"] is not None else full_h
+        out.append(build_row([cell_def], [content], rh, table_align))
     return out
 
 

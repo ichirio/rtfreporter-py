@@ -64,8 +64,9 @@ def stub_cols(
     Args:
         data: A ``(column_names, rows)`` pair, dict of columns, list of row
             dicts, or a pandas/polars DataFrame.
-        vars: The hierarchy columns to merge, **parent first, leaf last** -- at
-            least two, as 0-based indices and/or names.
+        vars: The hierarchy columns to merge, **parent first, leaf last**, as
+            0-based indices and/or names.  One column is the stub as it is,
+            named ``label`` (and moved first under ``layout="merged"``).
         label: Name for the merged stub column.  ``None`` (default) joins the
             merged column names with ``" / "``.
         indent: Non-breaking spaces prepended per nesting level (default 4).

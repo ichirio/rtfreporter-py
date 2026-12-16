@@ -186,10 +186,15 @@ def _check_num_value(v, fn: str) -> None:
         )
 
 
-def _as_values(x) -> tuple[list, bool]:
+def _as_values(x, fn: str) -> tuple[list, bool]:
     """A scalar or a vector (list / tuple / Series / array) as a list, and
-    whether it was a vector."""
-    if isinstance(x, numbers.Real) or x is None:
+    whether it was a vector.  ``None`` is R's ``NULL``, not a number."""
+    if x is None:
+        raise TypeError(
+            f"`{fn}()` formats numeric input; got NoneType. Character "
+            "columns are taken as already formatted -- leave them alone."
+        )
+    if isinstance(x, numbers.Real):
         return [x], False
     if hasattr(x, "tolist"):
         return list(x.tolist()), True
@@ -226,7 +231,7 @@ def fmt_signif(x, digits: int = 3, rounding: str | None = None,
         A string for a scalar, else a list of strings.  ``inf`` prints as
         ``"Inf"`` / ``"-Inf"``, as in R.
     """
-    vals, vec = _as_values(x)
+    vals, vec = _as_values(x, "fmt_signif")
     for v in vals:
         _check_num_value(v, "fmt_signif")
     from .format_count_pct import check_na_text
@@ -247,7 +252,7 @@ def fmt_round(x, digits: int = 2, rounding: str | None = None, na: str = ""):
     is ``"2.50"``.  Arguments as :func:`fmt_signif`, with ``digits`` the
     decimal places.
     """
-    vals, vec = _as_values(x)
+    vals, vec = _as_values(x, "fmt_round")
     for v in vals:
         _check_num_value(v, "fmt_round")
     from .format_count_pct import check_na_text
@@ -262,13 +267,13 @@ def fmt_round(x, digits: int = 2, rounding: str | None = None, na: str = ""):
 def _format_rule_to_dec(rule, key: str, small: str):
     if not isinstance(rule, dict):
         raise ValueError(
-            f"`fmt_numeric(formats=)` entry '{key}' must be a dict, e.g. {{'signif': 4}}."
+            f"`fmt_numeric(formats = )` entry '{key}' must be a dict, e.g. {{'signif': 4}}."
         )
     has_s = rule.get("signif") is not None
     has_d = rule.get("digits") is not None
     if has_s == has_d:
         raise ValueError(
-            f"`fmt_numeric(formats=)` entry '{key}' must give exactly one of "
+            f"`fmt_numeric(formats = )` entry '{key}' must give exactly one of "
             "`signif` or `digits`."
         )
     sm = _check_small(rule.get("small", small))
@@ -318,18 +323,16 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
         ``data`` (the same kind) with the selected numeric columns as text.
     """
     from .format_count_pct import check_na_text
-    from .table import _coerce_data, _resolve_col
+    from .table import _coerce_data
 
     na = check_na_text(na)
     small = _check_small(small)
     rnd = rounder(rounding)
     names, rows = _coerce_data(data)
     columns = {n: [r[j] for r in rows] for j, n in enumerate(names)}
-    from ._rtext import check_col_ref
+    from .adapters import _resolve_indices
 
-    sel = cols if isinstance(cols, (list, tuple)) else [cols]
-    col_idx = [_resolve_col(check_col_ref(c, len(names), "`fmt_numeric(cols)`"), names)
-               for c in sel]
+    col_idx = _resolve_indices(cols, names, "fmt_numeric(cols)")
     num_idx = [j for j in col_idx if _is_numeric_column(columns[names[j]])]
     if not num_idx:
         return data
@@ -344,9 +347,8 @@ def fmt_numeric(data, cols, by=None, formats=None, signif=None, digits=None,
             if len(by) != 1:
                 raise ValueError("`fmt_numeric(by=)` must name a single column.")
             by = by[0]
-        check_col_ref(by, len(names), "`fmt_numeric(by)`")
-        keys = ["" if _is_missing(v) else str(v).strip()
-                for v in columns[names[_resolve_col(by, names)]]]
+        by_j = _resolve_indices(by, names, "fmt_numeric(by)")[0]
+        keys = ["" if _is_missing(v) else str(v).strip() for v in columns[names[by_j]]]
         rules = {k: _format_rule_to_dec(r, k, small) for k, r in formats.items()}
         if ".default" not in rules:
             needed = [any(not _is_missing(columns[names[j]][i]) for j in num_idx)

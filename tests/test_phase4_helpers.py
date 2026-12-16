@@ -120,6 +120,11 @@ def test_stub_cols_one_var_is_the_column_itself():
     assert rr.stub_cols({"a": ["x"], "n": ["1"]}, vars=["a"]).rows == [["x", "1"]]
 
 
+def test_stub_cols_of_one_var_is_the_column_first():
+    fr = rr.stub_cols({"n": ["1"], "a": ["x"]}, vars=["a"])
+    assert fr.column_names == ["a", "n"] and fr.rows == [["x", "1"]]
+
+
 def test_stub_cols_feeds_rtftable():
     fr = rr.stub_cols({"a": ["x", "x"], "b": ["p", "q"], "n": [1, 2]}, vars=["a", "b"])
     tbl = rr.rtftable(fr)

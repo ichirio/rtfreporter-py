@@ -828,7 +828,7 @@ def test_ft_ls3012_listing_code_writes_each_columns_settings():
     code = rr.listing_code(sp)
     for s in ("width=12", "sep=' | '", "rel_width=7", "name='X'", "collapse_repeats=True"):
         assert s in code
-    cols = code.split("\n    listing_col")[1:]
+    cols = code.split("\n  listing_col")[1:]
     assert len(cols) == 2
     assert "name=" not in cols[1]
     back = eval(code, {"listing_spec": rr.listing_spec, "listing_col": rr.listing_col})
@@ -844,7 +844,7 @@ def test_ft_ls3013_a_fitted_spec_writes_width_rel_width_label():
     d = pd.DataFrame({"A": ["aaaa", "bbbbbbbbbb"], "C": ["c1", "c2"]})
     fitted = rr.fit_listing_widths(d, rr.listing_spec([rr.listing_col("A"),
                                                        rr.listing_col("C")]), total_width=40)
-    cols = rr.listing_code(fitted).split("\n    listing_col")[1:]
+    cols = rr.listing_code(fitted).split("\n  listing_col")[1:]
     assert len(cols) == 2
     for cl in cols:
         assert re.search(r"[^_]width=[0-9]+", cl)

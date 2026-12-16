@@ -378,7 +378,7 @@ def test_listing_code_writes_each_columns_settings():
     assert b1.align == "center"
     assert b1.collapse_repeats is True
     assert b1.label == "L1\nL2"
-    assert "    listing_col('C')," in code.split("\n")
+    assert "  listing_col('C')," in code.split("\n")
 
 
 # R: FT-LS5817 [FR-LS247] (a missing sep is Python's own TypeError; R's NA has

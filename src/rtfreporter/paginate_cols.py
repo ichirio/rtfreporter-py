@@ -354,6 +354,10 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
                 if row.kind != "spanning":
                     continue
                 for sp in row.spans:
+                    # a cell with no label -- the empty filler under the columns
+                    # no spanner covers -- has nothing a cut could break (R #824)
+                    if sp.label is None or not str(sp.label).strip():
+                        continue
                     hit = [b for b in bounds if sp.start < b <= sp.end]
                     if hit:
                         raise ValueError(

@@ -47,6 +47,9 @@ A bare integer position is **0-based** and means "insert a blank row *after*
 data row `i`".  A bare negative integer raises an error pointing at
 `AFTER_LAST`.
 
+The `blank_rows` a built table or page holds (`tbl.blank_rows`) keep R's
+numbering: `k` is after row `k` and `0` is the top edge, as R stores them.
+
 ### R → Python mapping
 
 | R `blank_rows`          | Python `blank_rows`      |
@@ -80,6 +83,7 @@ does the same job as its R counterpart:
 | `plot(<rtf_border_line>)`, `plot(<rtf_border>)`, `plot(<rtf_table_border>)`, `plot(doc, max_pages = )`, `print(<rtfplot>)` | `side.plot()`, `border.plot()`, `table_border.plot()` (each returns the Axes), `doc.plot(max_pages=)` (returns the Figure), `print(fig)` | the same drawings in matplotlib; the figure's text is R's line for line |
 | `print(<rtf_border_line>)`, `print(<rtf_border>)`, `print(<rtf_table_border>)`, `print(<rtf_table_style>)` | `print(x)` / `str(x)`; `repr(x)` stays the dataclass's | Python's two ways of showing an object; the printed text is R's line for line |
 | a misspelt argument of a verb (`set_decimal_split(colS = )`), or a field the verb does not have (`style_body(foo = TRUE)`, `style_header(labl = )`), warns and is dropped; a prefix (`col =`) is matched to `cols` | a `TypeError` ("got an unexpected keyword argument 'colS'"); Python 3.13 and later add the near miss ("Did you mean 'cols'?"), earlier versions do not; no prefix matching.  A required argument left out (`rtf_watermark()`, `stub_spec()`) is Python's `TypeError` too, not R's "`text` is required" | Python's keyword arguments: an unknown one cannot be passed, and Python has no partial matching |
+| a vector argument (`col_rel_width = c(2, 1, 1)`, `col_header = names(df)`, `drop_cols = c("A", "B")`) | a list, a tuple, a numpy array, a pandas Series or a pandas Index, each giving the same output; a numpy number (`np.int64(2)`) is a number | Python has several vector types where R has one |
 | a path the session's native encoding cannot hold (a Japanese name in a C locale) is an error | works | Python's paths are Unicode whatever the locale |
 | `rtf_config(font_lang = NA)` removes it | `rtf_config(font_lang=None)` removes it; not given leaves it | Python has no `NA`; as `rtf_config(watermark=None)` |
 | `rtf_tables(doc, list(A = t1, B = t2))`, a named list of pages; `as_rtftables(list(A = df1, B = df2))` | `rtf_tables(doc, {"A": t1, "B": t2})`: a dict whose values are tables (or lists of pages, or data frames); `as_rtftables({"A": df1, "B": df2})`: a dict whose values are data frames or GT objects (pages named `"A"`, or `"A.<page name>"`) | a dict whose values are columns is one table, so the values say which it is |
@@ -113,6 +117,7 @@ builders).  For the same reason `rtfplot()` reads PNG and JPEG files, not EMF
 | R | Python | why |
 |---|---|---|
 | `catx()` prints a `NaN` as `"NaN"` and drops only `NA` | a float NaN is dropped like `None` / `pd.NA` | pandas marks a missing number with NaN, so printing it would put `NaN` in every listing built from a frame with gaps (`build_listing()` joins with `catx()`) |
+| a title row given as `NA` is written as an empty bold paragraph (`\b \b0`) | a `None` title row is an empty paragraph | Python's `None` is R's `NULL`; there is no `NA` row to style |
 | a character `sort_by` follows the session's collation (`order()`; `"a" < "B"` in an English locale) | code-point order (`"B" < "a"`), as R gives under `LC_COLLATE=C` | R's own result changes with the locale, and Python's `locale` collation differs by platform; a byte-identical order needs both sides on code points |
 
 ## Argument checks and their messages
@@ -134,8 +139,17 @@ An argument R checks is checked here too, with R's message
   checks it in `generate_rtfreport()`; the message is the same.
 - A listing's `wrap` function must return "a non-empty list of lines" (R: "a
   non-empty character vector of lines"); a str is one line, as R's string.
+- A message names the Python form of what R names: `RtfDocument` for "an
+  rtf_document object", a data frame (pandas / polars / dict of columns) for
+  `data.frame`, a dict for a named list or vector, a list or a string for a
+  character vector, `cover.title` for `cover$title`, `position=` for
+  `add_header_row(.position = )`, `round()` for `base::round()`, `math.inf`
+  for `Inf`, "or None for none" for "or NULL / NA for none".  A choice argument given a non-string
+  gives the one "should be one of" message where R's `match.arg()` has
+  others, and an unknown argument is Python's `TypeError`.
 - `rtf_col_header()` counts its label rows from 1 in its message ("rows 1, 2
-  have 2, 3 labels"): they are the arguments in order, not positions.
+  have 2, 3 labels"): they are the arguments in order, not positions.  The
+  header and footer bands count their rows from 1 too ("row 2's ..."), as R.
 
 ## Page values from R-only sources (case 1: cannot be the same)
 
