@@ -391,7 +391,7 @@ def collapse_repeats(x, cols):
     """
 
     def one(tbl: RtfTable) -> RtfTable:
-        idx = _resolve_indices(cols, tbl.column_names)
+        idx = _resolve_indices(cols, tbl.column_names, "collapse_repeats")
         out = tbl.copy()
         # a table of several data frames collapses each on its own
         out.rows = [r for sec in tbl.sections() for r in _collapse_repeats(

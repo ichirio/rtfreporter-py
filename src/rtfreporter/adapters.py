@@ -35,6 +35,22 @@ from .table import HeaderRow, RtfTable, SpanCell, rtftable
 
 _DEFAULT_HEADER_SEPS = ("____", "___tlang_delim___")
 
+
+class _FalseNotGiven:
+    """``as_rtftables(blank_row_first=)``'s default: ``False``, but told
+    apart from a ``False`` the caller gave (R's ``missing()``), so that a
+    listing spec's ``blank_row_first`` decides only when the caller did not
+    (R FR-IX353)."""
+
+    def __bool__(self) -> bool:
+        return False
+
+    def __repr__(self) -> str:
+        return "False"
+
+
+_BLANK_ROW_FIRST_DEFAULT = _FalseNotGiven()
+
 #: Writable width of the factory page (landscape Letter, 0.75in margins).
 _DEFAULT_WRITABLE_TWIPS = (11 - 2 * 0.75) * 1440
 
@@ -1449,7 +1465,7 @@ def as_rtftables(
     cont_label: str = " (Cont.)",
     min_group_rows: int = 2,
     blank_rows=None,
-    blank_row_first: bool = False,
+    blank_row_first: bool = _BLANK_ROW_FIRST_DEFAULT,
     blank_row_end: bool = False,
     count_blank_rows: bool = False,
     align_count_pct=False,
@@ -1574,7 +1590,8 @@ def as_rtftables(
             separator rules (``"between_groups"``, ``blank_rows_by_change()``)
             are applied per page.
         blank_row_first, blank_row_end: Add a blank row at the top/bottom of
-            each page.
+            each page.  Not given, ``blank_row_first`` is the ``listing``
+            spec's (``listing_spec(blank_row_first=)``); given, it wins.
         collapse_repeats: Column(s) whose repeated consecutive values are
             blanked (per page).
         drop_cols: Carrier column(s) used for grouping/sorting but not printed.
@@ -1595,6 +1612,9 @@ def as_rtftables(
     """
     # every argument as given, for the list recursion below (R #1178)
     given = {k: v for k, v in locals().items() if k not in ("x", "table_kwargs")}
+    blank_row_first_given = blank_row_first is not _BLANK_ROW_FIRST_DEFAULT
+    if not blank_row_first_given:
+        blank_row_first = False
     check_index(index)
     if not callable(split):
         split = match_arg(split, _SPLITS, "split")
@@ -1665,7 +1685,7 @@ def as_rtftables(
         keys = [c.name for c in lspec.cols if c.collapse_repeats]
         if keys and collapse_repeats is None:
             collapse_repeats = keys
-        if not blank_row_first and lspec.blank_row_first:
+        if not blank_row_first_given and lspec.blank_row_first:
             blank_row_first = True
         rec = lspec.record_col
         if rec is not None and rec in x.column_names:
