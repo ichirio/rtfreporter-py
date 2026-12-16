@@ -313,6 +313,6 @@ def test_a_blank_by_value_takes_a_neighbours_page():
         (["ALT", "AST"], [[1, 2], [3, 4, 5, 6, 7, 8]])
     assert pg_of([None, "", "ALT", "ALT", "AST", None, ""]) == \
         (["ALT", "AST"], [[1, 2, 3, 4], [5, 6, 7]])
-    # no value at all: one page, unnamed (R names it "", a Python page None)
-    assert pg_of([None, None, ""]) == ([None], [[1, 2, 3]])
+    # no value at all: one page, named "" (R)
+    assert pg_of([None, None, ""]) == ([""], [[1, 2, 3]])
     assert pg_of(["ALT", "ALT", "Missing", "AST"])[0] == ["ALT", "Missing", "AST"]

@@ -2,9 +2,8 @@
 column-wise split.  Only what tests/test_paginate_cols_vs_r.py does not cover;
 R's expected values, with positions 0-based (R's ``at = 4`` is ``at=3``).
 
-Not ported: the multi-data-frame table (``rtftable(list(d, d))``, owned by
-another change), and R's ``"one...3"`` list names (a Python list has no
-names; each page carries its heading on ``.name``)."""
+Not ported: R's ``"one...3"`` list names (a Python list has no names; each
+page carries its heading on ``.name``)."""
 
 import warnings
 
@@ -104,7 +103,9 @@ def test_keep_empty_repeats_nothing():
 # R: "paginate_cols() validates its arguments"
 def test_arguments_are_validated():
     t = rr.rtftable(_df())
-    with pytest.raises(ValueError, match=r"`paginate_cols\(at\)`.*out of range"):
+    # R: "index 99 out of range (1..7)"; positions 0-based (docs/r-differences.md)
+    with pytest.raises(ValueError, match=r"^`paginate_cols\(at\)` index 98 out of range "
+                                         r"\(0\.\.6\)\.$"):
         rr.paginate_cols(t, at=98)
     with pytest.raises(ValueError, match="list of column blocks"):
         rr.paginate_cols(t, cut_by=[1, 2])
@@ -582,3 +583,20 @@ def test_pinned_and_relative_widths_both_split():
             assert len(pages) == 2
             assert pages[1].column_names == ["P", "B_n", "B_m"]
     assert list(rr.paginate_cols(pinned, at=3)[0].column_widths_twips) == [2000, 1000, 1000]
+
+
+# R: "a multi-DF table is split on every constituent frame"
+def test_a_multi_df_table_is_split_on_every_frame():
+    pages = rr.paginate_cols(rr.rtftable([_df(), _df()]), at=3, fit=False)
+    assert len(pages[0].section_sizes) == 2
+    assert pages[0].section_names[1] == ["Parameter", "A_n", "A_mean"]
+
+
+# R: "a multi-data.frame table takes the `col_header` override on every data.frame"
+def test_a_multi_df_table_takes_the_col_header_override():
+    tm = rr.rtftable([_small(), _small()])
+    pages = rr.paginate_cols(tm, at=3, col_header=["P", "n", "m", "n", "m"])
+    assert len(pages) == 2
+    assert pages[1].col_header[0].labels == ["P", "n", "m"]
+    assert len(pages[1].col_header_list) == 2
+    assert pages[1].col_header_list[1][0].labels == ["P", "n", "m"]

@@ -2156,7 +2156,7 @@ def as_rtftables(
             tbl.titles = titles
         if footnotes is not None:
             tbl.footnotes = footnotes
-        if page_name:
+        if page_name is not None:  # a page_by key may be "" (R)
             tbl.name = page_name
         tbl.page_group = page_group
         tbl.page_by = page_by_key
