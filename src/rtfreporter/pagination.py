@@ -355,6 +355,9 @@ def set_blank_rows(
             # set_blank_rows() clips (rtftable() itself errors on one).
             if isinstance(it, int) and not isinstance(it, bool) and it >= nrows:
                 continue
+            if isinstance(it, (list, tuple)):
+                it = [x for x in it if x is not None and not (
+                    isinstance(x, int) and not isinstance(x, bool) and x >= nrows)]
             internal.update(_resolve_blank_rows(it, names, rows))
     if blank_row_first:
         internal.add(0)

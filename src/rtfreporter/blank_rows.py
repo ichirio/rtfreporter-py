@@ -84,6 +84,9 @@ class BlankRowsByChange:
 
     def positions(self, column_names: list[str], rows: list[list]) -> set[int]:
         idxs = [_col_index(c, column_names) for c in _as_list(self.cols)]
+        if not rows:
+            # no rows: no blank row, not even the edges (R)
+            return set()
         keys = self._keys(idxs, rows)
         out: set[int] = set()
         for i in range(1, len(keys)):
@@ -108,7 +111,23 @@ class BlankRowsByChange:
                 'blank_rows_by_change(group_by=) other than "value" needs exactly '
                 "one column."
             )
-        return _compute_group_keys(rows, idxs[0], self.group_by)
+        from .catx import _as_text
+
+        from .adapters import _detect_group_mode
+
+        values = [_as_text(r[idxs[0]]) for r in rows]
+        mode = _detect_group_mode(values) if self.group_by == "auto" else self.group_by
+        keys = _compute_group_keys(rows, idxs[0], mode)
+        if mode == "value":
+            return keys
+        # a header row starts a group of its own even when its text repeats
+        # the header above (R .compute_group_info(): groups by their starts)
+        out, gid = [], 0
+        for i, k in enumerate(keys):
+            if i > 0 and (k != keys[i - 1] or k == values[i] != ""):
+                gid += 1
+            out.append(gid)
+        return out
 
 
 @dataclass
