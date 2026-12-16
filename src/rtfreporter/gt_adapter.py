@@ -966,7 +966,9 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 2) -> GTResult:
 
     # ---- summary / grand-summary rows (best effort) -------------------------
     if not multi_stub:  # R's slots path reads the data only
-        _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub, fmarks)
+        n_top = _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub, fmarks)
+        if n_top:  # grand summary rows on top: the body rows move down
+            data_to_out = {d: o + n_top for d, o in data_to_out.items()}
 
     # ---- column labels ------------------------------------------------------
     labels = list(column_names)
@@ -1353,19 +1355,21 @@ def _put_summary_rows(out_rows, entries, side, gid, default_vars, fmarks):
 
 
 def _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub, fmarks=None):
-    """Append grand-summary rows to the body (best effort, version-tolerant).
+    """Add the grand-summary rows to the body where gt prints them: at the end,
+    or at the top with ``side="top"`` (R .gt_insert_summary_rows()).  Returns
+    the number of rows put at the top.
 
-    great_tables' summary-row support is still maturing; where the grand
-    summary is exposed as ``SummaryRowInfo`` entries with a ``values`` dict we
-    render each as a labelled full-width stub row.  Anything else is skipped.
+    great_tables exposes the grand summary as ``SummaryRowInfo`` entries with
+    a ``values`` dict; each is a labelled full-width stub row.
     """
     grand = _slot(gt, "_summary_rows_grand")
     if not grand:
-        return
+        return 0
     try:
         entries = list(getattr(grand, "_d", {}).get("grand", []))
     except Exception:  # pragma: no cover - defensive
-        return
+        return 0
+    top = []
     marks = (fmarks or {}).get("summary", {})
     for k, info in enumerate(entries):
         values = getattr(info, "values", None) or {}
@@ -1376,4 +1380,6 @@ def _append_summary_rows(gt, out_rows, default_vars, stub_off, has_stub, fmarks=
         for v in default_vars:
             cells.append(_add_mark(_to_text(values.get(v)) if v in values else "",
                                    marks.get((None, k, v))))
-        out_rows.append(cells)
+        (top if getattr(info, "side", "bottom") == "top" else out_rows).append(cells)
+    out_rows[:0] = top
+    return len(top)

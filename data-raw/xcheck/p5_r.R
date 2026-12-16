@@ -464,6 +464,15 @@ local({
   put(nm, "set_header", sh)
   put(nm, "style_header", style_header(sh, row = 2L, cols = 2L, bold = TRUE, align = "right"))
   put(nm, "style_header_u", style_header(sh, row = 1L, cols = 2L, underline = TRUE))
+  # a header given at construction, and the column names, are styled (#1195)
+  put(nm, "style_header_built", style_header(rtftable(list(d1, d2), col_header = c("I", "V")),
+                                             cols = 2L, underline = TRUE))
+  put(nm, "style_header_names", style_header(rtftable(list(d1, d2)), cols = 1L,
+                                             underline = TRUE))
+  # -1: after the last row of each data frame (#1196)
+  put(nm, "blank_rows_last", rtftable(list(d1, d3), blank_rows = c(0L, -1L)))
+  # a list of one data frame is one page, its data frame the table
+  put(nm, "one_frame_page", rtf_tables(rtf_document(), list(d1)))
   put(nm, "style_body", style_body(rtftable(list(d1, d2)), rows = 3L, italic = TRUE))
   w <- data.frame(P = c("a", "b"), Q = c("1", "2"), R = c("3", "4"), S = c("5", "6"),
                   stringsAsFactors = FALSE)
@@ -482,7 +491,6 @@ local({
     ncol = err(rtftable(list(d1, data.frame(a = 1, b = 2, c = 3)))),
     empty = err(rtftable(list())),
     by_change = err(rtftable(list(d1, d2), blank_rows = blank_rows_by_change("a"))),
-    style_header = err(style_header(rtftable(list(d1, d2)), bold = TRUE)),
     cut = err(rtfreporter:::.rtftable_cut(rtftable(list(d1, d1)), 1L))))
 })
 

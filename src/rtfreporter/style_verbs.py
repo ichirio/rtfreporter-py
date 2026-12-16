@@ -422,9 +422,14 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
               italic=italic, underline=underline)
     if isinstance(x, (list, tuple)):
         return _map_pages(x, style_header, "style_header", **kw)
-    # a table of several data frames styles the header given to it after it
-    # was built (set_col_header() / add_header_row()), as in R
-    if not x.col_header or not x.ncols or (x.is_multi and not x.multi_header_set):
+    if x.is_multi and not x.multi_header_set:
+        # several data frames: each one's header (its column names when it
+        # has none), the first one's the table's (R #1195)
+        x = x.copy()
+        x.col_header_list = [sec.col_header for sec in x.sections()]
+        x.col_header = list(x.col_header_list[0])
+        x.multi_header_set = True
+    if not x.col_header or not x.ncols:
         raise ValueError("`style_header()`: this rtftable has no column header.")
     _check_border(border, "style_header")
     if align is not None:
