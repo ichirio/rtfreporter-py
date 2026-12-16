@@ -34,6 +34,7 @@ Specs are resolved against the table body at construction time.
 from __future__ import annotations
 
 import re
+import warnings
 from dataclasses import dataclass
 
 from ._rtext import match_arg
@@ -83,15 +84,22 @@ class BlankRowsByChange:
     include_after_last: bool = True
 
     def positions(self, column_names: list[str], rows: list[list]) -> set[int]:
-        idxs = [_col_index(c, column_names) for c in _as_list(self.cols)]
-        keys = self._keys(idxs, rows)
+        # R .resolve_by_change(): no rows, no positions; a column the data
+        # lacks warns and is ignored, the others still apply
+        if not rows:
+            return set()
+        idxs = [j for j in (_col_index_or_warn(c, column_names, "blank_rows_by_change")
+                            for c in _as_list(self.cols)) if j is not None]
         out: set[int] = set()
-        for i in range(1, len(keys)):
-            if keys[i] != keys[i - 1]:
-                out.add(i)
-        if self.include_before_first:
+        if idxs:
+            keys = self._keys(idxs, rows)
+            for i in range(1, len(keys)):
+                if keys[i] != keys[i - 1]:
+                    out.add(i)
+        # R isTRUE(): anything other than True counts as False
+        if self.include_before_first is True:
             out.add(0)
-        if self.include_after_last:
+        if self.include_after_last is True:
             out.add(len(rows))
         return out
 
@@ -121,7 +129,13 @@ class BlankRowsByRule:
 
     def positions(self, column_names: list[str], rows: list[list]) -> set[int]:
         match_arg(self.where, ("before", "after"), "where")
-        idx = _col_index(self.col, column_names)
+        # R .resolve_by_rule(): no rows, no positions; a column the data lacks
+        # warns and gives none
+        if not rows:
+            return set()
+        idx = _col_index_or_warn(self.col, column_names, "blank_rows_by_rule")
+        if idx is None:
+            return set()
         rx = re.compile(self.pattern)
         out: set[int] = set()
         for i, row in enumerate(rows, start=1):
@@ -146,6 +160,8 @@ def blank_rows_by_change(
         include_before_first: Also blank before the first row (default ``True``).
         include_after_last: Also blank after the last row (default ``True``).
     """
+    if cols is None or (isinstance(cols, (list, tuple)) and len(cols) == 0):
+        raise ValueError("`cols` must be a non-empty character vector.")
     group_by = match_arg(group_by, ("value", "indent", "filled", "auto"), "group_by")
     return BlankRowsByChange(cols, group_by, include_before_first, include_after_last)
 
@@ -170,3 +186,12 @@ def _col_index(ref, names: list[str]) -> int:
             raise ValueError(f"Unknown column name {ref!r}.")
         return names.index(ref)
     return int(ref)
+
+
+def _col_index_or_warn(ref, names: list[str], what: str) -> int | None:
+    """A spec's column by name or position; a name the data lacks warns
+    (R: "<what> column 'x' not found; ignored.") and gives ``None``."""
+    if isinstance(ref, str) and ref not in names:
+        warnings.warn(f"{what} column '{ref}' not found; ignored.", UserWarning, stacklevel=4)
+        return None
+    return _col_index(ref, names)
