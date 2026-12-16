@@ -203,8 +203,11 @@ def _resolve_index(ref, names: list[str], arg: str | None = None) -> int:
 def _resolve_indices(refs, names, arg: str | None = None) -> list[int]:
     if refs is None:
         return []
-    if isinstance(refs, (str, int)):
+    if isinstance(refs, (str, int, float)):
         refs = [refs]
+    if arg is not None:
+        # a whole position or a name: True or 1.5 stops (R .resolve_col_indices())
+        refs = [check_col_ref(r, len(names), f"`{arg}`") for r in refs]
     return [_resolve_index(r, names, arg) for r in refs]
 
 
@@ -1821,7 +1824,7 @@ def as_rtftables(
 
         n0 = len(column_names)
         column_names_pre = list(column_names)
-        vars_idx = _resolve_indices(spec.vars, column_names)
+        vars_idx = _resolve_indices(spec.vars, column_names, "stub(vars)")
         keep = [j for j in range(n0) if j not in vars_idx]
         stubbed = stub_cols((column_names, rows), spec.vars, label=spec.label,
                             indent=spec.indent, group_summary=spec.group_summary,
@@ -2058,7 +2061,12 @@ def as_rtftables(
             from .blank_rows import BEFORE_FIRST
 
             extra = [BEFORE_FIRST if q == 0 else q - 1 for q in local]
-            return extra if pblank is None else [pblank, *extra]
+            if pblank is None:
+                return extra
+            # the rules stay top-level items, so each is still trimmed to the
+            # page's interior
+            rules = list(pblank) if isinstance(pblank, (list, tuple)) else [pblank]
+            return [*rules, *extra]
 
         # (the last element: which page of its table it is, 1, 2, ...)
         return [(r, nm, materialised, page_blank(r), None, None, k, _column_page_value(r, nm))

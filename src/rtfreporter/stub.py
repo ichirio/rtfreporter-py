@@ -20,7 +20,8 @@ _NBSP = " "
 
 
 def _resolve_group_summary(group_summary) -> set[str]:
-    """Resolve the ``group_summary`` argument to a set of active modes."""
+    """Resolve the ``group_summary`` argument to a set of active modes (R
+    ``.resolve_group_summary()``): ``""`` or another type stops, as in R."""
     if group_summary is None:
         return set()
     head = ('`group_summary` must be a subset of c("empty", "parent") '
@@ -97,14 +98,14 @@ def stub_cols(
         raise ValueError("`label_span` must be True or False.")
     if layout == "columns":
         if label_span:
-            raise ValueError('`label_span` applies to layout="merged" only; with '
-                             'layout="columns" the group value stays in its own column.')
+            raise ValueError('`label_span` applies to layout = "merged" only; with '
+                             'layout = "columns" the group value stays in its own column.')
         if label is not None:
             raise ValueError('`label` names the merged stub column, which '
-                             'layout="columns" does not create.')
+                             'layout = "columns" does not create.')
 
     names, rows = _coerce_data(data)
-    idx = _resolve_indices(vars, names)
+    idx = _resolve_indices(vars, names, "vars")
     if len(set(idx)) != len(idx):
         raise ValueError("`vars` must name distinct columns.")
     if len(idx) < 2:

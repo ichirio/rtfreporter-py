@@ -49,7 +49,7 @@ _DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Su
 
 
 def _check_program(program, arg: str = "program"):
-    if program is not None and not isinstance(program, str):
+    if program is not None and (not isinstance(program, str) or not program):
         raise ValueError(
             f"`{arg}` must be a single string: the path of the program that "
             "writes the file."

@@ -18,9 +18,12 @@ _DEFAULT_DPI = 96
 _UNSET: float = object()  # type: ignore[assignment]
 
 
-def _read_png_dims(raw: bytes) -> tuple[int, int]:
-    if len(raw) < 24 or raw[:8] != b"\x89PNG\r\n\x1a\n":
-        raise ValueError("Not a valid PNG file.")
+def _read_png_dims(raw: bytes, path: str = "") -> tuple[int, int]:
+    # R .read_png_dims(): the messages are R's
+    if len(raw) < 24:
+        raise ValueError("File too short to be a valid PNG.")
+    if raw[:8] != b"\x89PNG\r\n\x1a\n" or raw[12:16] != b"IHDR":
+        raise ValueError(f"Not a PNG file (no PNG signature): {path}")
     width, height = struct.unpack(">II", raw[16:24])
     return width, height
 
@@ -61,7 +64,7 @@ def _read_jpeg_dims(raw: bytes) -> tuple[int, int]:
             i += seg_len + 2
         else:
             i += 1
-    raise ValueError("Could not locate the JPEG SOF marker.")
+    raise ValueError("Could not locate SOF marker to read JPEG dimensions.")
 
 
 def _read_jpeg_density(raw: bytes):
@@ -117,17 +120,19 @@ class Figure:
         with open(self.path, "rb") as fh:
             raw = fh.read()
         self._raw = raw
-        if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        # The type is the file's extension, as in R (rtfplot.R); R's EMF
+        # files are not embedded here (docs/r-differences.md).
+        ext = os.path.splitext(self.path)[1][1:].lower()
+        if ext not in ("png", "jpg", "jpeg"):
+            raise ValueError("rtfplot supports PNG and JPEG files only.")
+        if ext == "png":
             self.img_type = "png"
-            self.img_width, self.img_height = _read_png_dims(raw)
+            self.img_width, self.img_height = _read_png_dims(raw, self.path)
             density = _read_png_density(raw)
-        elif raw[:2] == b"\xff\xd8":
+        else:
             self.img_type = "jpeg"
             self.img_width, self.img_height = _read_jpeg_dims(raw)
             density = _read_jpeg_density(raw)
-        else:
-            # R: "rtfplot supports PNG, JPEG and EMF files only." (no EMF here)
-            raise ValueError("rtfplot supports PNG and JPEG files only.")
         if density is not None:
             self.dpi_x, self.dpi_y = density
         if self.align not in ("left", "center", "right"):

@@ -431,6 +431,8 @@ def listing_spec(cols, type="multiline", sep=None, spacer=None, spacer_rel_width
         if v is not None and not isinstance(v, bool):
             raise ValueError(f"`{nm}` must be True or False, or None.")
     if spacer_rel_width is not None and not (isinstance(spacer_rel_width, numbers.Real)
+                                             and not isinstance(spacer_rel_width, bool)
+                                             and math.isfinite(spacer_rel_width)
                                              and spacer_rel_width > 0):
         raise ValueError("`spacer_rel_width` must be a single positive number, or None.")
     if align is not None:
@@ -773,13 +775,29 @@ def fit_listing_widths(data, spec: ListingSpec, page=None, font: str | None = No
     labels = {**_attr_labels(data), **(labels or {})}
     if not (isinstance(header_lines, numbers.Real) and header_lines >= 1):
         raise ValueError("`header_lines` must be a single number >= 1, or math.inf.")
-    min_width = int(min_width)
-    if min_width < 1:
+    from ._fonts import check_font
+    from ._rtext import _is_whole
+
+    # R's checks, in R's order: whole numbers (6.5, "6" and True are not cut
+    # or coerced to one)
+    if not _is_whole(min_width) or min_width < 1:
         raise ValueError("`min_width` must be a single positive integer.")
+    min_width = int(min_width)
+    fs = font_size_half_points
+    if (isinstance(fs, bool) or not isinstance(fs, numbers.Real)
+            or (math.isfinite(fs) and fs != round(fs))):
+        raise ValueError("`font_size_half_points` must be a single positive integer "
+                         "(half-points).")
+    font = check_font(font, "font")
+    if isinstance(font, dict):
+        font = font.get("latin")
     if not (isinstance(probs, numbers.Real) and 0 <= probs <= 1):
         raise ValueError("`probs` must be a single number in [0, 1].")
     if total_width is None:
-        char_in = text_width_in("0", font=font, font_size_half_points=font_size_half_points)[0]
+        char_in = (text_width_in("0", font=font, font_size_half_points=fs)[0]
+                   if math.isfinite(fs) and fs > 0 else float("nan"))
+        if not math.isfinite(char_in) or char_in <= 0:
+            raise ValueError(f'Could not measure the width of one character in font "{font}".')
         total_width = int(math.floor(_writable_twips(page) / (char_in * 1440)))
     if (isinstance(total_width, bool) or not isinstance(total_width, numbers.Real)
             or not math.isfinite(total_width) or total_width != int(total_width)
