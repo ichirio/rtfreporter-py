@@ -323,3 +323,285 @@ def test_blank_rows_by_rule_adding_nothing():
     assert _attr(rr.set_blank_rows((["g", "v"], []),
                                    blank_rows=rr.blank_rows_by_rule("g", "."))) is None
     assert len(rr.rtftable(df, blank_rows=rr.blank_rows_by_rule("g", "^C")).blank_rows) == 1
+
+
+# ---- set_decimal_split() ------------------------------------------------------------
+
+# R: FT-TB5913 [FR-TB341]
+def test_set_decimal_split_stores_the_split_and_changes_only_the_rtf():
+    d = {"Item": ["a", "b"], "Mean": ["12.5", "3.25"], "SD": ["1.0", "0.5"]}
+    tb = rr.rtftable(d, col_rel_width=[1, 1, 1])
+    sp = rr.set_decimal_split(tb, cols=1)
+    assert isinstance(sp, rr.RtfTable)
+    assert sp.decimal_split["cols"] == [1]
+    assert tb.decimal_split is None
+    assert sp.rows == tb.rows
+    assert _col(sp, "Mean") == ["12.5", "3.25"]
+    a, b = dict(vars(sp)), dict(vars(tb))
+    a.pop("decimal_split")
+    b.pop("decimal_split")
+    assert a == b
+    assert str(sp) == str(tb)
+    r0, r1 = _render(tb), _render(sp)
+    assert r1[0] == r0[0]
+    assert len(_cx(r0[1])) == 3
+    assert _cx(r1[1]) == [3120, 4368, 6240, 9360]
+    assert _tx(r1[1]) == ["a", "12", ".5", "1.0"]
+    assert _tx(r1[2]) == ["b", "3", ".25", "0.5"]
+    assert _render(rr.set_decimal_split(sp, cols=None)) == r0
+    assert rr.set_decimal_split(sp, cols=None).decimal_split is None
+    ints = {"Item": ["a", "b"], "N": ["12", "345"]}
+    assert _render(rr.set_decimal_split(rr.rtftable(ints), cols=1)) == _render(rr.rtftable(ints))
+
+
+# R: FT-TB5914 [FR-TB349]
+def test_set_decimal_split_ratio():
+    def mk(v):
+        return rr.rtftable({"a": ["x", "y"][:len(v)], "v": v}, col_rel_width=[1, 1])
+
+    def edge(tb):
+        return _cx(_render(tb)[1])[1]
+    assert inspect.signature(rr.set_decimal_split).parameters["ratio"].default is None
+    assert edge(rr.set_decimal_split(mk(["1.5", "2.25"]), cols=1)) == 6552
+    assert edge(rr.set_decimal_split(mk(["1000.125", "20.5"]), cols=1)) == 6807
+    assert edge(rr.set_decimal_split(mk(["1000.5", "2.125"]), cols=1)) == 6807
+    assert rr.set_decimal_split(mk(["1.5"]), cols=1).decimal_split["ratio"] is None
+    for v in (["1.5", "2.25"], ["1000.125", "20.5"]):
+        assert edge(rr.set_decimal_split(mk(v), cols=1, ratio=0.3)) == 6084
+        assert edge(rr.set_decimal_split(mk(v), cols=1, ratio=0.75)) == 8190
+    assert rr.set_decimal_split(mk(["1.5"]), cols=1, ratio=0.3).decimal_split["ratio"] == 0.3
+    for bad in (0, 1, -0.2, 1.5, float("nan"), "x", [0.2, 0.3]):
+        assert _err(rr.set_decimal_split, mk(["1.5"]), cols=1, ratio=bad) == (
+            "`ratio` must be a single number strictly between 0 and 1."), bad
+    rr.set_decimal_split(mk(["1.5"]), cols=1, ratio=0.001)
+    rr.set_decimal_split(mk(["1.5"]), cols=1, ratio=0.999)
+
+
+# R: FT-TB5915 [FR-TB351]
+def test_set_decimal_split_decimal_mark():
+    assert inspect.signature(rr.set_decimal_split).parameters["decimal_mark"].default == "."
+    d = {"a": ["1,5", "12,25", "1,2,3"]}
+    assert rr.set_decimal_split(rr.rtftable(d), cols=0).decimal_split["decimal_mark"] == "."
+    assert _render(rr.set_decimal_split(rr.rtftable(d), cols=0)) == _render(rr.rtftable(d))
+    sp = rr.set_decimal_split(rr.rtftable(d), cols=0, decimal_mark=",")
+    assert sp.decimal_split["decimal_mark"] == ","
+    r = _render(sp)
+    assert _tx(r[1]) == ["1", ",5"]
+    assert _tx(r[2]) == ["12", ",25"]
+    assert _tx(r[3]) == ["1", ",2,3"]
+    assert _cx(r[2]) == [3744, 9360]
+    rd = _render(rr.set_decimal_split(rr.rtftable({"a": ["1.2.3"]}), cols=0))
+    assert _tx(rd[1]) == ["1", ".2.3"]
+    rm = _render(rr.set_decimal_split(rr.rtftable({"a": ["4::5"]}), cols=0, decimal_mark="::"))
+    assert _tx(rm[1]) == ["4", "::5"]
+    rp = _render(rr.set_decimal_split(rr.rtftable({"a": ["4|5", "n/a"]}), cols=0,
+                                      decimal_mark="|"))
+    assert _tx(rp[1]) == ["4", "|5"]
+    assert len(_cx(rp[2])) == 1
+    for bad in ("", [".", ","], 1):
+        assert _err(rr.set_decimal_split, rr.rtftable(d), cols=0, decimal_mark=bad) == (
+            "`decimal_mark` must be a single non-empty string."), bad
+
+
+# R: FT-TB5916 [FR-TB355]
+def test_set_decimal_split_max_chars():
+    from rtfreporter.decimal_split import split_ratio
+    assert inspect.signature(rr.set_decimal_split).parameters["max_chars"].default == 10
+
+    def one(v, **kw):
+        tb = rr.set_decimal_split(rr.rtftable({"a": [v]}), cols=0, **kw)
+        return _cx(_render(tb)[1])[0]
+    assert one("123.123456") == 3120
+    assert one("123.123456", max_chars=10) == 3120
+    assert one("123.123456", max_chars=9) == 2808
+    assert one("12345.123456") == 3900
+    assert one("12345.123456", max_chars=float("inf")) == 4011
+    assert one("12345.123456", max_chars=12) == 4011
+    assert one("12345.123456", max_chars=11.9) == 3900
+    assert split_ratio(3, 7, max_chars=10) == pytest.approx(4 / 12)
+    assert split_ratio(3, 8, max_chars=10) == pytest.approx(3 / 11)
+    assert split_ratio(3, 8, max_chars=11) == pytest.approx(4 / 13)
+    assert split_ratio(30, 40, max_chars=float("inf")) == pytest.approx(31 / 72)
+    assert split_ratio(30, 40) == pytest.approx(30 / 70)
+    assert rr.set_decimal_split(rr.rtftable({"a": ["1.5"]}), cols=0).decimal_split[
+        "max_chars"] == 10
+    assert rr.set_decimal_split(rr.rtftable({"a": ["1.5"]}), cols=0,
+                                max_chars=float("inf")).decimal_split["max_chars"] == float("inf")
+    for bad in (0, -1, float("nan"), [1, 2]):
+        assert _err(rr.set_decimal_split, rr.rtftable({"a": ["1.5"]}), cols=0,
+                    max_chars=bad) == "`max_chars` must be a single positive number (or inf).", bad
+
+
+# R: FT-TB5917 [FR-TB359]
+def test_decimal_split_cell_rule():
+    from rtfreporter.decimal_split import split_cells
+    x = ["<0.001", ">=1.5", "<=2.5", ">3.5", "~4.5", "+5.5", "-6.5", ".5", "7.5^{a}", "12.0*",
+         "5.2%", "100", "1.5.2", "<.", ".", "a1.5", "p<0.05", "n", "-", "3 (4)", ""]
+    left, right, split = split_cells(x)
+    assert split == [True] * 13 + [False] * 7 + [True]
+    assert left[:13] == ["<0", ">=1", "<=2", ">3", "~4", "+5", "-6", "", "7", "12", "5", "100",
+                         "1"]
+    assert right[:13] == [".001", ".5", ".5", ".5", ".5", ".5", ".5", ".5", ".5^{a}", ".0*",
+                          ".2%", "", ".5.2"]
+    assert left[13:20] == x[13:20]
+    assert right[13:20] == [""] * 7
+    assert (left[20], right[20]) == ("", "")
+    r = _render(rr.set_decimal_split(rr.rtftable({"a": ["<0.001", "5.2%", "100", "x"]}), cols=0))
+    assert _tx(r[1]) == ["<0", ".001"]
+    assert _tx(r[2]) == ["5", ".2%"]
+    assert _tx(r[3]) == ["100", ""]
+    assert _tx(r[4]) == ["x"]
+
+
+# R: FT-TB5918 [FR-TB360]
+def test_decimal_split_free_text_and_empty_cells():
+    d = {"a": ["p", "q", "r", "s", "t"], "v": ["3.45", "n (%)", "Placebo", "", None]}
+    tb = rr.rtftable(d, col_rel_width=[1, 1])
+    plain = _render(tb)
+    sp = _render(rr.set_decimal_split(tb, cols=1))
+    assert _cx(sp[1]) == [4680, 6552, 9360]
+    assert _tx(sp[1]) == ["p", "3", ".45"]
+    for i in (2, 3):
+        assert len(_cx(sp[i])) == 2
+        assert sp[i] == plain[i]
+    assert _tx(sp[2]) == ["q", "n (%)"]
+    assert _tx(sp[3]) == ["r", "Placebo"]
+    for i in (4, 5):
+        assert _cx(sp[i]) == [4680, 6552, 9360]
+        assert _tx(sp[i])[1:] == ["", ""]
+    f = {"a": ["p", "q", "r"], "v": ["n (%)", "", None]}
+    assert _render(rr.set_decimal_split(rr.rtftable(f), cols=1)) == _render(rr.rtftable(f))
+
+
+# R: FT-TB5919 [FR-TB362]
+def test_decimal_split_decided_per_page():
+    d = {"g": ["a", "b", "c", "d"], "v": ["1.5", "2.25", "10", "20"], "w": ["5", "6", "7.5", "8"]}
+    pages = rr.as_rtftables(d, split="rows", split_rows=[2])
+    assert len(pages) == 2
+    sp = rr.set_decimal_split(pages, cols=["v", "w"])
+    r1, r2 = _render(sp[0]), _render(sp[1])
+    assert len(_cx(r1[1])) == 4
+    assert _tx(r1[1]) == ["a", "1", ".5", "5"]
+    assert _tx(r1[2]) == ["b", "2", ".25", "6"]
+    assert len(_cx(r2[1])) == 4
+    assert _tx(r2[1]) == ["c", "10", "7", ".5"]
+    assert _tx(r2[2]) == ["d", "20", "8", ""]
+    assert sp[0].decimal_split["cols"] == [1, 2]
+    assert sp[1].decimal_split["cols"] == [1, 2]
+    d34 = {"g": ["c", "d"], "v": ["10", "20"]}
+    none = rr.set_decimal_split(rr.as_rtftables(d34), cols="v")
+    assert _render(none[0]) == _render(rr.as_rtftables(d34)[0])
+
+
+# R: FT-TB5920 [FR-TB365]
+def test_decimal_split_several_frames_and_paginate_cols():
+    d1 = {"a": ["x"], "v": ["1"]}
+    d2 = {"a": ["y"], "v": ["2.5"]}
+    r = _render(rr.set_decimal_split(rr.rtftable([d1, d2]), cols="v"))
+    rows = [ln for ln in r if len(_cx(ln)) == 3]
+    assert len(rows) == 2
+    assert _tx(rows[0]) == ["x", "1", ""]
+    assert _tx(rows[1]) == ["y", "2", ".5"]
+    none = rr.rtftable([d1, {"a": ["z"], "v": ["3"]}])
+    assert _render(rr.set_decimal_split(none, cols="v")) == _render(none)
+    x = {"P": ["a", "a"], "Q": ["b", "b"], "V1": ["1", "2.5"], "V2": ["3.1", "4"]}
+    for t0 in (rr.rtftable(x), rr.rtftable([x, x])):
+        pages = rr.paginate_cols(rr.set_decimal_split(t0, cols=[2, 3], ratio=0.3), at=3,
+                                 keep=[0, 1])
+        assert len(pages) == 2
+        assert pages[0].column_names == ["P", "Q", "V1"]
+        assert pages[1].column_names == ["P", "Q", "V2"]
+        for p in pages:
+            assert p.decimal_split["cols"] == [2]
+            assert p.decimal_split["ratio"] == 0.3
+
+        def body4(p):
+            return [ln for ln in _render(p) if len(_cx(ln)) == 4]
+        b1 = body4(pages[0])
+        assert _tx(b1[0]) == ["a", "b", "1", ""]
+        assert _tx(b1[1]) == ["a", "b", "2", ".5"]
+        b2 = body4(pages[1])
+        assert _tx(b2[0]) == ["a", "b", "3", ".1"]
+        assert _tx(b2[1]) == ["a", "b", "4", ""]
+
+
+# ---- auto_col_widths() ------------------------------------------------------------
+
+# R: FT-TB5921 [FR-TB370] (partial: see the text_width_in() note)
+def test_auto_col_widths_average_character_width():
+    sig = inspect.signature(rr.auto_col_widths).parameters
+    assert sig["font_size_half_points"].default == 18
+    assert sig["font"].default is None
+    d = {"a": ["i" * 20], "b": ["W" * 20]}
+    for f in ("Courier New", "Courier", "Not A Font", "Times New Roman"):
+        assert rr.auto_col_widths(d, font=f) == [2454, 2454], f
+    assert rr.auto_col_widths(d, font="Arial") == [2088, 2088]
+    assert rr.auto_col_widths(d, font="arial") == [2088, 2088]
+    # R's text_width_in() measures Arial per character from the AFM metrics
+    # (#740); Python's uses the average width, so R's i-vs-W lines are not
+    # ported (reported as a divergence)
+    assert rr.auto_col_widths(d, font_size_half_points=12) == [1732, 1732]
+    assert rr.auto_col_widths(d, font_size_half_points=18) == [2454, 2454]
+    assert rr.auto_col_widths(d, font_size_half_points=36) == [4620, 4620]
+    assert rr.auto_col_widths(d, font="Arial", font_size_half_points=36) == [3888, 3888]
+    old = rr.rtfreporter_options(font="Arial")
+    try:
+        assert rr.auto_col_widths(d) == [2088, 2088]
+        assert rr.auto_col_widths(d, font=None) == [2088, 2088]
+        assert rr.auto_col_widths(d, font="Courier New") == [2454, 2454]
+        rr.rtfreporter_options(font="Courier New")
+        assert rr.auto_col_widths(d) == [2454, 2454]
+    finally:
+        rr.rtfreporter_options(**old)
+
+
+# ---- header_map(), add_cont_label() ------------------------------------------------
+
+# R: FT-TB5922 [FR-TB252] (0-based page / row / cell / from / to)
+def test_header_map_of_a_table_or_a_list():
+    d = {"p": ["u", "v"], "k": [1, 2]}
+    t1 = rr.rtftable(d, col_header=[[rr.col_cell([0, 1], "Top")], ["p", "k"]])
+    t2 = rr.rtftable(d, col_header=["P", "K"])
+    one = rr.header_map(t1)
+    assert [r["page"] for r in one] == [0, 0, 0]
+    assert [r["row"] for r in one] == [0, 1, 1]
+    assert [r["cell"] for r in one] == [0, 0, 1]
+    assert [r["from"] for r in one] == [0, 0, 1]
+    assert [r["to"] for r in one] == [1, 0, 1]
+    assert [r["text"] for r in one] == ["Top", "p", "k"]
+    assert all(r["name"] is None for r in one)
+    assert rr.header_map([t1]) == one
+    t1.name, t2.name = "A", "B"
+    both = rr.header_map([t1, t2])
+    assert [r["page"] for r in both] == [0, 0, 0, 1, 1]
+    assert [r["name"] for r in both] == ["A", "A", "A", "B", "B"]
+    assert [r["text"] for r in both] == ["Top", "p", "k", "P", "K"]
+    assert [r["row"] for r in both] == [0, 1, 1, 0, 0]
+    pages = rr.as_rtftables({"g": ["a", "b"], "v": [1, 2]}, split="rows", split_rows=[1],
+                            col_header=["G", "V"])
+    hp = rr.header_map(pages)
+    assert [r["page"] for r in hp] == [0, 0, 1, 1]
+    assert [r["text"] for r in hp] == ["G", "V", "G", "V"]
+
+
+# R: FT-TB5923 [FR-TB260] (R's factor column and row names have no Python form)
+def test_add_cont_label_prepends_one_row():
+    df = {"g": ["B", "B"], "n": [3.0, 4.0], "i": [1, 2], "l": [True, False], "s": ["x", "y"]}
+    out = rr.add_cont_label(df, "Group B")
+    assert len(out.rows) == 3
+    assert out.column_names == list(df)
+    assert _col(out, "g") == ["Group B (Cont.)", "B", "B"]
+    assert _col(out, "s") == ["", "x", "y"]
+    assert _col(out, "n") == [None, 3.0, 4.0]
+    assert _col(out, "i") == [None, 1, 2]
+    assert _col(out, "l") == [None, True, False]
+    assert _col(out, "n")[1:] == df["n"]
+    assert _col(rr.add_cont_label(df, "B", cont_label=" (cont'd)"), "g")[0] == "B (cont'd)"
+    assert _col(rr.add_cont_label(df, "B", cont_label=""), "g")[0] == "B"
+    by_idx = rr.add_cont_label(df, "Lbl", col=4)
+    assert _col(by_idx, "s") == ["Lbl (Cont.)", "x", "y"]
+    assert _col(by_idx, "g") == ["", "B", "B"]
+    assert rr.add_cont_label(df, "Lbl", col="s").rows == by_idx.rows
+    assert _err(rr.add_cont_label, df, "B", col="nope") == "`col` 'nope' not found in `data`."
+    assert _err(rr.add_cont_label, df, "B", col=8) == "`col` index 8 out of range (0..4)."
+    assert _err(rr.add_cont_label, df, ["A", "B"]) == "`label` must be a single string."

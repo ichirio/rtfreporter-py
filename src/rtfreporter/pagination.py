@@ -265,10 +265,20 @@ def add_cont_label(data: Frame, label: str | None = None, cont_label: str = " (C
     chunk = as_frame(data)
     if not isinstance(label, str):
         raise TypeError("`label` must be a single string.")
-    from .table import _resolve_col
-
-    j = _resolve_col(col, chunk.column_names)
-    cont_row: list[Any] = ["" for _ in chunk.column_names]
+    names = chunk.column_names
+    if isinstance(col, str):
+        if col not in names:
+            raise ValueError(f"`col` '{col}' not found in `data`.")
+        j = names.index(col)
+    else:
+        j = int(col)
+        if not 0 <= j < len(names):
+            raise ValueError(f"`col` index {j} out of range (0..{len(names) - 1}).")
+    # every other cell empty: "" in a text column, None (R's NA) otherwise
+    cont_row: list[Any] = [
+        "" if all(r[k] is None or isinstance(r[k], str) for r in chunk.rows)
+        and any(isinstance(r[k], str) for r in chunk.rows) else None
+        for k in range(len(names))]
     cont_row[j] = f"{label}{cont_label}"
     return Frame(
         chunk.column_names,
