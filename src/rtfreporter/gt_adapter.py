@@ -947,7 +947,7 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 2) -> GTResult:
                 continue
             label = _add_mark(_flatten_label(gid),
                               (fmarks or {}).get("group", {}).get(gid))
-            out_rows.append([label] + [None] * (stub_off + len(default_vars) - 1))
+            out_rows.append([label] + [""] * (stub_off + len(default_vars) - 1))  # R: ""
             summ = _group_summary_rows(gt, gid) if has_stub else []
             _put_summary_rows(out_rows, summ, "top", gid, default_vars, fmarks)
             for (data_idx, rowname, indent) in by_group[gid]:

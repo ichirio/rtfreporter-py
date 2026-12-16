@@ -1630,6 +1630,11 @@ def as_rtftables(
             else:
                 drop_cols = ([drop_cols] if isinstance(drop_cols, (str, int)) else list(drop_cols)) + [rec]
 
+    if header_sep is not None and not (
+            isinstance(header_sep, str)
+            or (isinstance(header_sep, (list, tuple))
+                and all(isinstance(v, str) for v in header_sep))):
+        raise ValueError("`header_sep` must be None or a list of separators.")
     coerced = _coerce_input(x, read_meta, header_sep, index)
     if listing_meta is not None:
         coerced.auto_header = [HeaderRow(kind="labels", labels=listing_meta["col_header"])]
