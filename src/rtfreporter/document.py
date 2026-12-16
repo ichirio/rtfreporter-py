@@ -692,6 +692,8 @@ def _cut_table(tbl: RtfTable, k: int) -> list[RtfTable]:
     """Rows 1..k and k+1..n of a table: the same columns, headers, widths and
     styles; the body rows, their cell styles and the blank rows divided (a
     blank row at the cut is dropped).  R ``.rtftable_cut()``."""
+    if tbl.is_multi:
+        raise ValueError("only a table of one data frame is cut.")
     n = len(tbl.rows)
     if k < 1 or k >= n:
         raise ValueError("the cut is within the rows: 1 to n - 1.")

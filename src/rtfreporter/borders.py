@@ -95,6 +95,11 @@ class BorderSide:
             raise ValueError("`width` must be a positive integer (twips).")
         _check_color(self.color)
 
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_border_line>)`` writes."""
+        col = f", color={self.color}" if self.color is not None else ""
+        return f"<rtf_border_line: {self.style}, {self.width} twips{col}>"
+
     def plot(self, ax=None):
         """A swatch of the line (R ``plot.rtf_border_line()``). Needs matplotlib; returns the Axes."""
         from ._print import plot_border_side
@@ -169,6 +174,20 @@ class Border:
     def is_empty(self) -> bool:
         return all(getattr(self, slot) is None for slot in BORDER_SLOTS)
 
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_border>)`` writes: inside_h / inside_v only
+        when set."""
+        out = ["<rtf_border>"]
+        for slot in BORDER_SLOTS:
+            v = getattr(self, slot)
+            if v is None:
+                if slot not in ("inside_h", "inside_v"):
+                    out.append(f"  {slot:<8s}: none")
+            else:
+                col = f", color={v.color}" if v.color is not None else ""
+                out.append(f"  {slot:<8s}: {v.style}, {v.width} twips{col}")
+        return "\n".join(out)
+
     def plot(self, ax=None):
         """Which edges carry a border (R ``plot.rtf_border()``). Needs matplotlib; returns the Axes."""
         from ._print import plot_border
@@ -195,6 +214,31 @@ class TableBorder:
     outer: Border | None = None
     inside_h: BorderSide | None = None
     inside_v: BorderSide | None = None
+
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_table_border>)`` writes."""
+        out = ["<rtf_table_border>"]
+        for zone in TABLE_BORDER_ZONES:
+            b = getattr(self, zone)
+            if b is None:
+                out.append(f"  {zone:<10s}: none")
+                continue
+            sides = []
+            for slot in BORDER_SLOTS:
+                v = getattr(b, slot)
+                sides.append("none" if v is None else f"{v.style}/{v.width}"
+                             + (f"/{v.color}" if v.color is not None else ""))
+            extra = (f" IH={sides[4]} IV={sides[5]}"
+                     if sides[4] != "none" or sides[5] != "none" else "")
+            out.append(f"  {zone:<10s}: T={sides[0]} B={sides[1]} L={sides[2]} "
+                       f"R={sides[3]}{extra}")
+        if self.outer is not None:
+            out.append("  outer     : <rtf_border>")
+        for nm in ("inside_h", "inside_v"):
+            v = getattr(self, nm)
+            if v is not None:
+                out.append(f"  {nm:<10s}: {v.style}, {v.width} twips")
+        return "\n".join(out)
 
     def plot(self, ax=None):
         """Which zone gives which border (R ``plot.rtf_table_border()``). Needs matplotlib; returns the Axes."""
