@@ -1601,6 +1601,16 @@ def as_rtftables(
     _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
                        blank_row_first, blank_row_end, count_blank_rows)
     check_flag(auto_width, "auto_width")
+    # read_meta / header_sep checked for every source, as R
+    if read_meta is not None and not isinstance(read_meta, bool) and not (
+            isinstance(read_meta, str) or (isinstance(read_meta, (list, tuple))
+                                           and all(isinstance(t, str) for t in read_meta))):
+        raise ValueError("`read_meta` must be False/True or a list of token names.")
+    if header_sep is not None and not (
+            isinstance(header_sep, str) or (isinstance(header_sep, (list, tuple))
+                                            and all(s is None or isinstance(s, str)
+                                                    for s in header_sep))):
+        raise ValueError("`header_sep` must be None or a list of separators.")
     if group_col is not None and isinstance(group_col, (list, tuple)) and len(group_col) != 1:
         raise ValueError("`group_col` must be one column, by name or position, or None.")
     if na is None:

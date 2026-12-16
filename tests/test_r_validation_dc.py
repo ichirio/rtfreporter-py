@@ -124,7 +124,8 @@ def test_band_cells_by_name_and_the_band_rule():
     assert "\\ql\\li0\\ri0 FL\\cell\\qc\\li0\\ri0 FC\\cell\\qr\\li0\\ri0 FR\\cell" in f
     with pytest.raises((TypeError, ValueError)) as e:
         rr.rtf_header({"left": "x"})
-    assert str(e.value) == ("`rtf_header()` row 0: a cell may only be named l, c or r "
+    # the row counted from 1, as the band's other row messages count it
+    assert str(e.value) == ("`rtf_header()` row 1: a cell may only be named l, c or r "
                             "(left, centre, right); got 'left'.  e.g. "
                             '{"l": "Protocol", "r": "Page {AUTO_PAGE}"}.')
     with pytest.raises((TypeError, ValueError)) as e:

@@ -206,10 +206,10 @@ CW = "^`column_widths_twips` values must be positive whole numbers"
     E("row_title", "NA", NA, "^`row_title` must be None, an integer vector, or column names"),
     E("border", "another case", "TFL", "^`border` must be"),
     E("border", "NA", NA, "^`border` must be"),
-    # a blank row's position k is "after row k", as R's
+    # .blank_rows keeps R's numbering: 0 before the first row, k after row k
     C("blank_rows", "0", rr.BEFORE_FIRST, "ok", chk=lambda o: o.blank_rows == [0]),
     C("blank_rows", "-1", rr.AFTER_LAST, "ok", chk=lambda o: o.blank_rows == [2]),
-    E("blank_rows", "n + 1", 3, "^`blank_rows` position 3 out of range"),
+    E("blank_rows", "n", 2, "^`blank_rows` position 2 out of range"),
     # R's NA is no number, "Unrecognised `blank_rows` specification"; Python's
     # nan is a float, refused as not whole
     E("blank_rows", "NA", NA, "^`blank_rows` positions must be whole numbers"),

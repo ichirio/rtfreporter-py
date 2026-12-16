@@ -829,7 +829,8 @@ def render_header_footer(
     # Width: the absolute `width_twips` wins (the legacy form), then the shared
     # `width` vocabulary, then the writable width.  A header/footer band has no
     # table body above it, so "content" resolves to the writable width too.
-    if hf.width_twips is not None:
+    # `width_twips = 0` is "not set" (a band of no width cannot be read), as R
+    if hf.width_twips is not None and int(hf.width_twips) > 0:
         width = int(hf.width_twips)
     elif hf.width is not None:
         width = resolve_block_width(hf.width, writable, writable, default="page")

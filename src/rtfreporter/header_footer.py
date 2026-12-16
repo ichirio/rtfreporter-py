@@ -24,11 +24,11 @@ from .config import _UNSET
 Row = dict
 
 
-def _normalize_row(row, verb: str = "rtf_header", i: int = 0) -> dict:
+def _normalize_row(row, verb: str = "rtf_header", i: int = 1) -> dict:
     """Normalise one header/footer row to a dict of position -> text.
 
-    ``verb`` and ``i`` (the 0-based row) name the row in R's message for a
-    cell key that is not l, c or r.
+    ``verb`` and ``i`` name the row in R's message for a cell key that is not
+    l, c or r (counted from 1, as the band's other row messages are).
     """
     if row is None:
         return {"c": ""}
@@ -109,7 +109,7 @@ def _styled_row(row: dict, fn: str, i: int) -> dict:
     ``.check_hf_row_names()``): its height, colour, border and emphasis."""
     from .element_style import check_row_height
 
-    out = {"columns": _normalize_row(row["columns"], fn, i - 1)}
+    out = {"columns": _normalize_row(row["columns"], fn, i)}
     h = check_row_height(row.get("row_height_twips"),
                          f"{fn}()` row {i}'s `row_height_twips")
     if h is not None:
@@ -182,7 +182,7 @@ class HeaderFooter:
 
         verb = "rtf_footer" if self.is_footer else "rtf_header"
         self.rows = [_styled_row(r, verb, i) if is_styled_row(r)
-                     else _normalize_row(r, verb, i - 1)
+                     else _normalize_row(r, verb, i)
                      for i, r in enumerate(self.rows, start=1)]
         self.width = check_block_width(self.width, f"{verb}(width)")
         self.font_size_half_points = check_font_size(

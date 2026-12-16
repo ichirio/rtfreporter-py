@@ -1527,7 +1527,7 @@ def _broadcast_blocks(blocks, n: int, require_list: bool = False,
     """Normalise a ``titles`` / ``footnotes`` argument to length ``n`` or
     ``None`` (R ``.rtf_block_texts()``; ``require_list``: rtf_titles() /
     rtf_footnotes(), whose messages count the document's pages)."""
-    if blocks is None:
+    if blocks is None and not require_list:
         return None
     if isinstance(blocks, str):
         # one line: one block common to every page (R's character vector, #594)
