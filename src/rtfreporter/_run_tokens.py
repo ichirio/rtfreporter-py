@@ -261,18 +261,25 @@ def current_tokens():
 
 def _substitute_user_tokens(out: str, tokens=None) -> str:
     """Fill them in text that is already RTF-escaped (a token reads ``\\{STUDY\\}``)."""
-    from ._escape import escape
-
     for nm, val in (tokens or {}).items():
         tok = "\\{" + nm + "\\}"
         if tok in out:
-            out = out.replace(tok, escape(val))
+            out = out.replace(tok, _token_value(val))
     return out
 
 
 #: Marks a filled value's braces, so no later substitution reads a ``{PAGE}``
 #: in a value as a token (R ``.TOKEN_VALUE_MARK``).
 _VALUE_MARK = "\x05"
+
+
+def _token_value(x) -> str:
+    """A token's value as text: RTF-escaped, its braces marked, so a value is
+    written as it is (R ``.token_value()``)."""
+    from ._escape import escape
+
+    v = escape(x).replace("\\{", "\\{" + _VALUE_MARK)
+    return v.replace("\\}", _VALUE_MARK + "\\}")
 
 
 def _as_page_values(x):
@@ -320,9 +327,7 @@ def _substitute_column_tokens(out: str) -> str:
             continue
         tok = "\\{" + escape(nm) + "\\}"
         if tok in out:
-            v = escape(val).replace("\\{", "\\{" + _VALUE_MARK)
-            v = v.replace("\\}", _VALUE_MARK + "\\}")
-            out = out.replace(tok, v)
+            out = out.replace(tok, _token_value(val))
     return out
 
 
@@ -408,10 +413,10 @@ def substitute_run_tokens(out: str) -> str:
                 "the program as a script (python prog.py)."
             )
         # the longer tokens first: {PROGRAM_FULL} is never read as {PROGRAM}
-        out = out.replace(r"\{PROGRAM_FULL\}", escape(_full_path(prog)))
-        out = out.replace(r"\{PROGRAM_NAME\}", escape(_basename(prog)))
-        out = out.replace(r"\{PROGRAM_DIR\}", escape(_dirname(prog)))
-        out = out.replace(r"\{PROGRAM\}", escape(prog))
+        out = out.replace(r"\{PROGRAM_FULL\}", _token_value(_full_path(prog)))
+        out = out.replace(r"\{PROGRAM_NAME\}", _token_value(_basename(prog)))
+        out = out.replace(r"\{PROGRAM_DIR\}", _token_value(_dirname(prog)))
+        out = out.replace(r"\{PROGRAM\}", _token_value(prog))
     if r"\{DATETIME" in out:
         time = _CTX["time"]
         dflt = _opt("datetime_format")

@@ -157,8 +157,8 @@ def test_row_groups_as_indented_stub(base_df):
     stub = [r[0] for r in tbl.rows]
     # Group label rows are un-indented; children by two no-break spaces (R).
     assert stub == ["A", "\u00a0\u00a0x", "\u00a0\u00a0y", "B", "\u00a0\u00a0z"]
-    # Group-label rows blank their non-stub cells.
-    assert tbl.rows[0][1:] == [None, None]
+    # Group-label rows blank their non-stub cells: "" as R reads them.
+    assert tbl.rows[0][1:] == ["", ""]
 
 
 def test_row_groups_preserve_group_order():
