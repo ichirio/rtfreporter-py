@@ -648,9 +648,11 @@ def render_rtftable(
     lines: list[str] = []
     offset = 0
     for sec in tbl.sections():
+        # AFTER_LAST of several data frames (-1): after each one's last row
+        blank_set = {sec.nrows if b == -1 else b for b in tbl.blank_rows}
         lines += _render_section(
             sec, cellx, border, col_spec, hdr_h, data_h, blank_h,
-            set(tbl.blank_rows), pad_l, pad_r, valign_cmd, tbl.table_align,
+            blank_set, pad_l, pad_r, valign_cmd, tbl.table_align,
             color_index_map, eff_markup, fs_cmd, dsplit=dsplit, row_offset=offset,
         )
         offset += sec.nrows

@@ -1638,7 +1638,12 @@ def as_rtftables(
         raise ValueError("`group_col` must be one column, by name or position, or None.")
     if na is None:
         na = ""                      # R: NULL -> ""
-    is_list = isinstance(x, (list, tuple)) and not (x and isinstance(x[0], dict))
+    # a list of dicts of scalars is records, one table; a dict of columns is
+    # a frame, so a list of them is several
+    from .table import _is_frame_like
+
+    is_list = isinstance(x, (list, tuple)) and not (
+        x and isinstance(x[0], dict) and not _is_frame_like(x[0]))
     # a dict of data frames is R's named list: each input's pages take its
     # name (R #116); a dict of columns has no frame among its values
     named = (isinstance(x, dict) and bool(x)

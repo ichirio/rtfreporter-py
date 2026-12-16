@@ -556,6 +556,10 @@ def _span_header_row(row, names: list[str]) -> HeaderRow:
     empty cell -- one per run of uncovered columns -- so each column is
     covered exactly once."""
     spans = []
+    # R (rtftable.R) leaves a row whose first cell is a legacy
+    # list(from =, to =, label =) cell as it is: a column no cell covers is
+    # not filled, and renders as an empty left-aligned cell.
+    legacy = bool(row) and _is_legacy_cell(row[0])
     for cell in row:
         if _is_legacy_cell(cell):
             cell = dict(cell)
@@ -572,11 +576,11 @@ def _span_header_row(row, names: list[str]) -> HeaderRow:
         if c.start < nxt:
             raise ValueError(f"`pos` {c.start}-{c.end} overlaps the previous cell "
                              f"(which ended at column {nxt - 1}).")
-        if c.start > nxt:
+        if c.start > nxt and not legacy:
             out.append(SpanCell(nxt, c.start - 1, ""))
         out.append(c)
         nxt = c.end + 1
-    if names and nxt < len(names):
+    if names and nxt < len(names) and not legacy:
         out.append(SpanCell(nxt, len(names) - 1, ""))
     return HeaderRow(kind="spanning", spans=out)
 
@@ -1551,8 +1555,8 @@ def _section_header(h, ncols, names) -> list[HeaderRow]:
 
 def _multi_blank_rows(blank_rows) -> list[int]:
     """Blank rows of a table of several data frames: positions only, applied
-    within each (R multi-DF ``blank_rows``).  ``AFTER_LAST`` is kept and, as
-    in R (its ``-1``), writes nothing there."""
+    within each (R multi-DF ``blank_rows``).  ``AFTER_LAST`` is kept as
+    ``-1``: after the last row of each (R #1196)."""
     from .blank_rows import AFTER_LAST, BEFORE_FIRST, BlankRowsByChange, BlankRowsByRule
 
     if blank_rows is None:
