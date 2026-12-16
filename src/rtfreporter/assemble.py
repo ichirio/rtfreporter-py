@@ -21,6 +21,7 @@ from __future__ import annotations
 import csv
 import inspect
 import math
+import numbers
 import os
 import re
 from dataclasses import dataclass
@@ -57,6 +58,11 @@ def _toc_heading(label: str, level: int = 1) -> TocHeading:
 def _toc_entry(label: str, file=None, level: int = 2, number=None) -> TocEntry:
     """``number``: the "Table N" the file's title reader found, for the
     hanging style's split of the label (R ``.toc_entry()``)."""
+    if label is None or (isinstance(label, (list, tuple)) and len(label) != 1) or (
+            isinstance(label, float) and label != label):
+        raise ValueError("A TOC entry's `label` must be a single string, not NA.")
+    if isinstance(label, (list, tuple)):
+        label = label[0]
     return TocEntry(label=str(label), file=file, level=int(level), number=number)
 
 
@@ -339,6 +345,29 @@ _TOC_PAGE_LINES = [
 ]
 
 
+_COVER_FIELDS = ("title", "subtitle", "date", "version", "meta")
+
+
+def _check_cover(cover) -> None:
+    """``cover``: ``None`` or a dict of the fields title, subtitle, date,
+    version (each one string, or ``None``) and meta (strings) (R
+    ``.check_assemble_args()``)."""
+    if cover is None:
+        return
+    if not isinstance(cover, dict) or not all(k in _COVER_FIELDS for k in cover):
+        raise ValueError("`cover` must be None or a dict with the keys title, subtitle, "
+                         "date, version and meta.")
+    for f in _COVER_FIELDS[:4]:
+        v = cover.get(f)
+        if v is not None and isinstance(v, (list, tuple, dict, set)):
+            raise ValueError(f"`cover.{f}` must be a single string.")
+    meta = cover.get("meta")
+    if meta is not None and (isinstance(meta, dict) or (
+            isinstance(meta, (list, tuple))
+            and any(isinstance(m, (list, tuple, dict, set)) for m in meta))):
+        raise ValueError("`cover.meta` must be a character vector (a list of strings).")
+
+
 def _build_cover_section(cover: dict) -> list[str]:
     blocks = [
         "\\sectd\\sbkpage\\lndscpsxn",
@@ -356,9 +385,13 @@ def _build_cover_section(cover: dict) -> list[str]:
     if cover.get("version"):
         blocks.append(f"{{\\pard\\qc\\fs22 {_toc_escape(cover['version'])}\\par}}")
     meta = cover.get("meta")
+    if isinstance(meta, str):
+        meta = [meta]
     if meta:
         blocks.append("{\\pard\\fs18\\par}")
         for line in meta:
+            if line is None or (isinstance(line, float) and line != line):
+                continue
             blocks.append(f"{{\\pard\\qc\\fs20 {_toc_escape(line)}\\par}}")
     return blocks
 
@@ -394,13 +427,13 @@ def _toc_hanging(item: dict) -> int:
     h = item.get("hanging")
     if h is True:
         return 720
-    if isinstance(h, (int, float)) and not isinstance(h, bool):
+    if isinstance(h, numbers.Real) and not isinstance(h, bool):
         return int(h)
     return 0
 
 
 def _is_number(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return isinstance(v, numbers.Real) and not isinstance(v, bool)
 
 
 def _toc_style(x=None, where: str = "toc_style") -> dict:
@@ -712,7 +745,8 @@ def _build_toc_section(toc_entries, bookmarks, toc_title, toc_leader="dot",
             # one left stop, at the hang: where every wrapped line starts (R #1068)
             tabs = f"\\tx{indent + hang}"
         pg = 1
-        if entry_pages is not None and e["file_idx"] < len(entry_pages):
+        if (entry_pages is not None and e["file_idx"] < len(entry_pages)
+                and entry_pages[e["file_idx"]] is not None):
             pg = int(entry_pages[e["file_idx"]])
         lines.append(
             f"{{\\pard{indent_cmd}{ri_cmd}{_toc_char_cmd(style['entry'])}{tabs}"
@@ -831,6 +865,7 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
         raise TypeError("assemble_rtf() needs `output_file`.")
     toc_leader = match_arg(toc_leader, ("dot", "none"), "toc_leader")
     _check_toc_title(toc_title)
+    _check_cover(cover)
     toc_style = _toc_style(_resolve(toc_style, "toc_style"))
     input_files = list(input_files) if input_files is not None else []
     if len(input_files) < 2:

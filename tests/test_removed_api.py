@@ -65,7 +65,7 @@ def test_set_blank_rows_and_add_cont_label_take_data():
     assert rr.set_blank_rows(data, "between_groups", group_col="g").blank_rows == new.blank_rows
     assert new.blank_rows == [1]
     lab = rr.add_cont_label(data=data, label="a")
-    assert lab.rows[0] == ["a (Cont.)", None]  # a number column: None (R: NA)
+    assert lab.rows[0] == ["a (Cont.)", None]      # R: NA in the numeric column v
 
 
 def test_spanning_row_is_the_first_col_header_row():

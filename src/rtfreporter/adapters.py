@@ -14,6 +14,9 @@ and ``R/paginate.R``.  Turns a pandas DataFrame (core), a polars DataFrame, a
 
 from __future__ import annotations
 
+import contextvars
+import functools
+import numbers
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -180,23 +183,32 @@ def _split_names_to_col_header(names: list[str], seps) -> list[HeaderRow] | None
 # ============================================================================
 
 
-def _resolve_index(ref, names: list[str]) -> int:
+def _resolve_index(ref, names: list[str], arg: str | None = None) -> int:
+    """A column name or 0-based position; ``arg`` names the argument in R's
+    messages (R ``.resolve_col_indices()``)."""
     if isinstance(ref, str):
         if ref not in names:
+            if arg is not None:
+                raise ValueError(f"`{arg}` column '{ref}' not found in the table.")
             raise ValueError(f"Unknown column name {ref!r}.")
         return names.index(ref)
     idx = int(ref)
     if idx < 0 or idx >= len(names):
+        if arg is not None:
+            raise ValueError(f"`{arg}` index {idx} out of range (0..{len(names) - 1}).")
         raise ValueError(f"Column index {idx} out of range.")
     return idx
 
 
-def _resolve_indices(refs, names) -> list[int]:
+def _resolve_indices(refs, names, arg: str | None = None) -> list[int]:
     if refs is None:
         return []
-    if isinstance(refs, (str, int)):
+    if isinstance(refs, (str, int, float)):
         refs = [refs]
-    return [_resolve_index(r, names) for r in refs]
+    if arg is not None:
+        # a whole position or a name: True or 1.5 stops (R .resolve_col_indices())
+        refs = [check_col_ref(r, len(names), f"`{arg}`") for r in refs]
+    return [_resolve_index(r, names, arg) for r in refs]
 
 
 # ============================================================================
@@ -264,7 +276,7 @@ def _sort_rows(rows, sort_idx, sort_desc, levels=None):
 
 
 def _sort_key(v):
-    if isinstance(v, (int, float)) and not isinstance(v, bool):
+    if isinstance(v, numbers.Real) and not isinstance(v, bool):
         return (0, v)
     return (0, str(v))
 
@@ -329,7 +341,7 @@ def _collapse_repeats(rows, collapse_idx, record=None):
             dup = [d or rdup[run[i]] for i, d in enumerate(dup)]
         for i, d in enumerate(dup):
             if d:
-                out[i][c] = ""
+                out[i][c] = None  # R: NA
     return out
 
 
@@ -400,10 +412,8 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
     if split == "by_value":
         # One page per group; a group longer than max_rows is force-split the
         # way group_force splits it, and every page keeps the group's name.
-        if group_idx is not None:
-            _, labels, headers = _group_info(rows, group_idx, group_mode)
-        else:
-            labels, headers = [""] * n, [i == 0 for i in range(n)]
+        # group_col None is column 0 (R), so its value heads a continuation
+        _, labels, headers = _group_info(rows, group_idx, group_mode)
         groups: list[tuple[Any, list[int]]] = []
         if group_mode in (None, "value"):
             buckets: dict[Any, list[int]] = {}
@@ -420,9 +430,14 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
             name = str(key) if key not in (None, "") else f"group_{g}"
             grp = [rows[i] for i in idx]
             if max_rows and len(grp) > max_rows:
+                # A value's rows gathered from several runs are ONE group: its
+                # first row is its only header (R .split_by_value()); a later
+                # run's header would read as a group starting mid-page.
+                hd = ([k == 0 for k in range(len(idx))] if group_mode in (None, "value")
+                      else [headers[i] for i in idx])
                 sub = _split_group_force(
                     grp, {"id": [g] * len(idx), "label": [labels[i] for i in idx],
-                          "headers": [headers[i] for i in idx], "no_cont": no_cont},
+                          "headers": hd, "no_cont": no_cont},
                     max_rows, cont_label, cont_col, min_group_rows,
                 )
                 pages.extend((p, name) for p in sub)
@@ -432,7 +447,7 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
 
     if split in ("group_safe", "group_force"):
         if not max_rows:
-            raise ValueError(f'`max_rows` is required for split="{split}".')
+            raise ValueError(f'`max_rows` is required when split = "{split}".')
         # `info`: the groups of the whole body, where the rows here are what
         # first_rows left of it
         info = _as_info(info if info is not None
@@ -451,7 +466,7 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
 
 def _check_first_rows(first_rows, fn="rtf_tables"):
     """``first_rows``: a whole number of rows, 1 or more (R ``.check_first_rows()``)."""
-    ok = (isinstance(first_rows, (int, float)) and not isinstance(first_rows, bool)
+    ok = (isinstance(first_rows, numbers.Real) and not isinstance(first_rows, bool)
           and first_rows == first_rows and first_rows not in (float("inf"), float("-inf"))
           and first_rows == int(first_rows) and 1 <= first_rows <= 2147483647)
     if not ok:
@@ -500,7 +515,7 @@ def _paginate_after_first_rows(rows, group_keys, split, split_rows, max_rows,
     record_idx = rec_idx if not no_cont else None
     if grouped:
         if not max_rows:
-            raise ValueError(f'`max_rows` is required for split="{split}".')
+            raise ValueError(f'`max_rows` is required when split = "{split}".')
         # A group split reads the groups on the whole body, so the rest knows
         # whether it opens inside the group the first page cut (R #856).
         gid, labels, headers = (list(v) for v in _group_info(rows, group_idx, group_mode))
@@ -1358,9 +1373,8 @@ def _expand_between_groups(blank_rows, group_idx, group_by="auto"):
         return None
     if isinstance(blank_rows, str):
         if blank_rows != BETWEEN_GROUPS:
-            raise ValueError(
-                f"`blank_rows` string must be {BETWEEN_GROUPS!r}; got {blank_rows!r}."
-            )
+            # R .paginate_df(): "Unrecognised `blank_rows` entry: <entry>"
+            raise ValueError(f"Unrecognised `blank_rows` entry: {blank_rows}")
         # R's "between_groups" blanks only the transitions -- not before the
         # first row or after the last, which blank_rows_by_change() does by
         # default.  Verified against R: A,A,B,B -> [2].
@@ -1372,6 +1386,9 @@ def _expand_between_groups(blank_rows, group_idx, group_by="auto"):
         )
     if isinstance(blank_rows, (list, tuple)):
         return [_expand_between_groups(item, group_idx, group_by) for item in blank_rows]
+    if isinstance(blank_rows, bool):
+        # R .paginate_df(): a flag is none of the accepted forms
+        raise ValueError(f"Unrecognised `blank_rows` entry: {blank_rows}")
     return blank_rows
 
 
@@ -1395,6 +1412,35 @@ def _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
         raise ValueError('`split_rows` is required when split = "rows".')
 
 
+def _is_named_sources(x) -> bool:
+    """A dict whose values are data frames or great_tables ``GT`` objects:
+    R's named list of sources -- not a dict of columns (one table).  A value
+    is a data frame by the rule ``rtftable()`` and ``rtf_tables()`` use."""
+    from .gt_adapter import is_gt
+    from .table import _is_frame_like
+
+    return isinstance(x, dict) and bool(x) and all(
+        _is_frame_like(v) or is_gt(v) for v in x.values())
+
+
+#: The arguments the caller named in this as_rtftables() call: a listing
+#: fills in only the ones left out (R's missing()).
+_AS_GIVEN: contextvars.ContextVar[frozenset] = contextvars.ContextVar(
+    "_AS_GIVEN", default=frozenset())
+
+
+def _record_given(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        token = _AS_GIVEN.set(frozenset(kwargs))
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _AS_GIVEN.reset(token)
+    return wrapper
+
+
+@_record_given
 def as_rtftables(
     x,
     *,
@@ -1433,7 +1479,10 @@ def as_rtftables(
 
     Args:
         x: A pandas/polars DataFrame, a ``great_tables`` GT object, a dict of
-            columns, or a list of row dicts.
+            columns, or a list of row dicts.  A list of these converts each;
+            a dict whose values are data frames or GT objects (R's named
+            list) names each source's pages ``"<key>"``, or
+            ``"<key>.<page name>"`` when the page has a name of its own.
         read_meta: For a great_tables ``GT`` object, which metadata channels to
             read: ``True`` (all), ``False`` (none -- clean body only), or a list
             of :data:`~rtfreporter.gt_adapter.GT_META_TOKENS`
@@ -1589,8 +1638,26 @@ def as_rtftables(
                     "first_rows": first_rows if i == 0 else None}
             if args["first_rows"] is not None and (callable(split) or page_by is not None):
                 args["first_rows"] = None
-            out.extend(as_rtftables(item, **args, **table_kwargs))
+            out.extend(as_rtftables.__wrapped__(item, **args, **table_kwargs))
         return out
+    if _is_named_sources(x):
+        # R's named list, list(a = df1, b = df2): each source converted as
+        # above, its pages named '<list name>' or '<list name>.<page name>'
+        out = []
+        for i, (key, item) in enumerate(x.items()):
+            args = {**given, "stub": spec,
+                    "first_rows": first_rows if i == 0 else None}
+            for p in as_rtftables.__wrapped__(item, **args, **table_kwargs):
+                if key not in (None, ""):
+                    p.name = str(key) if p.name is None else f"{key}.{p.name}"
+                out.append(p)
+        return out
+    from .pagination import Frame
+
+    if blank_rows is None and isinstance(x, Frame) and x.blank_rows is not None:
+        # R: blank_rows NULL honours the rtf_blank_rows attribute
+        # set_blank_rows() put on the input
+        blank_rows = list(x.blank_rows)
     if table_width_twips is not None:
         table_kwargs = {**table_kwargs, "table_width_twips": table_width_twips}
     if style is not None:
@@ -1608,6 +1675,11 @@ def as_rtftables(
 
         if listing is not None and not isinstance(listing, ListingSpec):
             raise ValueError(f"`listing` must be a listing_spec(); got '{type(listing).__name__}'.")
+        if listing is not None and (gt_adapter.is_gt(x) or x is None
+                                    or isinstance(x, (str, bytes, numbers.Number))):
+            # R: a listing lays out a data frame, not a table already built
+            raise ValueError("`listing` applies to a data.frame or tibble source; "
+                             f"got '{type(x).__name__}'.")
         if listing is not None and lspec is not None:
             raise ValueError("`data` was already built by build_listing(), and carries its own "
                              "listing spec.  Drop the `listing` argument, or pass the unbuilt "
@@ -1619,16 +1691,20 @@ def as_rtftables(
         keys = [c.name for c in lspec.cols if c.collapse_repeats]
         if keys and collapse_repeats is None:
             collapse_repeats = keys
-        if not blank_row_first and lspec.blank_row_first:
+        # The listing fills in what the caller left out, never what they set
+        # (R: missing(split) / missing(group_by) / missing(blank_row_first)).
+        named = _AS_GIVEN.get()
+        if "blank_row_first" not in named and lspec.blank_row_first:
             blank_row_first = True
         rec = lspec.record_col
         if rec is not None and rec in x.column_names:
             collapse_record = rec
             if group_col is None:
                 group_col = rec
-            if group_by == "auto":
+            if "group_by" not in named:
                 group_by = "value"
-            if not callable(split) and split == "none" and max_rows is not None:
+            if ("split" not in named and not callable(split) and split == "none"
+                    and max_rows is not None):
                 split = "group_safe"
             if drop_cols is None:
                 drop_cols = [rec]
@@ -1643,13 +1719,15 @@ def as_rtftables(
     coerced = _coerce_input(x, read_meta, header_sep, index)
     if listing_meta is not None:
         coerced.auto_header = [HeaderRow(kind="labels", labels=listing_meta["col_header"])]
-        if "col_spec" not in table_kwargs:
-            table_kwargs = {**table_kwargs, "col_spec": listing_meta["col_spec"]}
+        # the listing's alignments, merged column by column under yours (R)
+        coerced.col_spec = listing_meta["col_spec"]
         if "col_rel_width" in table_kwargs or "column_widths_twips" in table_kwargs:
             listing_meta = None
     column_names = coerced.column_names
     # page_by names a column of the table (R's message)
-    for ref in ([page_by] if isinstance(page_by, (str, int)) else (page_by or [])):
+    for ref in ([page_by] if not isinstance(page_by, (list, tuple)) and page_by is not None
+                else (page_by or [])):
+        check_col_ref(ref, len(column_names), "`page_by`")
         if isinstance(ref, str) and ref not in column_names:
             raise ValueError(f"`page_by` column '{ref}' not found in the table.")
         if not isinstance(ref, str) and isinstance(ref, int) and not 0 <= ref < len(column_names):
@@ -1673,7 +1751,8 @@ def as_rtftables(
     gt_rel_width = coerced.col_rel_width
     gt_widths_twips = coerced.column_widths_twips
     user_styles = table_kwargs.get("cell_styles")
-    if styles is None and user_styles is not None and len(user_styles) == len(rows):
+    # ... and replaces the source's own styles (R: user > gt).
+    if user_styles is not None and len(user_styles) == len(rows):
         styles = list(table_kwargs.pop("cell_styles"))
 
     # by_value + a stub: each group is its own section, so the body is split
@@ -1682,6 +1761,8 @@ def as_rtftables(
     # Built on the whole body, a constant intermediate level would collapse
     # into one stub row spanning every group, and the groups would fragment.
     if split == "by_value" and spec is not None:
+        if isinstance(group_col, str) and group_col not in column_names:
+            raise ValueError(f"`group_col` column '{group_col}' not found in the table.")
         gi = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else 0
         gval = [_as_text(r[gi]) for r in rows]
         tk = {k: v for k, v in table_kwargs.items()
@@ -1748,7 +1829,7 @@ def as_rtftables(
 
         n0 = len(column_names)
         column_names_pre = list(column_names)
-        vars_idx = _resolve_indices(spec.vars, column_names)
+        vars_idx = _resolve_indices(spec.vars, column_names, "stub(vars)")
         keep = [j for j in range(n0) if j not in vars_idx]
         stub_label = spec.label
         if (stub_label is None and spec.layout == "merged" and auto_header
@@ -1789,10 +1870,15 @@ def as_rtftables(
         rows = [list(r) + [styles[i]] for i, r in enumerate(rows)]
 
     # Resolve carrier / grouping / sort columns on the (possibly reshaped) body.
-    drop_idx = _resolve_indices(drop_cols, column_names)
-    group_idx = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else None
-    sort_idx = _resolve_indices(sort_by, column_names)
-    collapse_idx = _resolve_indices(collapse_repeats, column_names)
+    # sorted, unique, and never every column (R .resolve_drop_cols())
+    drop_idx = sorted(set(_resolve_indices(drop_cols, column_names, "drop_cols")))
+    if drop_idx and len(drop_idx) >= len(column_names):
+        raise ValueError("`drop_cols` must leave at least one column to display.")
+    if isinstance(group_col, str) and group_col not in column_names:
+        raise ValueError(f"`group_col` '{group_col}' not found in the table.")
+    group_idx =_resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names, "group_col") if group_col is not None else None
+    sort_idx = _resolve_indices(sort_by, column_names, "sort_by")
+    collapse_idx = _resolve_indices(collapse_repeats, column_names, "collapse_repeats")
 
     if sort_idx:
         lv = coerced.levels or {}
@@ -2017,6 +2103,10 @@ def as_rtftables(
                 by.append(label)
                 by_val.append(vals)
         pages = _order_and_name_pages(collected, grp, by, by_val)
+    if not pages:
+        # An empty body is one empty page, whatever the split (R
+        # test-cov-paginate.R: group_safe / by_value / page_by).
+        pages = [(rows, None, False, None, None, None, 1, None)]
 
     # auto_width: measure the WHOLE table once (all pages share the widths, so
     # paginated pages line up).  Carrier columns are dropped from the printed

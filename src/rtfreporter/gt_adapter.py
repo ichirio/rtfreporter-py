@@ -125,7 +125,10 @@ def resolve_meta_tokens(read, allowed, label: str) -> tuple[str, ...]:
         raise ValueError(
             "`read_meta` must be False/True or a list of token names."
         ) from exc
-    bad = [t for t in tokens if t not in allowed]
+    if not all(isinstance(t, str) for t in tokens):
+        # R: c(TRUE, FALSE) is neither one flag nor tokens
+        raise ValueError("`read_meta` must be False/True or a list of token names.")
+    bad =[t for t in tokens if t not in allowed]
     if bad:
         # a token only another adapter reads is skipped (a list mixing
         # adapters shares one `read_meta`); one no adapter reads stops (R)
@@ -857,6 +860,9 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 2) -> GTResult:
         stub_indent: No-break spaces prepended to each stub row that sits
             under a group label, per level (R: two).
     """
+    if not is_gt(gt):
+        # R .gt_to_rtftable_kwargs(): "`gt_obj` must be a gt_tbl."
+        raise TypeError("`gt` must be a great_tables GT object.")
     tokens = resolve_meta_tokens(read_meta, GT_META_TOKENS, "gt")
 
     bx = _read_boxhead(gt)
@@ -947,7 +953,8 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 2) -> GTResult:
                 continue
             label = _add_mark(_flatten_label(gid),
                               (fmarks or {}).get("group", {}).get(gid))
-            out_rows.append([label] + [""] * (stub_off + len(default_vars) - 1))  # R: ""
+            # a group row's other cells are "" (R), not missing: `na` leaves them
+            out_rows.append([label] + [""] * (stub_off + len(default_vars) - 1))
             summ = _group_summary_rows(gt, gid) if has_stub else []
             _put_summary_rows(out_rows, summ, "top", gid, default_vars, fmarks)
             for (data_idx, rowname, indent) in by_group[gid]:

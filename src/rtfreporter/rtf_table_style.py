@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields
 
+from ._rtext import is_logical
 from .borders import Border, TableBorder, rtf_border_line
 
 _ALIGN = ("left", "center", "right")
@@ -166,18 +167,23 @@ def rtf_table_style(
         border_last_row=border_last_row,
         border_group=border_group,
         header_align=header_align,
-        header_bold=header_bold is True,
-        header_italic=header_italic is True,
+        header_bold=_is_true(header_bold),
+        header_italic=_is_true(header_italic),
         align=align,
-        bold=bold is True,
-        italic=italic is True,
-        underline=underline is True,
+        bold=_is_true(bold),
+        italic=_is_true(italic),
+        underline=_is_true(underline),
         cell_padding_left_twips=cell_padding_left_twips,
         cell_padding_right_twips=cell_padding_right_twips,
         row_height_twips=row_height_twips,
         cell_padding_top_twips=cell_padding_top_twips,
         cell_padding_bottom_twips=cell_padding_bottom_twips,
     )
+
+
+def _is_true(v) -> bool:
+    """R ``isTRUE()``: only a True flag is True ("yes" and 1 are False)."""
+    return is_logical(v) and bool(v)
 
 
 def rtf_table_style_with(style: TableStyle, **overrides) -> TableStyle:

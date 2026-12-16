@@ -187,11 +187,12 @@ A drawn object has no such doubt -- the package drew it, so it carries the
 **PNG and JPEG only.** RTF's picture keywords include `\emfblip`,
 `\wmetafile`, `\dibitmap` and `\macpict`; `rtfreporter` emits `\pngblip` and
 `\jpegblip`, and refuses the rest rather than embedding something a viewer may
-not render:
+not render. As in R, the type is the file's extension (`.png`, `.jpg`, `.jpeg`,
+in any case):
 
 ```python
 >>> rtfplot("figure.svg")
-ValueError: 'figure.svg' is not a PNG or JPEG image.
+ValueError: rtfplot supports PNG and JPEG files only.
 ```
 
 For a clinical deliverable that is the right pair: PNG for anything with text
