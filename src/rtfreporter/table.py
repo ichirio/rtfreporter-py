@@ -670,6 +670,8 @@ def _normalize_col_spec(
     base = default_spec if default_spec is not None else ColSpec()
     specs = [replace(base) for _ in range(ncols)]
 
+    if col_spec is not None and not isinstance(col_spec, (list, tuple)):
+        raise TypeError("`col_spec` must be a list.")
     if col_spec:
         for entry in col_spec:
             if isinstance(entry, ColSpec):
@@ -679,12 +681,17 @@ def _normalize_col_spec(
                     "Pass col_spec entries as dicts with a 'col' key, "
                     "or use style_cols() after construction."
                 )
-            if not isinstance(entry, dict):
-                raise TypeError("Each col_spec entry must be a dict.")
+            if not isinstance(entry, dict) or entry.get("col") is None:
+                msg = "Each element of `col_spec` must be a list with a `col` key."
+                raise (ValueError if isinstance(entry, dict) else TypeError)(msg)
             entry = dict(entry)
             col = entry.pop("col", None)
-            if col is None:
-                raise ValueError("Each col_spec entry needs a 'col' key.")
+            # R's messages, its positions 0-based
+            if isinstance(col, str) and col not in names:
+                raise ValueError(f"col_spec col '{col}' not found in data.")
+            if not isinstance(col, str) and isinstance(col, int) and not 0 <= col < len(names):
+                raise ValueError(f"col_spec col index {col} out of range "
+                                 f"(0..{len(names) - 1}).")
             idx = _resolve_col(col, names)
             cur = specs[idx]
             specs[idx] = replace(cur, **_validate_spec_fields(entry))
@@ -740,7 +747,7 @@ def _resolve_header_align(col_header_align, ncols):
         return [col_header_align] * ncols
     lst = list(col_header_align)
     if len(lst) != ncols:
-        raise ValueError("`col_header_align` length must equal the column count.")
+        raise ValueError(f"`col_header_align` must have length 1 or {ncols}.")
     return lst
 
 
@@ -1322,15 +1329,25 @@ def rtftable(
 
     # given both, table_width_pct wins (R FR-TB568)
     twpw = None
+
+    def _num1(x):
+        # R's suppressWarnings(as.numeric(x)) of one value: NaN when it is not one
+        if isinstance(x, bool) or isinstance(x, (list, tuple, dict)):
+            return float("nan")
+        try:
+            return float(x)
+        except (TypeError, ValueError):
+            return float("nan")
+
     if table_width_pct_of_writable is not None:
-        frac = float(table_width_pct_of_writable)
-        if frac <= 0 or frac > 1:
-            raise ValueError("`table_width_pct_of_writable` must be in (0, 1].")
+        frac = _num1(table_width_pct_of_writable)
+        if not (0 < frac <= 1):
+            raise ValueError("`table_width_pct_of_writable` must be a number in (0, 1].")
         twpw = frac
     if table_width_pct is not None:
-        pct = float(table_width_pct)
-        if pct <= 0 or pct > 100:
-            raise ValueError("`table_width_pct` must be in (0, 100].")
+        pct = _num1(table_width_pct)
+        if not (0 < pct <= 100):
+            raise ValueError("`table_width_pct` must be a number in (0, 100].")
         twpw = pct / 100.0
 
     if table_align not in _ALIGN:

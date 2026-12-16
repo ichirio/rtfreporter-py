@@ -180,7 +180,9 @@ class RtfDocument:
             page = rtf_page()
         self.page = _as_page(page)
         #: The program ``{PROGRAM}`` names (R ``rtf_document(program=)``).
-        self.program = _check_program(program)
+        if program is not None and (not isinstance(program, str) or not program):
+            raise ValueError("`program` must be a single string: the program's path.")
+        self.program = program
         #: The program named when none is said or found (R #566).
         self.program_fallback = _check_program(program_fallback, "program_fallback")
         #: Tokens of one's own, ``{"STUDY": "ABC-123"}`` (R #564).
@@ -368,7 +370,7 @@ class RtfDocument:
         import os
 
         if os.path.exists(path) and not overwrite:
-            raise FileExistsError(f"{path!r} already exists. Set overwrite=True.")
+            raise FileExistsError("`file_path` already exists and `overwrite = False`.")
         rtf = self._to_rtf(program=program, program_fallback=program_fallback)
         with open(path, "w", encoding="ascii", newline="\n") as fh:
             fh.write(rtf)
@@ -506,8 +508,17 @@ def _as_page(page):
                              f"{', '.join(map(str, bad))}.") from None
     hint = (f'  For a paper size write page=rtf_page(paper_size="{page}").'
             if isinstance(page, str) else "")
+    # what it is, in R's words (R .describe_page_arg())
+    if isinstance(page, str):
+        what = f'the string "{page}"'
+    elif isinstance(page, (list, tuple)):
+        what = "an unnamed list"
+    elif isinstance(page, (int, float)) and not isinstance(page, bool):
+        what = "a numeric"
+    else:
+        what = f"a {type(page).__name__}"
     raise ValueError('`page` must be an rtf_page() object or a dict of its settings '
-                     f'(e.g. {{"paper_size": "A4"}}), not {type(page).__name__}.{hint}')
+                     f'(e.g. {{"paper_size": "A4"}}), not {what}.{hint}')
 
 
 # -- functional layer ---------------------------------------------------------

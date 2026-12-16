@@ -432,7 +432,7 @@ def _paginate(rows, group_keys, split, split_rows, max_rows, min_group_rows, con
 
     if split in ("group_safe", "group_force"):
         if not max_rows:
-            raise ValueError(f'`max_rows` is required for split="{split}".')
+            raise ValueError(f'`max_rows` is required when split = "{split}".')
         # `info`: the groups of the whole body, where the rows here are what
         # first_rows left of it
         info = _as_info(info if info is not None
@@ -500,7 +500,7 @@ def _paginate_after_first_rows(rows, group_keys, split, split_rows, max_rows,
     record_idx = rec_idx if not no_cont else None
     if grouped:
         if not max_rows:
-            raise ValueError(f'`max_rows` is required for split="{split}".')
+            raise ValueError(f'`max_rows` is required when split = "{split}".')
         # A group split reads the groups on the whole body, so the rest knows
         # whether it opens inside the group the first page cut (R #856).
         gid, labels, headers = (list(v) for v in _group_info(rows, group_idx, group_mode))
@@ -1565,6 +1565,13 @@ def as_rtftables(
     if na is None:
         na = ""                      # R: NULL -> ""
     is_list = isinstance(x, (list, tuple)) and not (x and isinstance(x[0], dict))
+    # a dict of data frames is R's named list: each input's pages take its
+    # name (R #116); a dict of columns has no frame among its values
+    named = (isinstance(x, dict) and bool(x)
+             and all(isinstance(v, dict) or hasattr(v, "columns") for v in x.values()))
+    if named:
+        keys, x = list(x), list(x.values())
+        is_list = True
     if first_rows is not None:
         first_rows = _check_first_rows(first_rows, "as_rtftables")
         if not is_list and (callable(split) or page_by is not None):
@@ -1584,7 +1591,12 @@ def as_rtftables(
                     "first_rows": first_rows if i == 0 else None}
             if args["first_rows"] is not None and (callable(split) or page_by is not None):
                 args["first_rows"] = None
-            out.extend(as_rtftables(item, **args, **table_kwargs))
+            pages = as_rtftables(item, **args, **table_kwargs)
+            if named:
+                for t in pages:
+                    if t.name is None:
+                        t.name = str(keys[i])
+            out.extend(pages)
         return out
     if table_width_twips is not None:
         table_kwargs = {**table_kwargs, "table_width_twips": table_width_twips}

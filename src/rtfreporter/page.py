@@ -31,8 +31,8 @@ class Page:
             margin.
     """
 
-    paper_size: str = "letter"
-    orientation: str = "landscape"
+    paper_size: str | None = "letter"
+    orientation: str | None = "landscape"
     width_in: float | None = None
     height_in: float | None = None
     margin_top_in: float = 0.75
@@ -43,7 +43,7 @@ class Page:
     footer_dist_in: float | None = None
 
     def __post_init__(self) -> None:
-        if self.orientation not in ("landscape", "portrait"):
+        if self.orientation is not None and self.orientation not in ("landscape", "portrait"):
             raise ValueError('`orientation` must be "landscape" or "portrait".')
 
     def geometry(self) -> dict:
@@ -106,6 +106,13 @@ def rtf_page(
             continue
         if not _is_number(v) or not math.isfinite(v) or v <= 0:
             raise ValueError(f"`{nm}` must be a single positive number of inches, or None.")
+    # with explicit dimensions an unpassed paper_size / orientation stays
+    # unset: the dimensions decide (R)
+    has_dims = width_in is not None or height_in is not None
+    if has_dims and paper_size is _UNSET:
+        paper_size = None
+    if has_dims and orientation is _UNSET:
+        orientation = None
     return Page(
         paper_size=_resolve(paper_size, "page.paper_size"),
         orientation=_resolve(orientation, "page.orientation"),
@@ -127,15 +134,25 @@ def _resolve_geometry(
     height_in: float | None,
 ) -> tuple[str, int, int]:
     if width_in is not None or height_in is not None:
+        import warnings
+
+        if paper_size is not None:
+            warnings.warn("Both `paper_size` and `width_in`/`height_in` were supplied; the "
+                          "explicit dimensions take precedence and `paper_size` is ignored.",
+                          UserWarning, stacklevel=2)
         w = width_in if width_in is not None else 11.0
         h = height_in if height_in is not None else 8.5
         inferred = "landscape" if w >= h else "portrait"
+        if orientation is not None and orientation != inferred:
+            warnings.warn(f'`orientation = "{orientation}"` contradicts the given dimensions '
+                          f"({w:g} x {h:g} in, => {inferred}); using the dimensions as given.",
+                          UserWarning, stacklevel=2)
         return inferred, C.in_to_twips(w), C.in_to_twips(h)
 
     key = (paper_size or "letter").lower()
     if key not in C.PAPER_SIZES:
         known = ", ".join(C.PAPER_SIZES)
-        raise ValueError(f'Unknown paper_size "{paper_size}". Known sizes: {known}.')
+        raise ValueError(f'Unknown `paper_size` "{paper_size}". Known sizes: {known}.')
     base_w, base_h = C.PAPER_SIZES[key]
     long_side = C.in_to_twips(max(base_w, base_h))
     short_side = C.in_to_twips(min(base_w, base_h))
