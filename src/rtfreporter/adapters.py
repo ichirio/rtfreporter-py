@@ -2209,6 +2209,10 @@ def as_rtftables(
             tbl.footnotes = footnotes
         if page_name is not None:  # a page_by key may be "" (R)
             tbl.name = page_name
+        # a value split's page is a group page: the outer page axis
+        # paginate_cols(order=) sorts on (R #824)
+        if page_group is None and isinstance(split, str) and split == "by_value" and page_name:
+            page_group = page_name
         tbl.page_group = page_group
         tbl.page_by = page_by_key
         tbl.page_index = page_index
