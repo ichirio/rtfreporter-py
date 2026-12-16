@@ -137,11 +137,11 @@ def test_stub_indent_width():
     assert not leaf.startswith("  "), "a plain space would collapse in Word"
 
 
-def test_stub_needs_two_levels():
-    # As R's stub_cols(): a stub merges a parent and a leaf.
+def test_stub_of_one_column_is_the_column_renamed():
+    # As R's stub_cols(): one column is the stub as it is, named `label` (TB769).
     df = pd.DataFrame({"Group": ["A", "B"], "Val": [1, 2]})
-    with pytest.raises(ValueError, match="at least two columns"):
-        rr.as_rtftable(df, stub=rr.stub_spec(["Group"], label=""))
+    t = rr.as_rtftable(df, stub=rr.stub_spec(["Group"], label=""))
+    assert t.column_names == ["", "Val"]
 
 
 # -- col-header-from-names ----------------------------------------------------

@@ -22,9 +22,10 @@ def test_flat_labels_padded_to_ncols():
     assert t.col_header[0].labels == ["only", "", ""]
 
 
-def test_flat_labels_truncated_to_ncols():
-    t = rtftable({"A": [1], "B": [2]}, col_header=["a", "b", "c", "d"])
-    assert t.col_header[0].labels == ["a", "b"]
+def test_flat_labels_of_another_length_are_refused():
+    # R #594 E4: one label per column, or a single label (R FT-TB764)
+    with pytest.raises(ValueError, match="row 0 has 4 labels but the table has 2 columns"):
+        rtftable({"A": [1], "B": [2]}, col_header=["a", "b", "c", "d"])
 
 
 def test_multiple_label_rows():

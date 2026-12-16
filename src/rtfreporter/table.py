@@ -453,6 +453,7 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
     if isinstance(col_header, (list, tuple)) and col_header and all(
         isinstance(c, str) for c in col_header
     ):
+        _check_label_row_length(col_header, 0, ncols, names)
         return [HeaderRow(kind="labels", labels=_pad_labels(list(col_header), ncols))]
 
     # A single named label row (R #453).
@@ -465,7 +466,7 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
 
     # Otherwise a list of rows.
     rows: list[HeaderRow] = []
-    for row in col_header:
+    for i, row in enumerate(col_header):
         if _is_span_row(row):
             rows.append(_span_header_row(row, names))
         elif isinstance(row, HeaderRow):
@@ -474,8 +475,21 @@ def _normalize_col_header(col_header, ncols: int, names: list[str]) -> list[Head
             rows.append(_named_label_row(row, names))
         else:
             labels = [("" if x is None else str(x)) for x in row]
+            _check_label_row_length(labels, i, ncols, names)
             rows.append(HeaderRow(kind="labels", labels=_pad_labels(labels, ncols)))
     return rows
+
+
+def _check_label_row_length(row, i: int, ncols: int, names) -> None:
+    """A positional label row gives one label per column, or a single label
+    (R .check_label_row_length(); its row counted 0-based here)."""
+    if len(row) > 1 and len(row) != ncols:
+        cols = f" ({', '.join(map(str, names))})" if names else ""
+        first = names[0] if names else "col"
+        raise ValueError(
+            f"`col_header` row {i} has {len(row)} label{'' if len(row) == 1 else 's'} "
+            f"but the table has {ncols} column{'' if ncols == 1 else 's'}{cols}.  Give "
+            f'one label per column, or name the ones to change: {{"{first}": "..."}}.')
 
 
 def _named_label_row(row: dict, names: list[str]) -> HeaderRow:

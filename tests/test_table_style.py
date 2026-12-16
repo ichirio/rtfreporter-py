@@ -21,7 +21,7 @@ def test_rtf_table_style_bad_border_type():
 
 
 def test_rtf_table_style_bad_align_value():
-    with pytest.raises(ValueError, match="'left', 'center'"):
+    with pytest.raises(ValueError, match='"left", "center"'):
         rr.rtf_table_style(align="middle")
 
 

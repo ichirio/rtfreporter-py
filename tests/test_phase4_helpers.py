@@ -115,9 +115,9 @@ def test_stub_cols_group_summary_empty_leaf():
     assert fr.rows[0] == ["Cardiac", "4"]  # summary folded onto label row
 
 
-def test_stub_cols_requires_two_vars():
-    with pytest.raises(ValueError, match="at least two"):
-        rr.stub_cols({"a": ["x"], "n": ["1"]}, vars=["a"])
+def test_stub_cols_of_one_var_is_the_column_first():
+    fr = rr.stub_cols({"n": ["1"], "a": ["x"]}, vars=["a"])
+    assert fr.column_names == ["a", "n"] and fr.rows == [["x", "1"]]
 
 
 def test_stub_cols_feeds_rtftable():

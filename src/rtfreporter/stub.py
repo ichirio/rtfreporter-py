@@ -52,8 +52,9 @@ def stub_cols(
     Args:
         data: A ``(column_names, rows)`` pair, dict of columns, list of row
             dicts, or a pandas/polars DataFrame.
-        vars: The hierarchy columns to merge, **parent first, leaf last** -- at
-            least two, as 0-based indices and/or names.
+        vars: The hierarchy columns to merge, **parent first, leaf last**, as
+            0-based indices and/or names.  One column is the stub as it is,
+            named ``label`` (and moved first under ``layout="merged"``).
         label: Name for the merged stub column.  ``None`` (default) joins the
             merged column names with ``" / "``.
         indent: Non-breaking spaces prepended per nesting level (default 4).
@@ -96,8 +97,8 @@ def stub_cols(
     idx = _resolve_indices(vars, names)
     if len(set(idx)) != len(idx):
         raise ValueError("`vars` must name distinct columns.")
-    if len(idx) < 2:
-        raise ValueError("`vars` needs at least two columns (parent, then leaf) to merge.")
+    if not idx:
+        raise ValueError("`vars` names no column.")
     if label is not None and not isinstance(label, str):
         raise ValueError("`label` must be None or a single string.")
     from ._rtext import _is_whole
@@ -107,6 +108,21 @@ def stub_cols(
     indent = int(indent)
 
     modes = _resolve_group_summary(group_summary)
+    # One column: nothing to fold.  It is the stub as it is, named `label`
+    # (layout="merged"; its place is first, as a folded stub's), every row
+    # its own (R).
+    if len(idx) == 1:
+        src1 = list(range(len(rows)))
+        if layout == "columns":
+            return Frame(column_names=list(names), rows=[list(r) for r in rows], stub_src=src1)
+        j0 = idx[0]
+        keep1 = [j for j in range(len(names)) if j != j0]
+        from .catx import _as_text
+
+        out_rows = [[_as_text(r[j0]) if r[j0] is not None else ""] + [r[j] for j in keep1]
+                    for r in rows]
+        return Frame(column_names=[label if label is not None else names[j0]]
+                     + [names[j] for j in keep1], rows=out_rows, stub_src=src1)
     empty_mode = "empty" in modes
     parent_mode = "parent" in modes
 

@@ -157,7 +157,7 @@ def rtf_table_style(
         _check_border(b, name)
     for name, val in (("header_align", header_align), ("align", align)):
         if val is not None and val not in _ALIGN:
-            raise ValueError(f"`{name}` must be None, 'left', 'center', or 'right'.")
+            raise ValueError(f'`{name}` must be "left", "center" or "right".')
     return TableStyle(
         border_header=border_header,
         border_spanning=border_spanning,
