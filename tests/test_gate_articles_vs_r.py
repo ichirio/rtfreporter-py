@@ -9,7 +9,9 @@ R graphics against matplotlib) passes when everything outside the picture
 data is byte-identical: only the embedded picture may differ.  The picture's
 size (\\picw, \\pich, \\picwgoal, \\pichgoal) is compared too.
 
-A report in its module's KNOWN differs from R for the reason given; one that
+A report in its module's ACCEPTED differs from R only by an accepted
+difference (a docs/r-differences.md row), which its function undoes before
+the byte comparison.  A report in KNOWN differs from R for the reason given; one that
 matches R again fails here until it leaves KNOWN."""
 
 from __future__ import annotations
@@ -47,6 +49,13 @@ def test_article_report_matches_r(article, report):
     got = as_text(mod.REPORTS[report]())
     if report in getattr(mod, "FIGURES", set()):
         got, want = mask_pict(got), mask_pict(want)
+    accepted = getattr(mod, "ACCEPTED", {}).get(report)
+    if accepted:
+        # an accepted difference (a docs/r-differences.md row): the report
+        # still shows it, and with only that undone it is R's byte for byte
+        undo = accepted[1]
+        assert got != want, f"{article}/{report} now matches R: take it out of ACCEPTED"
+        got = undo(got)
     known = getattr(mod, "KNOWN", {}).get(report)
     if known:
         # a known difference must still be one: a fixed report leaves KNOWN
