@@ -67,6 +67,8 @@ def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8"
     for name, v in (("width_in", width_in), ("height_in", height_in)):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
             raise ValueError(f"`{name}` must be one positive number, in inches.")
+    if font is not None and not isinstance(font, (str, dict)):
+        raise ValueError("`font` must be None or one font-family name.")
     if font is not None:
         from ._fonts import check_font
 

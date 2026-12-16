@@ -105,7 +105,8 @@ def rtfreporter_options(**overrides: Any) -> dict[str, Any]:
     Called with keyword ``overrides`` (option name -> value), sets those session
     options and returns a dict of their **previous** resolved values (so the old
     state can be restored), mirroring base R's ``options()``.  Unknown option
-    names raise :class:`KeyError`.
+    names raise :class:`KeyError`.  ``None`` unsets an option (R's ``options(x = NULL)``):
+    its factory value is in force again.
 
     Args:
         **overrides: Option name/value pairs to set (see the module's factory
@@ -121,7 +122,13 @@ def rtfreporter_options(**overrides: Any) -> dict[str, Any]:
     if unknown:
         raise KeyError(f"Unknown rtfreporter option(s): {sorted(unknown)}.")
     prior = {name: _opt(name) for name in overrides}
-    _OPTIONS.update(overrides)
+    for name, value in overrides.items():
+        # None unsets the option, as R's options(x = NULL): the factory value
+        # is in force again
+        if value is None:
+            _OPTIONS.pop(name, None)
+        else:
+            _OPTIONS[name] = value
     return prior
 
 

@@ -185,11 +185,11 @@ def test_indent_and_group_summary_of_a_folding_stub_stop():
     ie = "`indent` must be a single non-negative integer."
     for bad in (1.5, "2", True):
         assert _err(rr.stub_cols, h, vars=v, indent=bad) == ie
-        assert _err(lambda: rr.as_rtftables(h, stub=rr.stub_spec(v, indent=bad))) == ie
+        assert _err(rr.as_rtftables, h, stub=rr.stub_spec(v, indent=bad)) == ie
     # R's NA has no Python form (None is R's NULL: no folding)
     for bad, shown in (("", '""'), (1, "a int"), ([["empty"]], "a list")):
         assert _err(rr.stub_cols, h, vars=v, group_summary=bad) == GS_HEAD + shown
-        assert _err(lambda: rr.as_rtftables(h, stub=rr.stub_spec(v, group_summary=bad))) == (
+        assert _err(rr.as_rtftables, h, stub=rr.stub_spec(v, group_summary=bad)) == (
             GS_HEAD + shown)
     rr.stub_cols(h, vars=v, indent=2)
 

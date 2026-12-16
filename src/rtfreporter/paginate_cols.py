@@ -22,7 +22,7 @@ import warnings
 from dataclasses import replace
 
 from .default_widths import default_table_weights
-from .table import HeaderRow, RtfTable, _normalize_col_header, _resolve_col
+from .table import HeaderRow, RtfTable, _normalize_col_header
 
 _PAGE_AXES = ("group", "rows", "cols")
 
