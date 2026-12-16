@@ -1053,3 +1053,123 @@ def test_text_width_in_afm_metrics():
     assert rr.text_width_in("Total", font="Helvetica", font_size_half_points=24)[0] == ar("Total")
     assert rr.text_width_in("Total", font="times-new-roman",
                             font_size_half_points=24)[0] == tr("Total")
+
+
+# ---- rtftable() widths and padding ----------------------------------------------------
+
+# R: FT-TB6045 [FR-TB568] (a wrong length stops when the table is built,
+# R when it is written)
+def test_rtftable_width_arguments():
+    d = {"Item": ["x"], "A": ["y"], "B": ["z"]}
+
+    def w(**kw):
+        return _widths(rr.rtftable(d, **kw))[1]
+    assert w(col_rel_width=[2, 1, 1], table_width_twips=8000) == [4000, 2000, 2000]
+    assert sum(w(col_rel_width=[2, 1, 1])) == 9360
+    assert w(col_rel_width=[2, 1, 1]) == [4680, 2340, 2340]
+    assert w(col_rel_width=[2, 1, 1], column_widths_twips=[3000, 2000, 1000]) == [
+        3000, 2000, 1000]
+    assert w(column_widths_twips=[3000, 2000, 1000], table_width_twips=9000) == [
+        3000, 2000, 1000]
+    assert sum(w(table_width_twips=6000)) == 6000
+    assert w(table_width_pct=50) == w(table_width_pct_of_writable=0.5)
+    assert sum(w(table_width_pct=50)) == 4680
+    assert sum(w(table_width_twips=6000, table_width_pct=50,
+                 table_width_pct_of_writable=0.9)) == 6000
+    assert sum(w(table_width_twips=6000, table_width_pct_of_writable=0.9)) == 6000
+    assert sum(w(table_width_pct=50, table_width_pct_of_writable=0.9)) == 4680
+    assert "`col_rel_width` length (2) must match ncol (3)" in _err(
+        rr.rtftable, d, col_rel_width=[1, 1])
+    assert "`column_widths_twips` length (2) must match ncol (3)" in _err(
+        rr.rtftable, d, column_widths_twips=[1000, 1000])
+
+
+# R: FT-TB6046 [FR-TB570]
+def test_rtftable_cell_padding_precedence():
+    d = {"Item": ["x"], "A": ["y"]}
+
+    def rows_of(doc):
+        return [ln for ln in doc.generate_rtfreport().split("\n") if "trowd" in ln]
+
+    def pads(rows, left, right):
+        return all(x.count(f"\\li{left}\\ri{right}") == 2 for x in rows)
+
+    def doc(tbl, style=None):
+        d0 = rr.rtf_tables(rr.rtf_document(), [tbl])
+        return d0 if style is None else rr.rtf_config(d0, style=style)
+    assert pads(rows_of(doc(rr.rtftable(d, cell_padding_left_twips=70,
+                                        cell_padding_right_twips=30))), 70, 30)
+    assert pads(rows_of(doc(rr.rtftable(d, cell_padding_left_twips=70))), 70, 0)
+    assert pads(rows_of(doc(rr.rtftable(d, cell_padding_right_twips=30))), 0, 30)
+    assert pads(rows_of(doc(rr.rtftable(d))), 0, 0)
+    old = rr.rtfreporter_options(cell_padding_left_twips=120, cell_padding_right_twips=110)
+    try:
+        assert pads(rows_of(doc(rr.rtftable(d))), 120, 110)
+        ds = rr.rtf_style(cell_padding_left_twips=90, cell_padding_right_twips=80)
+        assert pads(rows_of(doc(rr.rtftable(d), ds)), 90, 80)
+        st = rr.rtf_table_style(cell_padding_left_twips=60, cell_padding_right_twips=50)
+        assert pads(rows_of(doc(rr.rtftable(d, style=st), ds)), 60, 50)
+        assert pads(rows_of(doc(rr.rtftable(d, style=st, cell_padding_left_twips=10,
+                                            cell_padding_right_twips=5))), 10, 5)
+        assert pads(rows_of(doc(rr.rtftable(d, cell_padding_left_twips=0,
+                                            cell_padding_right_twips=0))), 0, 0)
+    finally:
+        rr.rtfreporter_options(**old)
+
+
+# R: FT-TB6047 [FR-TB573]
+def test_rtftable_one_page_and_help_examples():
+    tbl = rr.rtftable({"Subject": ["001", "002"], "Age": [34, 45]})
+    assert isinstance(tbl, rr.RtfTable)
+    dm = {"Parameter": ["Age (years)", "  Mean (SD)", "  Median"],
+          "Placebo": ["", "75.1 (8.2)", "76.0"], "Active": ["", "74.3 (7.9)", "75.0"]}
+    tbl2 = rr.rtftable(dm, col_header=[[{"from": 1, "to": 2, "label": "Treatment",
+                                          "underline": True}],
+                                        ["Parameter", "Placebo", "Active"]],
+                       col_spec=[{"col": 0, "align": "left"}], col_rel_width=[2, 1, 1],
+                       border="tfl")
+    assert isinstance(tbl2, rr.RtfTable)
+
+    def page_breaks(x):
+        return sum("\\page" in ln for ln in x)
+    one = _rtf(tbl2)
+    two = _rtf([tbl2, tbl2])
+    assert sum("Age (years)" in ln for ln in one) == 1
+    assert sum("Age (years)" in ln for ln in two) == 2
+    assert page_breaks(two) > page_breaks(one)
+    rows = [ln for ln in one if "trowd" in ln]
+    span = [ln for ln in rows if "Treatment" in ln]
+    assert len(span) == 1
+    w = _widths(tbl2)
+    assert len(w[0]) == 2
+    assert w[0][1] == w[1][1] + w[1][2]
+    assert w[1][0] / w[1][1] == pytest.approx(2, rel=0.01)
+    assert "\\ul Treatment\\ulnone" in span[0]
+    assert "Subject\\cell" in [ln for ln in _rtf(tbl) if "Subject" in ln][0]
+
+
+# R: FT-TB6049 [FR-TB591] (positions 0-based; R's removed flat stub_*
+# arguments are Python's unexpected keyword arguments)
+def test_stub_spec_of_one_column():
+    h = {"SOC": ["Gastro", "Gastro", "Nerv"], "PT": ["Nausea", "Vomit", "Headache"],
+         "N": ["1", "2", "3"]}
+
+    def col(p, name):
+        j = p.column_names.index(name)
+        return [r[j] for r in p.rows]
+    p0 = rr.as_rtftables(h, stub=rr.stub_spec(vars="SOC"))[0]
+    assert p0.column_names == ["SOC", "PT", "N"]
+    assert col(p0, "SOC") == h["SOC"]
+    assert len(p0.rows) == 3
+    p1 = rr.as_rtftables(h, stub=rr.stub_spec(vars="SOC", label="Term"))[0]
+    assert p1.column_names == ["Term", "PT", "N"]
+    assert col(p1, "Term") == h["SOC"]
+    assert col(p1, "PT") == h["PT"]
+    p2 = rr.as_rtftables(h, stub=rr.stub_spec(vars=1, label="Event"))[0]
+    assert p2.column_names == ["Event", "SOC", "N"]
+    assert col(p2, "Event") == h["PT"]
+    assert p1.column_names[0] == "Term"
+    for kw in ({"stub_vars": "SOC"}, {"stub_label": "Term"}, {"stub_indent": 2},
+               {"stub_group_summary": "empty"}):
+        with pytest.raises(TypeError, match=f"unexpected keyword argument '{next(iter(kw))}'"):
+            rr.as_rtftables(h, **kw)

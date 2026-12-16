@@ -1356,14 +1356,16 @@ def rtftable(
     if column_widths_twips is not None:
         column_widths_twips = [int(w) for w in column_widths_twips]
         if len(column_widths_twips) != ncols:
-            raise ValueError("`column_widths_twips` length must match column count.")
+            raise ValueError(f"`column_widths_twips` length ({len(column_widths_twips)}) "
+                             f"must match ncol ({ncols}).")
     if col_rel_width is not None:
         if isinstance(col_rel_width, dict):
             # a named vector, as default_col_widths() gives: its values in order (R)
             col_rel_width = list(col_rel_width.values())
         col_rel_width = [float(w) for w in col_rel_width]
         if len(col_rel_width) != ncols:
-            raise ValueError("`col_rel_width` length must match column count.")
+            raise ValueError(f"`col_rel_width` length ({len(col_rel_width)}) "
+                             f"must match ncol ({ncols}).")
 
     if cell_styles is not None and len(cell_styles) != len(rows):
         raise ValueError("`cell_styles` length must equal the number of data rows.")
