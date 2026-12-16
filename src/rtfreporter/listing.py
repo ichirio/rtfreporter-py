@@ -267,6 +267,15 @@ class ListingCol:
     layout: str | None = None
     collapse_repeats: bool = False
 
+    def __str__(self) -> str:
+        """What ``print()`` shows (R ``print.rtf_listing_col()``)."""
+        out = ["<rtf_listing_col>", f"  name  : {self.name}",
+               f"  vars  : {', '.join(self.vars)}",
+               f"  width : {'(no wrap)' if self.width is None else self.width}"]
+        if self.label is not None:
+            out.append(f"  label : {self.label.replace(chr(10), ' / ')}")
+        return "\n".join(out)
+
 
 def listing_col(vars, sep=None, width=None, label=None, name=None, rel_width=None,
                 align=None, layout=None, collapse_repeats: bool = False) -> ListingCol:
@@ -332,6 +341,29 @@ class ListingSpec:
     record_col: str | None = ".rtf_record"
     fit: dict | None = field(default=None, repr=False)
 
+    def __str__(self) -> str:
+        """What ``print()`` shows (R ``print.rtf_listing_spec()``): the
+        columns and settings, and a fit's measurement."""
+        out = ["<rtf_listing_spec>", f"  type    : {self.type}",
+               f"  columns : {len(self.cols)}{' (+ gutters)' if self.spacer else ''}"]
+        for c in self.cols:
+            wrap = "" if c.width is None else f"  [wrap {c.width}]"
+            out.append(f"    - {c.name}  <- {(' ' + self.sep + ' ').join(c.vars)}{wrap}")
+        out.append(f"  record  : {'(none)' if self.record_col is None else self.record_col}")
+        fit = self.fit
+        if fit is not None:
+            widths = [int(c.width) for c in self.cols]
+            out.append(f"  fitted  : {sum(widths)} + {fit['gutter']:g} gutter of "
+                       f"{fit['total_width']} characters")
+            names = list(fit["demand"])
+            w = max(len(n) for n in names)
+            for i, n in enumerate(names):
+                out.append(f"    {n:<{w}}  width = {widths[i]:3d} "
+                           f"{'set' if fit['fixed'][i] else 'fit'} "
+                           f"(demand {fit['demand'][n]:.1f})")
+            out.append("  Paste listing_code(spec) into your program, then tune by eye.")
+        return "\n".join(out)
+
 
 def _make_unique(names):
     """R's ``make.unique(sep = "_")``."""
@@ -394,6 +426,8 @@ def listing_spec(cols, type="multiline", sep=None, spacer=None, spacer_rel_width
         if v is not None and not isinstance(v, bool):
             raise ValueError(f"`{nm}` must be True or False, or None.")
     if spacer_rel_width is not None and not (isinstance(spacer_rel_width, (int, float))
+                                             and not isinstance(spacer_rel_width, bool)
+                                             and math.isfinite(spacer_rel_width)
                                              and spacer_rel_width > 0):
         raise ValueError("`spacer_rel_width` must be a single positive number, or None.")
     if align is not None:
@@ -438,7 +472,8 @@ def _default_rel_width(cl: ListingCol) -> float:
     if cl.width is not None:
         return float(cl.width)
     if cl.label is not None:
-        lines = cl.label.split("\n")
+        # R strsplit(): "" has no lines
+        lines = cl.label.split("\n") if cl.label else []
         if lines:
             return float(max(max(listing_disp_width(lines)), 1))
     return 10.0
@@ -680,6 +715,13 @@ def _writable_twips(page) -> int:
 
         page = Page(margin_left_in=_opt("page.margin_left_in"),
                     margin_right_in=_opt("page.margin_right_in"))
+    elif isinstance(page, dict):
+        # R: an rtf_page() or a list of its settings
+        from .document import _as_page
+
+        page = _as_page(page)
+    elif not isinstance(page, Page):
+        raise ValueError("`page` must be an rtf_page() object or a dict of page settings.")
     geo = page.geometry()
     w = geo["width_twips"] - (float(page.margin_left_in) + float(page.margin_right_in)) * 1440
     if not math.isfinite(w) or w <= 0:
@@ -722,17 +764,33 @@ def fit_listing_widths(data, spec: ListingSpec, page=None, font: str | None = No
     labels = {**_attr_labels(data), **(labels or {})}
     if not (isinstance(header_lines, (int, float)) and header_lines >= 1):
         raise ValueError("`header_lines` must be a single number >= 1, or math.inf.")
-    min_width = int(min_width)
-    if min_width < 1:
+    from ._fonts import check_font
+    from ._rtext import _is_whole
+
+    # R's checks, in R's order: whole numbers (6.5, "6" and True are not cut
+    # or coerced to one)
+    if not _is_whole(min_width) or min_width < 1:
         raise ValueError("`min_width` must be a single positive integer.")
+    min_width = int(min_width)
+    fs = font_size_half_points
+    if (isinstance(fs, bool) or not isinstance(fs, (int, float))
+            or (math.isfinite(fs) and fs != round(fs))):
+        raise ValueError("`font_size_half_points` must be a single positive integer "
+                         "(half-points).")
+    font = check_font(font, "font")
+    if isinstance(font, dict):
+        font = font.get("latin")
     if not (isinstance(probs, (int, float)) and 0 <= probs <= 1):
         raise ValueError("`probs` must be a single number in [0, 1].")
     if total_width is None:
-        char_in = text_width_in("0", font=font, font_size_half_points=font_size_half_points)[0]
+        char_in = (text_width_in("0", font=font, font_size_half_points=fs)[0]
+                   if math.isfinite(fs) and fs > 0 else float("nan"))
+        if not math.isfinite(char_in) or char_in <= 0:
+            raise ValueError(f'Could not measure the width of one character in font "{font}".')
         total_width = int(math.floor(_writable_twips(page) / (char_in * 1440)))
-    total_width = int(total_width)
-    if total_width < 1:
+    if not _is_whole(total_width) or total_width < 1:
         raise ValueError("`total_width` must be a single positive number of characters.")
+    total_width = int(total_width)
 
     spec = replace(spec, cols=[replace(c) for c in spec.cols])
     k = len(spec.cols)
