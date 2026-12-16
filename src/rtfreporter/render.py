@@ -598,7 +598,8 @@ def render_rtftable(
     doc_pad_b=0,
 ) -> list[str]:
     """Render an :class:`RtfTable` to a list of RTF row strings."""
-    border = expand_table_border(tbl.border, has_header=bool(tbl.col_header))
+    first_hdr = tbl.col_header_list[0] if tbl.is_multi else tbl.col_header
+    border = expand_table_border(tbl.border, has_header=first_hdr is None or bool(first_hdr))
     col_spec = tbl.col_spec
     eff_markup = tbl.markup if tbl.markup is not None else resolve_markup(doc_markup)
     pad_l = tbl.cell_padding_left_twips if tbl.cell_padding_left_twips is not None else doc_pad_l
@@ -637,17 +638,25 @@ def render_rtftable(
 
     dsplit = decimal_split_plan(tbl, cellx, col_spec, eff_markup)
 
-    return _render_section(
-        tbl, cellx, border, col_spec, hdr_h, data_h, blank_h,
-        set(tbl.blank_rows), pad_l, pad_r, valign_cmd, tbl.table_align,
-        color_index_map, eff_markup, fs_cmd, dsplit=dsplit,
-    )
+    # A table of several data frames writes one table each, under the shared
+    # geometry, borders and decimal split; the cell styles and the split's
+    # rows run on across them (R's multi-DF loop).
+    lines: list[str] = []
+    offset = 0
+    for sec in tbl.sections():
+        lines += _render_section(
+            sec, cellx, border, col_spec, hdr_h, data_h, blank_h,
+            set(tbl.blank_rows), pad_l, pad_r, valign_cmd, tbl.table_align,
+            color_index_map, eff_markup, fs_cmd, dsplit=dsplit, row_offset=offset,
+        )
+        offset += sec.nrows
+    return lines
 
 
 def _render_section(
     tbl, cellx, border, col_spec, hdr_h, data_h, blank_h, blank_set,
     pad_l, pad_r, valign_cmd, table_align, color_index_map, markup, fs_cmd="",
-    dsplit=None,
+    dsplit=None, row_offset=0,
 ) -> list[str]:
     ncols = len(cellx)
     lines: list[str] = []
@@ -746,7 +755,7 @@ def _render_section(
             else:
                 from .decimal_split import split_cell_styles, split_row
 
-                drow = split_row(dsplit, row, i)
+                drow = split_row(dsplit, row, i + row_offset)
                 add_data(
                     _render_data_row(
                         drow[0], dsplit["cellx"], row_border, data_h, pad_l, pad_r,

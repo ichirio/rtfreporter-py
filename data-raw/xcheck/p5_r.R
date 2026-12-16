@@ -432,4 +432,58 @@ local({
   put(nm, "span_b", style_header(tb, row = 1L, cols = "lbl", bold = TRUE))
 })
 
+# ---- multi-df -----------------------------------------------------------------
+# rtftable(list(df1, df2)): several data frames, one table each, under shared
+# widths, borders and styles (P5c)
+local({
+  nm <- "multi_df"
+  d1 <- data.frame(a = c("Age", "Sex"), b = c("1.5", "20"), stringsAsFactors = FALSE)
+  d2 <- data.frame(c = "Weight", d = "300.25", stringsAsFactors = FALSE)
+  d3 <- data.frame(e = c("BMI", "BMI", "Ht"), f = c("7", "8", "9"), stringsAsFactors = FALSE)
+  put(nm, "names", rtftable(list(d1, d2)))
+  put(nm, "shared", rtftable(list(d1, d2), col_header = c("Item", "Value")))
+  put(nm, "per_df", rtftable(list(d1, d2), col_header = list(c("Item A", "Value A"), NULL)))
+  put(nm, "per_df_rows", rtftable(list(d1, d2),
+    col_header = list(list(c("G1", "G1"), c("x", "y")), c("P", "Q"))))
+  put(nm, "shared_rows", rtftable(list(d1, d2, d3),
+    col_header = list(c("Top", "Top"), c("Item", "Value"))))
+  put(nm, "shared_span", rtftable(list(d1, d2), col_header = rtf_col_header(
+    list(col_cell(1, ""), col_cell(2, "Group")), c("Item", "Value"))))
+  put(nm, "cell_styles", rtftable(list(data.frame(A = c("a1", "a2"), B = 1:2),
+                                       data.frame(A = "z9", B = 3L)),
+                                  cell_styles = list(NULL, NULL, list(bold = c(TRUE, NA)))))
+  put(nm, "blank_rows", rtftable(list(d1, d3), blank_rows = c(0L, 1L)))
+  put(nm, "widths", rtftable(list(d1, d2), col_rel_width = c(3, 1), table_align = "center",
+                             border = "none"))
+  put(nm, "decimal", set_decimal_split(rtftable(list(d1, d2)), cols = "b"))
+  put(nm, "collapse", collapse_repeats(rtftable(list(d3, d3[3:1, ])), cols = "e"))
+  put(nm, "add_row", add_header_row(rtftable(list(d1, d2)), c("", "Treatment")))
+  put(nm, "add_row_bottom", add_header_row(rtftable(list(d1, d2), col_header = c("I", "V")),
+                                           c("", "n"), .position = "bottom"))
+  sh <- set_col_header(rtftable(list(d1, d2)), c("i1", "p1"), c("i2", "p2"))
+  put(nm, "set_header", sh)
+  put(nm, "style_header", style_header(sh, row = 2L, cols = 2L, bold = TRUE, align = "right"))
+  put(nm, "style_header_u", style_header(sh, row = 1L, cols = 2L, underline = TRUE))
+  put(nm, "style_body", style_body(rtftable(list(d1, d2)), rows = 3L, italic = TRUE))
+  w <- data.frame(P = c("a", "b"), Q = c("1", "2"), R = c("3", "4"), S = c("5", "6"),
+                  stringsAsFactors = FALSE)
+  put(nm, "paginate_cols", paginate_cols(rtftable(list(w, w[2:1, ])), at = 3, keep = 1,
+                                         fit = FALSE))
+  put(nm, "paginate_cols_hdr", paginate_cols(rtftable(list(w, w)), at = 3, keep = 1,
+                                             fit = FALSE, col_header = c("p", "q", "r", "s")))
+  co <- function(x) utils::capture.output(print(x))
+  put_json(nm, "print", list(
+    names = co(rtftable(list(d1, d2))),
+    per_df = co(rtftable(list(d1, d2), col_header = list(NULL, c("X", "Y")))),
+    summary = co(summary(rtftable(list(d1, d2, d3), col_header = c("Item", "Value"))))))
+  err <- function(e) conditionMessage(tryCatch(e, error = identity))
+  put_json(nm, "errors", list(
+    not_df = err(rtftable(list(d1, "x"))),
+    ncol = err(rtftable(list(d1, data.frame(a = 1, b = 2, c = 3)))),
+    empty = err(rtftable(list())),
+    by_change = err(rtftable(list(d1, d2), blank_rows = blank_rows_by_change("a"))),
+    style_header = err(style_header(rtftable(list(d1, d2)), bold = TRUE)),
+    cut = err(rtfreporter:::.rtftable_cut(rtftable(list(d1, d1)), 1L))))
+})
+
 cat("wrote", root, "\n")
