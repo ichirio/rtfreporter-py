@@ -32,7 +32,7 @@ from .borders import (
 from .default_widths import default_cellx_widths
 from .element_style import f_cmd_for, fs_cmd_for, resolve_block_width, resolve_element_metrics
 from .figure import Figure
-from .header_footer import HeaderFooter, normalize_hf
+from .header_footer import HeaderFooter, check_hf_color, normalize_hf
 from .table import HeaderRow, RtfTable, SpanCell
 
 _ALIGN_CMD = {"left": r"\ql", "right": r"\qr", "center": r"\qc"}
@@ -947,6 +947,11 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
         block = [block]
     if len(block) == 0:
         return []
+    if not is_footer:
+        # a {PAGE_HEADING} row no heading took on the way here (a figure's
+        # titles, a report built by hand): it never prints (R)
+        block = [r for r in block
+                 if (r.get("text") if isinstance(r, dict) else r) != "{PAGE_HEADING}"]
     out = []
     for r in block:
         if r is None or isinstance(r, str):
@@ -960,7 +965,7 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
                 "bold": def_bold if r.get("bold") is None else bool(r.get("bold")),
                 "italic": bool(r.get("italic", False)),
                 "underline": bool(r.get("underline", False)),
-                "color": r.get("color"),
+                "color": check_hf_color(r.get("color"), "color"),
                 "border": r.get("border"),
             }
             if rec["border"] is not None and not isinstance(rec["border"], Border):

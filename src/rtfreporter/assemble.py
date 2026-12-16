@@ -290,12 +290,19 @@ def _normalize_toc(toc, input_files: list[str]) -> list[dict] | None:
                 elif isinstance(e.file, int):
                     fi = e.file
                 elif isinstance(e.file, str):
-                    try:
+                    # (one file however it is spelled: relative / absolute, \ or /)
+                    def norm(p):
+                        return os.path.realpath(p).replace("\\", "/")
+
+                    normed = [norm(p) for p in input_files]
+                    if e.file in input_files:
                         fi = input_files.index(e.file)
-                    except ValueError:
+                    elif norm(e.file) in normed:
+                        fi = normed.index(norm(e.file))
+                    else:
                         raise ValueError(
                             f"`toc`: file '{e.file}' is not in `input_files`."
-                        ) from None
+                        )
                 else:
                     raise TypeError("`toc`: `file` must be a path or integer index.")
                 if fi is None or fi < 0 or fi >= len(input_files):
@@ -1294,7 +1301,9 @@ def _read_spec(path: str) -> list[dict]:
         rows = _read_xlsx(path)
     else:
         with open(path, newline="", encoding="utf-8") as fh:
-            rows = list(csv.DictReader(fh))
+            # an "NA" cell is missing, as R's read.csv() reads it
+            rows = [{k: None if v == "NA" else v for k, v in r.items()}
+                    for r in csv.DictReader(fh)]
     out = []
     for r in rows:
         row = dict(r)

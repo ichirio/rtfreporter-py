@@ -109,7 +109,10 @@ available in Python (figures are PNG; other values are an error).
 An argument R checks is checked here too, with R's message
 (`tests/test_arg_checks_vs_r.py` compares them), written in Python's terms:
 `None`, `True` and `False` for `NULL`, `TRUE` and `FALSE`, positions 0-based
-(`group_col` must be "a whole position (0..1)").  Two differ in kind:
+(`group_col` must be "a whole position (0..1)"), a nested key as a dict has it
+(`toc_style.title.size`, R `toc_style$title$size`) and a dict row's keys as
+`columns=` (R `columns =`).  R's `NA` has no Python value (`None` is R's
+`NULL`), so a check R makes of `NA` has no Python case.  Two differ in kind:
 
 - `as_rtftables(split="rows")` needs `split_rows` (cut positions), as in R;
   for equal-sized pages use `split="group_force"` with `max_rows`.
