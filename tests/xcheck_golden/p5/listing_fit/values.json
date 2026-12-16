@@ -1,0 +1,276 @@
+{
+  "w60": {
+    "width": [12, 37, 9],
+    "rel_width": [12, 37, 9],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 60,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "w60_nospacer": {
+    "width": [12, 39, 9],
+    "rel_width": [12, 39, 9],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 60,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "w120": {
+    "width": [24, 79, 15],
+    "rel_width": [24, 79, 15],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 120,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "a4_land": {
+    "width": [32, 104, 21],
+    "rel_width": [32, 104, 21],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 159,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "a4_port": {
+    "width": [22, 70, 14],
+    "rel_width": [22, 70, 14],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 108,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "a4_wide_margins": {
+    "width": [23, 75, 15],
+    "rel_width": [23, 75, 15],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 115,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "font12": {
+    "width": [41, 134, 26],
+    "rel_width": [41, 134, 26],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 203,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "font24": {
+    "width": [20, 66, 13],
+    "rel_width": [20, 66, 13],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 101,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "long_q": {
+    "width": [24, 79, 15],
+    "rel_width": [24, 79, 15],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 120,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "long_max": {
+    "width": [7, 21, 90],
+    "rel_width": [7, 21, 90],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 120,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 46,
+      "AETOXGR": 200
+    }
+  },
+  "min8": {
+    "width": [8, 11, 9],
+    "rel_width": [8, 11, 9],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 30,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "fixed20": {
+    "width": [20, 29, 9],
+    "rel_width": [20, 29, 9],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 60,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "w90": {
+    "width": [18, 58, 12],
+    "rel_width": [18, 58, 12],
+    "label": ["Unique Subject ID", "DCDECOD/AELOC/AEDECOD", "Grade at Initial Diagnosis"],
+    "total_width": 90,
+    "demand": {
+      "USUBJID": 14,
+      "DCDECOD": 45.7,
+      "AETOXGR": 9
+    }
+  },
+  "joined": {
+    "width": 22,
+    "rel_width": 22,
+    "label": "Disposition/Location of the Event/Preferred Term",
+    "total_width": 22,
+    "demand": {
+      "DCDECOD": 39.9
+    }
+  },
+  "joined_built": "Disposition/\nLocation of the Event/\nPreferred Term",
+  "loc_floor": {
+    "width": [13, 17],
+    "rel_width": [13, 17],
+    "label": ["Location of the Event", "Unique Subject ID"],
+    "total_width": 30,
+    "demand": {
+      "AELOC": 8,
+      "USUBJID": 11
+    }
+  },
+  "diagnosis": {
+    "width": [11, 38, 9],
+    "rel_width": [11, 38, 9],
+    "label": ["Unique Subject ID", "Disposition/Location of the Event/Preferred Term", "Grade at Initial Diagnosis"],
+    "total_width": 60,
+    "demand": {
+      "USUBJID": 11,
+      "DCDECOD": 39.9,
+      "AETOXGR": 9
+    }
+  },
+  "w45": {
+    "width": [9, 26, 8],
+    "rel_width": [9, 26, 8],
+    "label": ["Unique Subject ID", "Preferred Term", "Location of the Event"],
+    "total_width": 45,
+    "demand": {
+      "USUBJID": 11,
+      "AEDECOD": 31.1,
+      "AELOC": 8
+    }
+  },
+  "w40": {
+    "width": [10, 29],
+    "rel_width": [10, 29],
+    "label": ["Unique Subject ID", "Preferred Term"],
+    "total_width": 40,
+    "demand": {
+      "USUBJID": 11,
+      "AEDECOD": 31.1
+    }
+  },
+  "w50": {
+    "width": [11, 38],
+    "rel_width": [11, 38],
+    "label": ["Unique Subject ID", "Disposition/Location of the Event/Preferred Term"],
+    "total_width": 50,
+    "demand": {
+      "USUBJID": 11,
+      "DCDECOD": 39.9
+    }
+  },
+  "hl": [
+    {
+      "width": [36, 24],
+      "rel_width": [36, 24],
+      "label": ["Time since Initial Diagnosis to Date of First Dose of Study Drug (months)", "Other"],
+      "total_width": 60,
+      "demand": {
+        "SHORT": 9,
+        "OTHER": 6
+      }
+    },
+    {
+      "width": [41, 19],
+      "rel_width": [41, 19],
+      "label": ["Time since Initial Diagnosis to Date of First Dose of Study Drug (months)", "Other"],
+      "total_width": 60,
+      "demand": {
+        "SHORT": 13,
+        "OTHER": 6
+      }
+    },
+    {
+      "width": [46, 14],
+      "rel_width": [46, 14],
+      "label": ["Time since Initial Diagnosis to Date of First Dose of Study Drug (months)", "Other"],
+      "total_width": 60,
+      "demand": {
+        "SHORT": 19,
+        "OTHER": 6
+      }
+    },
+    {
+      "width": [48, 12],
+      "rel_width": [48, 12],
+      "label": ["Time since Initial Diagnosis to Date of First Dose of Study Drug (months)", "Other"],
+      "total_width": 60,
+      "demand": {
+        "SHORT": 25,
+        "OTHER": 6
+      }
+    }
+  ],
+  "hl_built": [
+    "Time since Initial Diagnosis to\nDate of First Dose of Study Drug\n(months)",
+    "Time since Initial Diagnosis to Date of First\nDose of Study Drug (months)"
+  ],
+  "gutter1": {
+    "width": [30, 9],
+    "rel_width": [30, 9],
+    "label": ["Time since Initial Diagnosis to Date of First Dose of Study Drug (months)", "Other"],
+    "total_width": 40,
+    "demand": {
+      "SHORT": 19,
+      "OTHER": 6
+    }
+  },
+  "gutter025": {
+    "width": [30, 10],
+    "rel_width": [30, 10],
+    "label": ["Time since Initial Diagnosis to Date of First Dose of Study Drug (months)", "Other"],
+    "total_width": 40,
+    "demand": {
+      "SHORT": 19,
+      "OTHER": 6
+    }
+  },
+  "e2e_rel": [32, 1, 104, 1, 21],
+  "by_hand_width_break": 50,
+  "by_hand_width_plain": 50
+}

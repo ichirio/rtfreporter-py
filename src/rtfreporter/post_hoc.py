@@ -97,6 +97,7 @@ def add_header_row(x, row, position: str = "top"):
             out.multi_header_set = True
         else:
             out.col_header = insert(out.col_header)
+        out.col_header_given = True
         return out
 
     return _map_pages(x, one, "add_header_row")
@@ -174,6 +175,7 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
             promoted = _patch_promoted_labels(header, out.col_header, out.column_names)
             out.col_header = (promoted if promoted is not None
                               else _normalize_col_header(header, nc, out.column_names))
+        out.col_header_given = header is not None
         if align is not None:
             a = [align] * nc if isinstance(align, str) else list(align)
             if len(a) != nc:
@@ -357,7 +359,11 @@ def header_map(x) -> list[dict]:
     pages = [x] if isinstance(x, RtfTable) else list(x)
     out = []
     for i, p in enumerate(pages):
-        for r, row in enumerate(p.col_header):
+        hdr = p.col_header or []
+        # a table given no col_header has no header cells to show (R)
+        if not p.col_header_given:
+            continue
+        for r, row in enumerate(hdr):
             cells = ([(k, k, k, lab) for k, lab in enumerate(row.labels or [])]
                      if row.kind == "labels"
                      else [(k, sp.start, sp.end, sp.label) for k, sp in enumerate(row.spans or [])])

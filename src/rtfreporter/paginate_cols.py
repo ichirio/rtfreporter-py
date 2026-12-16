@@ -110,6 +110,9 @@ def _resolve_blocks(at, cols, by, names, carry) -> list[list[int]]:
 
         for a in (at if isinstance(at, (list, tuple)) else [at]):
             check_col_ref(a, n0, "`paginate_cols(at)`")
+            if isinstance(a, int) and not isinstance(a, bool) and not 0 <= a < n0:
+                # R's message, its positions 0-based
+                raise ValueError(f"`paginate_cols(at)` index {a} out of range (0..{n0 - 1}).")
         idx = sorted(set(_indices(at, names, "paginate_cols(at)")))
         if any(i < 1 for i in idx):
             raise ValueError("`at` must name columns 1..ncol-1 (0-based) -- there is "

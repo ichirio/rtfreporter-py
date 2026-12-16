@@ -124,6 +124,25 @@ class _ColCellSpec:
     underline: bool = False
     border: Border | None = None
 
+    def __repr__(self) -> str:
+        # R print.rtf_col_cell(), positions 0-based
+        pos = self.pos
+        if callable(pos):
+            ps = _sel_text(pos)
+        elif isinstance(pos, (list, tuple)) and len(pos) == 2:
+            ps = f"{pos[0]}..{pos[1]}"
+        else:
+            ps = str(pos[0] if isinstance(pos, (list, tuple)) else pos)
+        deco = ("b" if self.bold else "") + ("i" if self.italic else "") + \
+            ("u" if self.underline else "")
+        align = f", align={self.align}" if self.align is not None else ""
+        deco = f" [{deco}]" if deco else ""
+        return f'<col_cell pos={ps} label="{self.label}"{align}{deco}>'
+
+
+def _sel_text(sel) -> str:
+    return getattr(sel, "rtf_sel_label", "<selector>")
+
 
 def _check_col_cell_pos(pos) -> None:
     """col_cell(pos)'s checks, made when the cell is built (R)."""
@@ -131,11 +150,13 @@ def _check_col_cell_pos(pos) -> None:
         return
     parts = list(pos) if isinstance(pos, (list, tuple)) else [pos]
     ok = 1 <= len(parts) <= 2 and all(
-        isinstance(p, str) and p or
+        isinstance(p, str) or
         (isinstance(p, int) and not isinstance(p, bool)) for p in parts)
     if not ok:
         raise ValueError("`pos` must be a number or a column name of length 1 or 2, "
                          "or a selector function such as col_key().")
+    if any(p == "" for p in parts):
+        raise ValueError("`pos` column names must be non-empty strings.")
     nums = [p for p in parts if not isinstance(p, str)]
     if any(p < 0 for p in nums):
         raise ValueError("`pos` values must be >= 0.")
@@ -188,7 +209,7 @@ def rtf_col_header(*rows) -> list:
 
     Mirrors R's ``rtf_col_header(...)``.  Each argument is one header row: a
     list of label strings, or a list of :func:`col_cell` spanning cells.
-    Returns a plain list suitable to pass as ``col_header``.
+    Returns a list of the rows (printed as R prints it) to pass as ``col_header``.
 
     Example:
         >>> hdr = rtf_col_header(
@@ -213,7 +234,38 @@ def rtf_col_header(*rows) -> list:
 class ColHeader(list):
     """What :func:`rtf_col_header` returns: a plain list of header rows that a
     table of several data frames takes as one header for them all (R's
-    ``rtf_col_header`` class)."""
+    ``rtf_col_header`` class), and that prints as R's
+    ``print.rtf_col_header()`` does (positions 0-based)."""
+
+    def __repr__(self) -> str:
+        n = len(self)
+        out = [f"<rtf_col_header -- {n} row{'' if n == 1 else 's'}>"]
+        for i, row in enumerate(self, start=1):
+            if isinstance(row, dict):
+                row = list(row.values())
+            if isinstance(row, str):
+                row = [row]
+            if all(isinstance(v, str) for v in row):
+                out.append(f"  [{i}] labels: " + ", ".join(f'"{v}"' for v in row))
+                continue
+            cells = []
+            for c in row:
+                if isinstance(c, dict):
+                    pos, lab = (c.get("from"), c.get("to", c.get("from"))), c.get("label", "")
+                else:
+                    pos, lab = c.pos, c.label
+                if callable(pos):
+                    cells.append(f"{lab}@{_sel_text(pos)}")
+                    continue
+                pos = list(pos) if isinstance(pos, (list, tuple)) else [pos]
+                if len(pos) == 1 or pos[0] == pos[1]:
+                    cells.append(f"{lab}@{pos[0]}")
+                else:
+                    cells.append(f"{lab}@{pos[0]}-{pos[1]}")
+            out.append(f"  [{i}] cells: " + ", ".join(cells))
+        return "\n".join(out)
+
+    __str__ = __repr__
 
 
 @dataclass
@@ -256,7 +308,7 @@ def col_key(key, sep: str | None = None, part: int = 0):
         part: Which segment, **0-based** (0 = before the first separator);
             negative counts from the right (-1 = the last).
     """
-    keys = [key] if isinstance(key, str) else list(key)
+    keys = [key] if isinstance(key, str) or key is None else list(key)
     if not keys or not all(isinstance(k, str) and k for k in keys):
         raise ValueError("`key` must be one or more non-empty strings.")
     if sep is not None and (not isinstance(sep, str) or not sep):
@@ -289,7 +341,7 @@ def col_key(key, sep: str | None = None, part: int = 0):
 def _resolve_col_sel(sel, names: list[str]) -> tuple[int, int]:
     """Resolve a selector ``pos`` to a contiguous ``(start, end)`` range (R
     ``.resolve_col_sel()``)."""
-    lab = getattr(sel, "rtf_sel_label", "The `cols` selector")
+    lab = getattr(sel, "rtf_sel_label", "The `pos` selector")
     hit = list(sel(list(names)))
     if hit and all(isinstance(h, bool) for h in hit):
         if len(hit) != len(names):
@@ -305,7 +357,7 @@ def _resolve_col_sel(sel, names: list[str]) -> tuple[int, int]:
     elif all(isinstance(h, int) and not isinstance(h, bool) for h in hit):
         j = [int(h) for h in hit]
     else:
-        raise ValueError(f"{lab} must return bools, integer positions or column names.")
+        raise ValueError(f"{lab} must return a logical, integer or character vector.")
     j = sorted(set(j))
     if not j:
         ch = getattr(sel, "rtf_sel_choices", None)
@@ -327,22 +379,36 @@ def _resolve_col_sel(sel, names: list[str]) -> tuple[int, int]:
     return j[0], j[-1]
 
 
+def _resolve_cell_ref(ref, names: list[str]) -> int:
+    """One ``pos`` element as a 0-based position (R ``.resolve_cell_pos()``)."""
+    if isinstance(ref, str):
+        if ref not in names:
+            raise ValueError(f'`pos` column name "{ref}" not found in data columns. '
+                             "Available: " + ", ".join(f'"{n}"' for n in names) + ".")
+        return names.index(ref)
+    return int(ref)
+
+
 def _resolve_span_cell(spec: _ColCellSpec, names: list[str]) -> SpanCell:
     pos = spec.pos
     if callable(pos):
         start, end = _resolve_col_sel(pos, names)
     elif isinstance(pos, (list, tuple)):
         if len(pos) == 1:
-            start = end = _resolve_col(pos[0], names)
+            start = end = _resolve_cell_ref(pos[0], names)
         elif len(pos) == 2:
-            start = _resolve_col(pos[0], names)
-            end = _resolve_col(pos[1], names)
+            start = _resolve_cell_ref(pos[0], names)
+            end = _resolve_cell_ref(pos[1], names)
         else:
-            raise ValueError("`cols` must reference one or two columns.")
+            raise ValueError("`pos` must be a scalar or a length-2 integer vector.")
     else:
-        start = end = _resolve_col(pos, names)
+        start = end = _resolve_cell_ref(pos, names)
+    # R .pos_row_to_spans()'s checks, 0-based
     if start > end:
-        start, end = end, start
+        raise ValueError(f"`pos` start ({start}) must be <= end ({end}).")
+    if start < 0 or end >= len(names):
+        raise ValueError(f"`pos` {start}-{end} outside data column range "
+                         f"0..{len(names) - 1}.")
     return SpanCell(
         start=start,
         end=end,
@@ -355,9 +421,15 @@ def _resolve_span_cell(spec: _ColCellSpec, names: list[str]) -> SpanCell:
     )
 
 
+def _is_legacy_cell(c) -> bool:
+    """R's spanning cell written as a list: ``{"from": , "to": , "label": }``
+    (0-based here), with any of col_cell()'s decorations."""
+    return isinstance(c, dict) and "from" in c
+
+
 def _is_span_row(row) -> bool:
     if isinstance(row, (list, tuple)) and row:
-        return all(isinstance(c, (_ColCellSpec, SpanCell)) for c in row)
+        return all(isinstance(c, (_ColCellSpec, SpanCell)) or _is_legacy_cell(c) for c in row)
     return False
 
 
@@ -413,9 +485,8 @@ def _named_label_row(row: dict, names: list[str]) -> HeaderRow:
     unknown = [k for k in row if k not in names]
     if unknown:
         raise ValueError(
-            "A named column-header row names unknown column(s): "
-            + ", ".join(f'"{k}"' for k in unknown)
-            + ". Available: " + ", ".join(f'"{n}"' for n in names) + "."
+            f'col_header: unknown column name "{unknown[0]}". Available: '
+            + ", ".join(f'"{n}"' for n in names) + "."
         )
     return HeaderRow(kind="labels", labels=[
         ("" if row[n] is None else str(row[n])) if n in row else n for n in names])
@@ -443,10 +514,11 @@ def check_col_header_width(header, ncols: int, arg: str = "col_header") -> None:
         raise ValueError(
             f"`{arg}`: the label row has {len(row)} labels but the table has "
             f"{ncols} printed column{'' if ncols == 1 else 's'}.\n  A header row "
-            "carries one label per column.  After the column split each page "
+            "carries one label per column.  After `paginate_cols()` each page "
             "keeps only its own columns, so a header written for the whole table "
-            "no longer fits: set it BEFORE the split, or give each page its own "
-            "header (a named row -- a dict -- may be shorter)."
+            "no longer fits: set it BEFORE the column split (it is then sliced per "
+            "page, spanning cells included), pass it as "
+            "`paginate_cols(col_header=)`, or give each page its own header."
         )
 
 
@@ -469,6 +541,11 @@ def _span_header_row(row, names: list[str]) -> HeaderRow:
     covered exactly once."""
     spans = []
     for cell in row:
+        if _is_legacy_cell(cell):
+            cell = dict(cell)
+            start = cell.pop("from")
+            end = cell.pop("to", start)
+            cell = col_cell((start, end), **cell)
         if isinstance(cell, SpanCell):
             spans.append(cell)
         else:
@@ -834,6 +911,11 @@ class RtfTable:
     #: which ``style_header()`` needs.  ``col_header`` holds the first data
     #: frame's either way.
     multi_header_set: bool = False
+    #: Whether the table was given a column header (R: its ``col_header`` is
+    #: not ``NULL``): ``rtftable(col_header=)``, an adapter's header,
+    #: ``set_col_header()``, ``add_header_row()`` or ``style_header()``.
+    #: ``print()`` and ``header_map()`` show only a header that was given.
+    col_header_given: bool = False
 
     @property
     def ncols(self) -> int:
@@ -1074,8 +1156,11 @@ def rtftable(
             for them all, or a list with one per data frame (``None``: its
             column names).  A list of dicts of scalars stays records.
         col_header: ``None`` (use column names), a flat list of label strings,
-            or a list of header rows (label lists and/or lists of
-            :func:`col_cell`).
+            a dict of column name -> label (a named row: the columns it does
+            not name keep their own name), or a list of header rows (label
+            lists, dicts, and/or lists of :func:`col_cell`; a cell may also be
+            written ``{"from": 1, "to": 2, "label": "Treatment"}``, 0-based,
+            as R's ``list(from = , to = , label = )``).
         col_header_align: A single alignment or one per column applied to the
             column headers.
         col_spec: A list of dicts, each with a ``col`` key (0-based index or
@@ -1108,6 +1193,8 @@ def rtftable(
             writable page width.
         table_width_pct: Table width as a percentage ``(0, 100]`` of writable
             width (convenience alias for ``table_width_pct_of_writable * 100``).
+            Given together with ``table_width_pct_of_writable``, this one is
+            used; given with ``table_width_twips``, the twips win.
     """
     _check_rtftable_args(locals())
     if blank_row_normalize is None or blank_row_normalize == "none":
@@ -1233,17 +1320,14 @@ def rtftable(
     else:
         blank_positions = _resolve_blank_rows(blank_rows, column_names, rows)
 
+    # given both, table_width_pct wins (R FR-TB568)
     twpw = None
-    if table_width_pct_of_writable is not None and table_width_pct is not None:
-        raise ValueError(
-            "Pass only one of `table_width_pct_of_writable` or `table_width_pct`."
-        )
     if table_width_pct_of_writable is not None:
         frac = float(table_width_pct_of_writable)
         if frac <= 0 or frac > 1:
             raise ValueError("`table_width_pct_of_writable` must be in (0, 1].")
         twpw = frac
-    elif table_width_pct is not None:
+    if table_width_pct is not None:
         pct = float(table_width_pct)
         if pct <= 0 or pct > 100:
             raise ValueError("`table_width_pct` must be in (0, 100].")
@@ -1270,6 +1354,7 @@ def rtftable(
         column_names=column_names,
         rows=rows,
         col_header=header_rows,
+        col_header_given=col_header is not None,
         col_spec=specs,
         border=border_resolved,
         blank_rows=blank_positions,

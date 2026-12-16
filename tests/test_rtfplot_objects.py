@@ -115,8 +115,8 @@ def test_rtf_figures_draws_plot_objects_and_names_a_bad_item():
     fig = _mpl_figure()
     doc = rr.rtf_figures(rr.rtf_document(), [fig], width_twips=2880)
     assert doc._pages[0]["content"].display_twips()["w"] == 2880
-    with pytest.raises(ValueError, match=r"figures\[1\]: A figure is one file path"):
+    with pytest.raises(ValueError, match=r"Item 2: A figure is one file path"):
         rr.rtf_figures(rr.rtf_document(), [fig, None])
-    with pytest.raises(FileNotFoundError, match=r"figures\[0\]"):
+    with pytest.raises(FileNotFoundError, match=r"Item 1: Image file not found"):
         rr.rtf_figures(rr.rtf_document(), ["no-such-file.png"])
     plt.close(fig)

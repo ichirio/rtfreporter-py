@@ -1,0 +1,97 @@
+{
+  "dm": {
+    "Characteristic": 1.5,
+    "Placebo": 1,
+    "Active": 1
+  },
+  "long": {
+    "Characteristic": 1.6,
+    "Placebo": 1,
+    "Active": 1
+  },
+  "huge": {
+    "Characteristic": 1.636364,
+    "Placebo": 1,
+    "Active": 1
+  },
+  "wide": {
+    "Characteristic": 6.025338,
+    "Placebo": 2.250845,
+    "Active": 2.250845,
+    "V1": 1,
+    "V2": 1,
+    "V3": 1,
+    "V4": 1,
+    "V5": 1,
+    "V6": 1,
+    "V7": 1,
+    "V8": 1,
+    "V9": 1,
+    "V10": 1.25
+  },
+  "flat": {
+    "Characteristic": 1.5,
+    "Placebo": 1,
+    "Active": 1
+  },
+  "indented": {
+    "Characteristic": 1.636364,
+    "Placebo": 1,
+    "Active": 1
+  },
+  "short": [
+    {
+      "Param": 1.5,
+      "V1": 1
+    },
+    {
+      "Param": 1.5,
+      "V1": 1,
+      "V2": 1
+    },
+    {
+      "Param": 1.5,
+      "V1": 1,
+      "V2": 1,
+      "V3": 1
+    },
+    {
+      "Param": 1.5,
+      "V1": 1,
+      "V2": 1,
+      "V3": 1,
+      "V4": 1,
+      "V5": 1,
+      "V6": 1
+    },
+    {
+      "Param": 1.5,
+      "V1": 1,
+      "V2": 1,
+      "V3": 1,
+      "V4": 1,
+      "V5": 1,
+      "V6": 1,
+      "V7": 1,
+      "V8": 1,
+      "V9": 1,
+      "V10": 1,
+      "V11": 1,
+      "V12": 1
+    }
+  ],
+  "short1": {
+    "Param": 1.5,
+    "V1": 1
+  },
+  "term": {
+    "Subject": 3,
+    "Term": 4,
+    "Grade": 1,
+    "Serious": 1
+  },
+  "split_rel": [
+    [24, 16, 16, 16],
+    [24, 16, 16, 16]
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "standard": {
+    "rows": [
+      ["a", "^{*} 1", "4"],
+      ["b^{†}", "2", "5"],
+      ["c", "3", "6"]
+    ],
+    "footnotes": ["^{*} Note one", "^{†} Note two"],
+    "header": ["", "x", "y"]
+  },
+  "extended": {
+    "rows": [
+      ["a", "^{†,‡,§,‖,¶} 1", "4"],
+      ["b", "2", "5"],
+      ["c", "3", "6"]
+    ],
+    "footnotes": ["^{*} Label note", "^{†} Body note 1", "^{‡} Body note 2", "^{§} Body note 3", "^{‖} Body note 4", "^{¶} Body note 5"],
+    "header": ["", "x", "y^{*}"]
+  },
+  "custom": {
+    "rows": [
+      ["a", "^{p} 1", "4"],
+      ["b", "^{q} 2", "5"],
+      ["c", "^{pp} 3", "6"]
+    ],
+    "footnotes": ["^{p} First", "^{q} Second", "^{pp} Third"],
+    "header": ["id", "x", "y"]
+  },
+  "two_stub_cols": {
+    "rows": [
+      ["A", "a", "1"],
+      ["A", "b^{1}", "2"],
+      ["B^{2}", "c", "3"]
+    ],
+    "footnotes": ["^{1} On id", "^{2} On g"],
+    "header": ["", "", "x"]
+  },
+  "two_stub_body": {
+    "rows": [
+      ["A", "a", "1"],
+      ["A", "b^{1}", "2"],
+      ["B", "c", "^{2} 3"]
+    ],
+    "footnotes": ["^{1} On id", "^{2} On x"],
+    "header": ["", "", "x"]
+  },
+  "summary_marks": {
+    "rows": [
+      ["G1", "", ""],
+      ["  a", "1", "4"],
+      ["  b", "2", "5"],
+      ["  sum", "3^{1}", "9"],
+      ["G2", "", ""],
+      ["  c", "3", "6"],
+      ["  sum", "3", "6"],
+      ["sum", "6", "15^{2}"]
+    ],
+    "footnotes": ["^{1} Sum note", "^{2} Grand note"],
+    "header": ["", "x", "y"]
+  },
+  "summary_body": {
+    "rows": [
+      ["G1", ""],
+      ["  a", "1"],
+      ["  b", "2"],
+      ["  Total", "3"],
+      ["G2", ""],
+      ["  c", "3"],
+      ["  Total", "3"],
+      ["All", "6"]
+    ],
+    "footnotes": [],
+    "header": ["", "x"]
+  },
+  "hidden_spanner": {
+    "rows": [
+      "a",
+      "b"
+    ],
+    "footnotes": "^{1} Label note",
+    "header": "id^{1}"
+  },
+  "span": {
+    "rows": [
+      "A^{7}",
+      "B"
+    ],
+    "footnotes": [],
+    "header": "x"
+  }
+}

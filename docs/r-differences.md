@@ -26,6 +26,9 @@ be used anywhere an index is accepted.  This applies to, among others:
 
 For example, R's `col_cell(pos = c(2, 5), "Treatment")` becomes
 `col_cell((1, 4), "Treatment")` in Python.
+A message that names a position counts it the same way: R's "`paginate_cols(at)`
+index 99 out of range (1..7)." is "`paginate_cols(at)` index 98 out of range
+(0..6)." here.
 
 ## 2. `blank_rows` sentinels are named constants
 
@@ -73,7 +76,7 @@ does the same job as its R counterpart:
 | `rtf_document(font_lang = c(east_asian = "ja"))`, `options(rtfreporter.font_lang = )` | `rtf_document(font_lang={"east_asian": "ja"})`, `rtfreporter_options(font_lang=)` | a dict for a named vector |
 | `font = c(latin = "Times New Roman", east_asian = "MS Mincho")`, fonts per script slot (in `rtf_document(font_table = )`, `rtftable()`, `rtf_titles()`, `rtf_footnotes()`, `rtf_header()` / `rtf_footer()`, `rtf_style()`, `rtf_watermark()`) | `font={"latin": "Times New Roman", "east_asian": "MS Mincho"}` | a dict for a named vector; slots `latin`, `hansi`, `east_asian`, `complex` |
 | a band or footnote row `list(columns = c(l = , r = ), row_height_twips = , color = , border = , bold = , italic = , underline = )` | `{"columns": {"l": ..., "r": ...}, "row_height_twips": ..., "bold": True, ...}` | a dict for a named list |
-| `print(tbl)`, `format(tbl, n = )`, `summary(tbl)`, `plot(tbl)` | `print(tbl)` (also the REPL display), `tbl.format(n=)`, `tbl.summary()` (returns the text), `tbl.plot()` (matplotlib, returns the Axes) | Python's ways of showing an object; the text is R's line for line, except that `Row title: col` gives the 0-based position, and the `Columns:` line is left out when the header is exactly the column names (R: when no `col_header` was given) |
+| `print(tbl)`, `format(tbl, n = )`, `summary(tbl)`, `plot(tbl)` | `print(tbl)` (also the REPL display), `tbl.format(n=)`, `tbl.summary()` (returns the text), `tbl.plot()` (matplotlib, returns the Axes) | Python's ways of showing an object; the text is R's line for line, except that `Row title: col` gives the 0-based position |
 | `plot(<rtf_border_line>)`, `plot(<rtf_border>)`, `plot(<rtf_table_border>)`, `plot(doc, max_pages = )`, `print(<rtfplot>)` | `side.plot()`, `border.plot()`, `table_border.plot()` (each returns the Axes), `doc.plot(max_pages=)` (returns the Figure), `print(fig)` | the same drawings in matplotlib; the figure's text is R's line for line |
 | `print(<rtf_border_line>)`, `print(<rtf_border>)`, `print(<rtf_table_border>)`, `print(<rtf_table_style>)` | `print(x)` / `str(x)`; `repr(x)` stays the dataclass's | Python's two ways of showing an object; the printed text is R's line for line |
 | a misspelt argument of a verb (`set_decimal_split(colS = )`) warns and is dropped; a prefix (`col =`) is matched to `cols` | a `TypeError` ("got an unexpected keyword argument 'colS'"); Python 3.13 and later add the near miss ("Did you mean 'cols'?"), earlier versions do not; no prefix matching | Python's keyword arguments: an unknown one cannot be passed, and Python has no partial matching |
@@ -89,6 +92,8 @@ does the same job as its R counterpart:
 | `combine_sections(a, "B" = b, c)`: named and unnamed groups in any order | `combine_sections(a, {"B": b}, c)`: a dict names its groups at any position, so R's order is kept; `combine_sections(A=a, B=b)` when every group is named | Python cannot put a keyword argument between positional ones |
 | `assemble_rtf(toc = "toc.xlsx")`, `assemble_folder(spec_file = "toc.xlsx")`: readxl / writexl | the same, through openpyxl: `pip install rtfreporter[xlsx]` | the xlsx library of each ecosystem; a `.csv` needs nothing |
 | `rtf_tables(doc, gt::gt_group(g1, g2))`, `as_rtftables(<gt_group>)`: one table's pages | `rtf_tables(doc, [g1, g2])`, `as_rtftables([g1, g2])`: a list of great_tables `GT` objects | great_tables has no multi-table container |
+| `rtftable(col_header = c("  Cat", g1 = "G1", "g2"))`: a label row with some labels named (placed on that column) and some not (placed at their position, or on the column they name) | `col_header={"g1": "G1"}`: a dict names every label it holds; the columns it leaves out keep their own name, and a row that names none is a list (positional) | a dict has no unnamed entries, so a row cannot mix the two; nor, with one key per column, can two labels target one column (R's "targeted twice") |
+| `set_col_header(values = , by = "name")`, `header_map()`'s `name`: the page list's unique names (`"Per 1...1"`, `"Per 1...2"`) | each page's `.name`, the base name its group gives it (`"Per 1"` on both): the pages of one group share a `values` row | a Python list has no names (see `test_r_paginate_names.py`) |
 | `generate_rtfreport(doc, file_path = "t.rtf")` | `file_path=` (and `rtf_document(file=)`) also takes a `pathlib.Path` | Python's path type |
 | `doc \|> rtf_tables(t) \|> generate_rtfreport()`, `tbl \|> style_zone(...)` | also `doc.rtf_tables(t).generate_rtfreport()`, `tbl.style_zone(...)`: a method of the same name on `RtfDocument` (`rtf_titles`, `rtf_footnotes`, `rtf_tables`, `rtf_figures`, `rtf_section`, `rtf_layout`, `rtf_config`, `rtf_text_tokens`, `generate_rtfreport`) and `RtfTable` (`set_col_header`, `add_header_row`, `collapse_repeats`, `paginate_cols`, `set_decimal_split`, `style_body`, `style_cols`, `style_header`, `style_zone`, `header_map`, `rtf_columns`, `rtf_header_source`), which calls the function with the object first | case (2): Python has no pipe operator, and nesting the calls reads inside out (#64) |
 

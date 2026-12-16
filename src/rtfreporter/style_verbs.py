@@ -442,6 +442,7 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
                          "(the header rows, top first).")
     cols_idx = _col_indices(x, cols)
     out = x.copy()
+    out.col_header_given = True   # R writes the header it styles onto the table
     n_label_rows = sum(1 for h in hdrs if h.kind == "labels")
     wrote_spec = False
     for ri in idx:
