@@ -62,6 +62,25 @@ def test_header_verbs_reach_every_data_frame():
     _same("style_header_u", rr.style_header(sh, row=0, cols=1, underline=True))
 
 
+def test_style_header_styles_the_header_the_table_was_built_with():
+    # R #1195: a header given at construction, or the column names
+    _same("style_header_built", rr.style_header(
+        rr.rtftable([D1, D2], col_header=["I", "V"]), cols=1, underline=True))
+    _same("style_header_names", rr.style_header(rr.rtftable([D1, D2]), cols=0,
+                                                underline=True))
+
+
+def test_after_last_is_after_each_data_frames_last_row():
+    # R #1196
+    _same("blank_rows_last", rr.rtftable([D1, D3], blank_rows=[rr.BEFORE_FIRST, rr.AFTER_LAST]))
+
+
+def test_a_list_of_one_dict_of_columns_is_one_page():
+    # a dict of columns is a frame, as R's list(df); not rows of lists
+    _same("one_frame_page", rr.rtf_document().rtf_tables([D1]))
+    assert len(rr.as_rtftables([D1, D2])) == 2
+
+
 def test_style_body_rows_count_across_the_data_frames():
     _same("style_body", rr.style_body(rr.rtftable([D1, D2]), rows=2, italic=True))
 
@@ -93,11 +112,8 @@ def test_errors_say_what_r_says():
         rr.rtftable([D1, {"a": [1], "b": [2], "c": [3]}])
     with pytest.raises(ValueError, match="by_change / by_rule specs are not supported"):
         rr.rtftable([D1, D2], blank_rows=rr.blank_rows_by_change("a"))
-    with pytest.raises(ValueError, match="no column header"):
-        rr.style_header(rr.rtftable([D1, D2]), bold=True)
     with pytest.raises(ValueError, match="only a table of one data frame is cut"):
         rr.rtf_document().rtf_tables([rr.rtftable([D1, D1])], first_rows=1, page_break=False)
-    assert "no column header" in r["style_header"]
     assert "one data frame" in r["cut"]
     assert "same number of columns" in r["ncol"]
 
