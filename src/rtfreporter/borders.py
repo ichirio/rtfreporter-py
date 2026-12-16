@@ -214,6 +214,10 @@ class TableBorder:
     outer: Border | None = None
     inside_h: BorderSide | None = None
     inside_v: BorderSide | None = None
+    #: the frame's own top / bottom edges, kept by expand_table_border() for
+    #: the renderer (R ``tb$frame``, #869): a leading / trailing blank row is
+    #: inside the frame and takes the edge the frame put on the first / last row
+    frame: Border | None = field(default=None, compare=False, repr=False)
 
     def __str__(self) -> str:
         """What R's ``print(<rtf_table_border>)`` writes."""
@@ -483,7 +487,13 @@ def expand_table_border(tb: TableBorder | None, has_header: bool = True) -> Tabl
         base["header"] = merge_border(base["header"], Border(bottom=ih))
 
     zones = {z: merge_border(base[z], getattr(tb, z)) for z in TABLE_BORDER_ZONES}
-    return TableBorder(**zones)
+    # The frame's own top and bottom edges, kept for the renderer (R #869):
+    # only the edge the frame put there moves onto a leading / trailing blank
+    # row; one a zone set or erased on its own stays where it is.
+    frame = None
+    if outer is not None and (outer.top is not None or outer.bottom is not None):
+        frame = Border(top=outer.top, bottom=outer.bottom)
+    return TableBorder(**zones, frame=frame)
 
 
 def cell_edge_border(b: Border | None, j: int, n: int) -> Border | None:

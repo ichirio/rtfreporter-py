@@ -37,7 +37,7 @@ def _expand_grid(**axes) -> list[dict]:
     names = list(axes)
     out = []
     for combo in itertools.product(*[axes[n] for n in reversed(names)]):
-        out.append(dict(zip(reversed(names), combo)))
+        out.append(dict(zip(reversed(names), combo, strict=False)))
     return [{n: r[n] for n in names} for r in out]
 
 
@@ -74,7 +74,7 @@ def _vr_rows(pg, df):
     cont = ["(Cont.)" in t for t in txt]
     first = [t.split("|")[0].strip() for t in txt]
     grp = [re.sub(r" [(]Cont[.][)]$", "", f) if r is None else df["grp"][r - 1]
-           for r, f in zip(rec, first)]
+           for r, f in zip(rec, first, strict=False)]
     return {"rec": rec, "cont": cont, "grp": grp, "first": first}
 
 
@@ -333,7 +333,7 @@ def _vl_check(cs):
     want_rows = list(rec_rows)
     for i, r in enumerate(rows):
         r["cont"] = [False] * len(r["rec"])
-        empty = [not a and not b and not c for a, b, c in zip(r["subj"], r["seq"], r["term"])]
+        empty = [not a and not b and not c for a, b, c in zip(r["subj"], r["seq"], r["term"], strict=False)]
         last = rows[i - 1]["rec"][-1] if i > 0 else 0
         inside = last > 0 and seen[last - 1] < rec_text[last - 1]
         if inside and mr is not None:
@@ -341,7 +341,7 @@ def _vl_check(cs):
                 bad.append(f"cont row page {i}")
         elif not inside and not r["seq"][0]:
             bad.append(f"cont page {i}")
-        for x, c in zip(r["rec"], r["cont"]):
+        for x, c in zip(r["rec"], r["cont"], strict=False):
             if not c and x > 0:
                 seen[x - 1] += 1
         k = r["rec"][-1]
@@ -374,7 +374,7 @@ def _vl_check(cs):
     if mr is not None and cs["split"] == "default":
         edge = 1 if count and cs["blank_row_first"] == "yes" else 0
         pg_of = [i for i, r in enumerate(rows) for _ in r["rec"]]
-        rc = [None if c else x for r in rows for x, c in zip(r["rec"], r["cont"])]
+        rc = [None if c else x for r in rows for x, c in zip(r["rec"], r["cont"], strict=False)]
         for k in range(1, 9):
             cut = len({pg_of[j] for j in range(len(rc)) if rc[j] == k}) > 1
             by_fr = fr is not None and k == 3 and cs["first_rows"] == "inside"

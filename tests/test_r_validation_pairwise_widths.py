@@ -33,7 +33,7 @@ def _expand_grid(**axes) -> list[dict]:
     names = list(axes)
     out = []
     for combo in itertools.product(*[axes[n] for n in reversed(names)]):
-        out.append(dict(zip(reversed(names), combo)))
+        out.append(dict(zip(reversed(names), combo, strict=False)))
     return [{n: r[n] for n in names} for r in out]
 
 
@@ -137,7 +137,7 @@ def test_auto_col_widths_pairwise():
         assert all(isinstance(g, int) for g in got)
         assert len(got) == len(d)
         if total is None:
-            assert max(abs(g - n) for g, n in zip(got, nat)) <= 1, label
+            assert max(abs(g - n) for g, n in zip(got, nat, strict=False)) <= 1, label
         else:
             _aw_check_scaled(got, nat, total, protect, r["min"], label)
 
@@ -161,12 +161,12 @@ def test_auto_col_widths_protect_cols_against_the_table_width():
     got = rr.auto_col_widths(d, table_width_twips=wide, protect_cols=[0])
     assert got[0] == nat[0]
     assert sum(got) == wide
-    assert all(g > n for g, n in zip(got[1:], nat[1:]))
+    assert all(g > n for g, n in zip(got[1:], nat[1:], strict=False))
     narrow = round(s * 0.85)
     got = rr.auto_col_widths(d, table_width_twips=narrow, protect_cols=[0])
     assert got[0] == nat[0]
     assert sum(got) == narrow
-    assert all(g < n for g, n in zip(got[1:], nat[1:])) and all(g >= 720 for g in got[1:])
+    assert all(g < n for g, n in zip(got[1:], nat[1:], strict=False)) and all(g >= 720 for g in got[1:])
     edge = nat[0] + 3 * 720 - 1
     got = rr.auto_col_widths(d, table_width_twips=edge, protect_cols=[0])
     assert got == uniform(edge)
@@ -202,7 +202,7 @@ def test_auto_col_widths_the_minimum_against_the_table_width():
     assert sum(got) == 3616
     nat0 = rr.auto_col_widths(d, min_col_width_twips=0)
     assert min(nat0) < 720
-    assert max(abs(g - n * 3616 / sum(nat0)) for g, n in zip(got[:3], nat0[:3])) <= 1
+    assert max(abs(g - n * 3616 / sum(nat0)) for g, n in zip(got[:3], nat0[:3], strict=False)) <= 1
     for tw in (3616, 4400):
         assert sum(w(tw)) == tw
     assert all(g >= 720 for g in w(3748, protect_cols=[0]))

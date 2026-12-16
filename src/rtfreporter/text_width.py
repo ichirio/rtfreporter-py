@@ -199,7 +199,7 @@ def auto_col_widths(
         if remaining >= min_needed:
             fit = _fit_col_widths([col_w[j] for j in scalable], remaining,
                                   int(min_col_width_twips))
-            for j, w in zip(scalable, fit):
+            for j, w in zip(scalable, fit, strict=False):
                 col_w[j] = w
             return col_w
         # Fall through to uniform scaling when protection cannot be honoured.
