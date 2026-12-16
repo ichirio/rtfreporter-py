@@ -79,7 +79,7 @@ does the same job as its R counterpart:
 | `print(tbl)`, `format(tbl, n = )`, `summary(tbl)`, `plot(tbl)` | `print(tbl)` (also the REPL display), `tbl.format(n=)`, `tbl.summary()` (returns the text), `tbl.plot()` (matplotlib, returns the Axes) | Python's ways of showing an object; the text is R's line for line, except that `Row title: col` gives the 0-based position |
 | `plot(<rtf_border_line>)`, `plot(<rtf_border>)`, `plot(<rtf_table_border>)`, `plot(doc, max_pages = )`, `print(<rtfplot>)` | `side.plot()`, `border.plot()`, `table_border.plot()` (each returns the Axes), `doc.plot(max_pages=)` (returns the Figure), `print(fig)` | the same drawings in matplotlib; the figure's text is R's line for line |
 | `print(<rtf_border_line>)`, `print(<rtf_border>)`, `print(<rtf_table_border>)`, `print(<rtf_table_style>)` | `print(x)` / `str(x)`; `repr(x)` stays the dataclass's | Python's two ways of showing an object; the printed text is R's line for line |
-| a misspelt argument of a verb (`set_decimal_split(colS = )`) warns and is dropped; a prefix (`col =`) is matched to `cols` | a `TypeError` ("got an unexpected keyword argument 'colS'"); Python 3.13 and later add the near miss ("Did you mean 'cols'?"), earlier versions do not; no prefix matching | Python's keyword arguments: an unknown one cannot be passed, and Python has no partial matching |
+| a misspelt argument of a verb (`set_decimal_split(colS = )`) warns and is dropped, and so does an unknown style field (`style_body(colour = )`); a prefix (`col =`) is matched to `cols` | a `TypeError` ("got an unexpected keyword argument 'colS'"); Python 3.13 and later add the near miss ("Did you mean 'cols'?"), earlier versions do not; no prefix matching | Python's keyword arguments: an unknown one cannot be passed, and Python has no partial matching |
 | a path the session's native encoding cannot hold (a Japanese name in a C locale) is an error | works | Python's paths are Unicode whatever the locale |
 | `rtf_config(font_lang = NA)` removes it | `rtf_config(font_lang=None)` removes it; not given leaves it | Python has no `NA`; as `rtf_config(watermark=None)` |
 | `rtf_tables(doc, list(A = t1, B = t2))`, a named list of pages | `rtf_tables(doc, {"A": t1, "B": t2})`: a dict whose values are tables (or lists of pages, or data frames) | a dict whose values are columns is one table, so the values say which it is |
@@ -100,7 +100,10 @@ does the same job as its R counterpart:
 ## R graphics devices (case 1: cannot be the same)
 
 `render_format` other than `"png"` and `png_device` other than `"auto"`: not
-available in Python (figures are PNG; other values are an error).
+available in Python (figures are PNG; other values are an error).  So there
+is no `png_device` option either: `rtfreporter_options()` lists R's options in
+R's order without it (and without `ard_pipe`, which belongs to the ARD
+builders).
 
 ## Missing values and sort order (case 1: cannot be the same)
 
@@ -117,10 +120,17 @@ An argument R checks is checked here too, with R's message
 (`group_col` must be "a whole position (0..1)"), a nested key as a dict has it
 (`toc_style.title.size`, R `toc_style$title$size`) and a dict row's keys as
 `columns=` (R `columns =`).  R's `NA` has no Python value (`None` is R's
-`NULL`), so a check R makes of `NA` has no Python case.  Two differ in kind:
+`NULL`), so a check R makes of `NA` has no Python case.  These differ in kind:
 
 - `as_rtftables(split="rows")` needs `split_rows` (cut positions), as in R;
   for equal-sized pages use `split="group_force"` with `max_rows`.
+- `rtftable(col_rel_width=)` of the wrong length is refused when the table
+  is built; R takes it and refuses it at render ("`col_rel_width` length (2)
+  must match ncol (4).").  A table cannot be made that only fails later.
+- The `page.orientation` option is checked when `rtf_document()` takes it, R
+  checks it in `generate_rtfreport()`; the message is the same.
+- A listing's `wrap` function must return "a non-empty list of lines" (R: "a
+  non-empty character vector of lines"); a str is one line, as R's string.
 - `rtf_col_header()` counts its label rows from 1 in its message ("rows 1, 2
   have 2, 3 labels"): they are the arguments in order, not positions.
 

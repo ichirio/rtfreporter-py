@@ -14,6 +14,8 @@ and ``R/paginate.R``.  Turns a pandas DataFrame (core), a polars DataFrame, a
 
 from __future__ import annotations
 
+import contextvars
+import functools
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -191,11 +193,15 @@ def _resolve_index(ref, names: list[str]) -> int:
     return idx
 
 
-def _resolve_indices(refs, names) -> list[int]:
+def _resolve_indices(refs, names, arg=None) -> list[int]:
     if refs is None:
         return []
     if isinstance(refs, (str, int)):
         refs = [refs]
+    if arg is not None:  # R .resolve_col_indices()'s message
+        for r in refs:
+            if isinstance(r, str) and r not in names:
+                raise ValueError(f"`{arg}` column '{r}' not found in the table.")
     return [_resolve_index(r, names) for r in refs]
 
 
@@ -1395,6 +1401,24 @@ def _check_paging_args(max_rows, min_group_rows, cont_label, split, split_rows,
         raise ValueError('`split_rows` is required when split = "rows".')
 
 
+#: The arguments the caller named in this as_rtftables() call: a listing
+#: fills in only the ones left out (R's missing()).
+_AS_GIVEN: contextvars.ContextVar[frozenset] = contextvars.ContextVar(
+    "_AS_GIVEN", default=frozenset())
+
+
+def _record_given(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        token = _AS_GIVEN.set(frozenset(kwargs))
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _AS_GIVEN.reset(token)
+    return wrapper
+
+
+@_record_given
 def as_rtftables(
     x,
     *,
@@ -1584,7 +1608,7 @@ def as_rtftables(
                     "first_rows": first_rows if i == 0 else None}
             if args["first_rows"] is not None and (callable(split) or page_by is not None):
                 args["first_rows"] = None
-            out.extend(as_rtftables(item, **args, **table_kwargs))
+            out.extend(as_rtftables.__wrapped__(item, **args, **table_kwargs))
         return out
     if table_width_twips is not None:
         table_kwargs = {**table_kwargs, "table_width_twips": table_width_twips}
@@ -1614,16 +1638,20 @@ def as_rtftables(
         keys = [c.name for c in lspec.cols if c.collapse_repeats]
         if keys and collapse_repeats is None:
             collapse_repeats = keys
-        if not blank_row_first and lspec.blank_row_first:
+        # The listing fills in what the caller left out, never what they set
+        # (R: missing(split) / missing(group_by) / missing(blank_row_first)).
+        named = _AS_GIVEN.get()
+        if "blank_row_first" not in named and lspec.blank_row_first:
             blank_row_first = True
         rec = lspec.record_col
         if rec is not None and rec in x.column_names:
             collapse_record = rec
             if group_col is None:
                 group_col = rec
-            if group_by == "auto":
+            if "group_by" not in named:
                 group_by = "value"
-            if not callable(split) and split == "none" and max_rows is not None:
+            if ("split" not in named and not callable(split) and split == "none"
+                    and max_rows is not None):
                 split = "group_safe"
             if drop_cols is None:
                 drop_cols = [rec]
@@ -1633,8 +1661,8 @@ def as_rtftables(
     coerced = _coerce_input(x, read_meta, header_sep, index)
     if listing_meta is not None:
         coerced.auto_header = [HeaderRow(kind="labels", labels=listing_meta["col_header"])]
-        if "col_spec" not in table_kwargs:
-            table_kwargs = {**table_kwargs, "col_spec": listing_meta["col_spec"]}
+        # the listing's alignments, merged column by column under yours (R)
+        coerced.col_spec = listing_meta["col_spec"]
         if "col_rel_width" in table_kwargs or "column_widths_twips" in table_kwargs:
             listing_meta = None
     column_names = coerced.column_names
@@ -1673,6 +1701,8 @@ def as_rtftables(
     # Built on the whole body, a constant intermediate level would collapse
     # into one stub row spanning every group, and the groups would fragment.
     if split == "by_value" and spec is not None:
+        if isinstance(group_col, str) and group_col not in column_names:
+            raise ValueError(f"`group_col` column '{group_col}' not found in the table.")
         gi = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else 0
         gval = [_as_text(r[gi]) for r in rows]
         tk = {k: v for k, v in table_kwargs.items()
@@ -1775,9 +1805,11 @@ def as_rtftables(
         rows = [list(r) + [styles[i]] for i, r in enumerate(rows)]
 
     # Resolve carrier / grouping / sort columns on the (possibly reshaped) body.
-    drop_idx = _resolve_indices(drop_cols, column_names)
+    drop_idx = _resolve_indices(drop_cols, column_names, "drop_cols")
+    if isinstance(group_col, str) and group_col not in column_names:
+        raise ValueError(f"`group_col` '{group_col}' not found in the table.")
     group_idx = _resolve_index(check_col_ref(group_col, len(column_names), "`group_col`"), column_names) if group_col is not None else None
-    sort_idx = _resolve_indices(sort_by, column_names)
+    sort_idx = _resolve_indices(sort_by, column_names, "sort_by")
     collapse_idx = _resolve_indices(collapse_repeats, column_names)
 
     if sort_idx:

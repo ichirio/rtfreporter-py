@@ -211,31 +211,31 @@ def test_ft_fm3016_sas_rounding_absorbs_only_the_representation_error():
 
 # FT-FM3017 [FR-FM252]
 def test_ft_fm3017_string_or_logical_digits_stop_in_each_function():
-    def msg(call):
+    def msg(fn, *a, **kw):
         with pytest.raises(ValueError) as e:
-            call()
+            fn(*a, **kw)
         return str(e.value)
 
     dg = "`round_num(digits=)` must be a single non-negative integer."
     nd = "`fmt_numeric(digits=)` must be a single non-negative integer."
     ns = "`fmt_numeric(signif=)` must be a single positive integer."
     for bad in ("2", True):
-        assert msg(lambda: rr.round_num(1, digits=bad)) == dg
-        assert msg(lambda: rr.fmt_round(1, digits=bad)) == (
+        assert msg(rr.round_num, 1, digits=bad) == dg
+        assert msg(rr.fmt_round, 1, digits=bad) == (
             "`fmt_round(digits=)` must be a single non-negative integer.")
-        assert msg(lambda: rr.fmt_signif(1, digits=bad)) == (
+        assert msg(rr.fmt_signif, 1, digits=bad) == (
             "`fmt_signif(digits=)` must be a single positive integer.")
         df = pd.DataFrame({"v": [1.25, 2.35]})
-        assert msg(lambda: rr.fmt_numeric(df, "v", digits=bad)) == nd
-        assert msg(lambda: rr.fmt_numeric(df, "v", signif=bad)) == ns
+        assert msg(rr.fmt_numeric, df, "v", digits=bad) == nd
+        assert msg(rr.fmt_numeric, df, "v", signif=bad) == ns
     d2 = pd.DataFrame({"g": ["Mean", "SD"], "v": [1.25, 2.35]})
 
     def rule(r):
         return rr.fmt_numeric(d2, "v", by="g", formats={"Mean": r, "SD": r})
 
     for bad in ("2", True):
-        assert msg(lambda: rule({"digits": bad})) == nd
-        assert msg(lambda: rule({"signif": bad})) == ns
+        assert msg(rule, {"digits": bad}) == nd
+        assert msg(rule, {"signif": bad}) == ns
     # the numbers still work
     assert list(rule({"digits": 1})["v"]) == ["1.2", "2.4"]
 

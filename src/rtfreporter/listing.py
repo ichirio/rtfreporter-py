@@ -439,6 +439,8 @@ def _default_rel_width(cl: ListingCol) -> float:
         return float(cl.width)
     if cl.label is not None:
         lines = cl.label.split("\n")
+        if lines[-1] == "":  # R's strsplit() drops a trailing empty piece
+            lines.pop()
         if lines:
             return float(max(max(listing_disp_width(lines)), 1))
     return 10.0
@@ -489,7 +491,9 @@ def _wrap_call(fn, text, width, sep, layout):
     if fn is None:
         fn = _listing_wrap_sep_word
     out = fn(text, width, sep, layout)
-    if (isinstance(out, str) or not isinstance(out, (list, tuple)) or not out
+    if isinstance(out, str):  # one line, as R's length-1 character vector
+        out = [out]
+    if (not isinstance(out, (list, tuple)) or not out
             or not all(isinstance(s, str) for s in out)):
         raise ValueError("The listing's `wrap` function must return a non-empty list "
                          "of lines.")
@@ -563,7 +567,7 @@ def listing_metadata(spec: ListingSpec, body_names):
         hdr.append("")
         rw.append(1.0)
     return {"col_header": hdr, "col_rel_width": rw,
-            "col_spec": [{"col": it["name"], "align": a} for it, a in zip(lay, aligns, strict=True)]}
+            "col_spec": [{"col": j, "align": a} for j, a in enumerate(aligns)]}
 
 
 # -- build_listing() ---------------------------------------------------------------
@@ -674,6 +678,10 @@ def _quantile7(values, prob):
 def _writable_twips(page) -> int:
     from .page import Page
 
+    if isinstance(page, dict):  # R: a named list of rtf_page() settings
+        from .document import _as_page
+
+        page = _as_page(page)
     if page is None:
         # no page: R's sheet (Letter, landscape) less the margin options
         from .config import _opt
