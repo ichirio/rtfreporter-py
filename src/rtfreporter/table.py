@@ -911,6 +911,11 @@ class RtfTable:
     #: which ``style_header()`` needs.  ``col_header`` holds the first data
     #: frame's either way.
     multi_header_set: bool = False
+    #: Whether the table was given a column header (R: its ``col_header`` is
+    #: not ``NULL``): ``rtftable(col_header=)``, an adapter's header,
+    #: ``set_col_header()``, ``add_header_row()`` or ``style_header()``.
+    #: ``print()`` and ``header_map()`` show only a header that was given.
+    col_header_given: bool = False
 
     @property
     def ncols(self) -> int:
@@ -1349,6 +1354,7 @@ def rtftable(
         column_names=column_names,
         rows=rows,
         col_header=header_rows,
+        col_header_given=col_header is not None,
         col_spec=specs,
         border=border_resolved,
         blank_rows=blank_positions,
