@@ -205,7 +205,8 @@ def test_add_cont_label_custom_suffix_and_col():
     fr = rr.add_cont_label(
         Frame(["a", "b"], [[1, 2]]), "G", cont_label=" [more]", col=1
     )
-    assert fr.rows[0] == ["", "G [more]"]
+    # R: NA in a column that is not character (column a holds a number)
+    assert fr.rows[0] == [None, "G [more]"]
 
 
 def test_add_cont_label_requires_string_label():

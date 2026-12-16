@@ -32,6 +32,21 @@ class Watermark:
     width_in: float = 6.0
     height_in: float = 2.0
 
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_watermark>)`` writes."""
+        from ._fonts import font_label
+
+        def num(v):
+            return f"{v:.15g}"
+
+        out = ["<rtf_watermark>", f"  text  : {self.text}",
+               f"  size  : {num(self.font_size_half_points / 2)} pt",
+               f"  color : {self.color}", f"  angle : {num(self.angle)} deg",
+               f"  box   : {num(self.width_in)} x {num(self.height_in)} in"]
+        if self.font is not None:
+            out.append(f"  font  : {font_label(self.font)}")
+        return "\n".join(out)
+
 
 def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8",
                   angle: float = -45, font: str | dict | None = None,
@@ -53,6 +68,9 @@ def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8"
         width_in, height_in: The box the text is scaled into, in inches,
             centred on the page.
     """
+    if isinstance(text, (list, tuple)):
+        # R's vector: the first element (none -> required)
+        text = text[0] if text else None
     if text is None:
         raise ValueError('`text` is required; give the word to draw, e.g. "DRAFT".')
     text = "" if isinstance(text, float) and math.isnan(text) else str(text)
@@ -67,6 +85,8 @@ def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8"
     for name, v in (("width_in", width_in), ("height_in", height_in)):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
             raise ValueError(f"`{name}` must be one positive number, in inches.")
+    if font is not None and not isinstance(font, (str, dict)):
+        raise ValueError("`font` must be None or one font-family name.")
     if font is not None:
         from ._fonts import check_font
 
