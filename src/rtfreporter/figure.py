@@ -342,5 +342,7 @@ def rtfplot(
             "`render_format` say how to draw a plot object; a file already has a "
             "size and a resolution."
         )
+    if not os.path.isfile(x):
+        raise FileNotFoundError(f"Image file not found: {os.fspath(x)}")
     return Figure(path=os.fspath(x), width_twips=width_twips, height_twips=height_twips,
                   align=align)

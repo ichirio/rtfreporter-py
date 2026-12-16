@@ -26,6 +26,9 @@ be used anywhere an index is accepted.  This applies to, among others:
 
 For example, R's `col_cell(pos = c(2, 5), "Treatment")` becomes
 `col_cell((1, 4), "Treatment")` in Python.
+A message that names a position counts it the same way: R's "`paginate_cols(at)`
+index 99 out of range (1..7)." is "`paginate_cols(at)` index 98 out of range
+(0..6)." here.
 
 ## 2. `blank_rows` sentinels are named constants
 

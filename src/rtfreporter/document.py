@@ -910,13 +910,16 @@ def rtf_tables(
             items = as_rtftables(list(tables) if isinstance(tables, tuple) else tables)
         else:
             items = []
-            for t in _as_table_list(tables):
+            listed = isinstance(tables, (list, tuple)) and not (
+                tables and isinstance(tables[0], dict))
+            for i, t in enumerate(_as_table_list(tables), start=1):
                 if is_gt(t):
                     from .adapters import as_rtftables
 
                     items.extend(as_rtftables(t))
                 else:
-                    items.append(_as_content(t, len(items) + 1))
+                    # an element's error names it (R .rtf_content.list())
+                    items.append(_as_content(t, i if listed else None))
         # An item that is a later page of its table (as_rtftables() marked it)
         # goes on the table before it; any other begins a table of its own.
         group, in_group = [], []
@@ -932,7 +935,7 @@ def rtf_tables(
                 group.append((group[-1] if group else 0) + 1)
                 in_group.append(pi)
     n = len(items)
-    tlist = _broadcast_blocks(titles, n) or [None] * n
+    tlist = _broadcast_blocks(titles, n, name="titles") or [None] * n
     flist = _broadcast_blocks(footnotes, n, name="footnotes") or [None] * n
     # auto_section: the heading a page opens a section with, where the page
     # NAME CHANGES -- a page name is a heading, so consecutive pages that carry
@@ -1036,10 +1039,11 @@ def rtf_figures(
                                    ("render_format", render_format)) if v is not None}
     if not isinstance(doc, RtfDocument):
         raise TypeError("`doc` must be an RtfDocument.")
-    if not isinstance(figures, (list, tuple)):
+    single = not isinstance(figures, (list, tuple))
+    if single:
         figures = [figures]
     n = len(figures)
-    tlist = _broadcast_blocks(titles, n, unit="figure") or [None] * n
+    tlist = _broadcast_blocks(titles, n, name="titles", unit="figure") or [None] * n
     flist = _broadcast_blocks(footnotes, n, name="footnotes", unit="figure") or [None] * n
     objs = []
     for i, fig in enumerate(figures):
@@ -1049,7 +1053,12 @@ def rtf_figures(
                 drawn = not isinstance(fig, (str, os.PathLike))
                 fig = rtfplot(fig, **fig_kwargs, **(draw_args if drawn else {}))
             except (ValueError, TypeError, OSError) as e:
-                raise type(e)(f"figures[{i}]: {e}") from e
+                if single and isinstance(e, ValueError):
+                    # R: one value that is no figure
+                    raise ValueError(
+                        "`figures` must be a figure or a list of file paths, plot "
+                        "objects or rtfplot() objects") from e
+                raise type(e)(f"Item {i + 1}: {e}") from e
         objs.append(fig)
     # Each figure a block of its own
     return _add_blocks(doc, objs, tlist, flist, list(range(1, n + 1)), [1] * n,
@@ -1096,8 +1105,12 @@ def rtf_titles(
         raise TypeError("`doc` must be an RtfDocument.")
     n = len(doc._pages)
     if n == 0:
-        raise ValueError("Cannot set titles before any content has been added.")
-    blocks = list(_broadcast_blocks(titles, n, require_list=True))
+        raise ValueError(
+            "Cannot set titles before any content has been added.  Call rtf_titles() "
+            "after rtf_tables() / rtf_figures(): it sets the titles of the pages already "
+            "added (one block per page, or one for all).  Or pass `titles =` to "
+            "rtf_tables() / rtf_figures().")
+    blocks = list(_broadcast_blocks(titles, n, require_list=True, name="titles"))
     # a page's heading (auto_title's row) stays, under the titles given --
     # at the block's {PAGE_HEADING} row, where it has one; a page with none
     # loses that row
@@ -1159,7 +1172,11 @@ def rtf_footnotes(
         raise TypeError("`doc` must be an RtfDocument.")
     n = len(doc._pages)
     if n == 0:
-        raise ValueError("Cannot set footnotes before any content has been added.")
+        raise ValueError(
+            "Cannot set footnotes before any content has been added.  Call rtf_footnotes() "
+            "after rtf_tables() / rtf_figures(): it sets the footnotes of the pages already "
+            "added (one block per page, or one for all).  Or pass `footnotes =` to "
+            "rtf_tables() / rtf_figures().")
     blocks = _broadcast_blocks(footnotes, n, require_list=True, name="footnotes")
     st = element_style(
         font_size_half_points, row_height_twips, markup, align, verb="rtf_footnotes",
@@ -1206,6 +1223,9 @@ def rtf_section(
         n = len(page)
 
         def each(v, nm):
+            if isinstance(v, str):
+                raise TypeError(f"When page is a vector, `{nm}` must be a list of section "
+                                "objects (or one).")
             if isinstance(v, (list, tuple)):
                 if len(v) != n:
                     raise ValueError(f"Length of page ({n}) must match length of {nm} "
@@ -1309,7 +1329,7 @@ def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = N
                     program_fallback=program_fallback)
 
 
-def _as_content(t, item: int):
+def _as_content(t, item: int | None):
     """One item of ``rtf_tables()``'s list as a page (R ``.rtf_content()``):
     a table as it is, data through :func:`rtftable`, anything else a figure
     (a file path or a plot object), drawn by :func:`rtfplot`."""
@@ -1323,6 +1343,8 @@ def _as_content(t, item: int):
     try:
         return rtfplot(t)
     except (ValueError, TypeError, OSError) as e:
+        if item is None:  # one item, not a list: R names none
+            raise
         raise type(e)(f"Item {item}: {e}") from e
 
 
@@ -1451,17 +1473,21 @@ def _title_drop_marker(block):
     return rows
 
 
-def _broadcast_blocks(blocks, n: int, require_list: bool = False, name: str = "titles",
-                      unit: str = "page"):
-    """Normalise a ``titles`` / ``footnotes`` argument to length ``n`` or ``None``."""
+def _broadcast_blocks(blocks, n: int, require_list: bool = False,
+                      name: str = "titles", unit: str = "page"):
+    """Normalise a ``titles`` / ``footnotes`` argument to length ``n`` or
+    ``None`` (R ``.rtf_block_texts()``; ``require_list``: rtf_titles() /
+    rtf_footnotes(), whose messages count the document's pages)."""
     if blocks is None:
         return None
     if isinstance(blocks, str):
         # one line: one block common to every page (R's character vector, #594)
         return [blocks] * n
-    if require_list and not isinstance(blocks, (list, tuple)):
-        raise TypeError("`titles`/`footnotes` must be a string (one block for every page) "
-                        "or a list (one block per page).")
+    if not isinstance(blocks, (list, tuple, dict)) or (require_list and isinstance(blocks, dict)):
+        if require_list:
+            raise TypeError(f"`{name}` must be a list (one block per page) or a string "
+                            "(one block for every page).")
+        raise TypeError(f"`{name}` must be a list (or None).")
     if isinstance(blocks, (list, tuple)):
         if len(blocks) == n:
             return list(blocks)
@@ -1470,17 +1496,16 @@ def _broadcast_blocks(blocks, n: int, require_list: bool = False, name: str = "t
         if not require_list and all(isinstance(b, (str, dict)) for b in blocks):
             # A single block expressed as a list of rows, common to all pages.
             return [blocks] * n
-        # R's messages: rtf_titles() / rtf_footnotes() (the document's pages),
-        # else .rtf_block_texts() (the contents added)
-        s = "" if n == 1 else "s"
         if require_list:
             raise ValueError(
-                f"`{name}` has {len(blocks)} blocks but the document has {n} page{s}: "
-                "give one block per page, or one block (a list of length 1) for every page.")
+                f"`{name}` has {len(blocks)} blocks but the document has {n} "
+                f"page{'' if n == 1 else 's'}: give one block per page, or one block "
+                "(a list of length 1) for every page.")
         one = "one block (a list of length 1)" if unit == "page" else "one block"
         raise ValueError(
             f"`{name}` has {len(blocks)} blocks but there {'is' if n == 1 else 'are'} "
-            f"{n} {unit}{s}: give one block per {unit}, or {one} for every {unit}.")
+            f"{n} {unit}{'' if n == 1 else 's'}: give one block per {unit}, or {one} "
+            f"for every {unit}.")
     return [blocks] * n
 
 
