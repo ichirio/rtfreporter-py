@@ -1092,7 +1092,7 @@ def rtf_figures(
                 drawn = not isinstance(fig, (str, os.PathLike))
                 fig = rtfplot(fig, **fig_kwargs, **(draw_args if drawn else {}))
             except (ValueError, TypeError, OSError) as e:
-                if single and (fig is None or isinstance(fig, (bool, int, float, bytes))):
+                if single and (fig is None or isinstance(fig, (numbers.Real, bytes))):
                     # R: one value that is no figure (a drawing function, a
                     # path or a plot object is one, and its error names it)
                     raise ValueError(
