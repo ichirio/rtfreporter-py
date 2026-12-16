@@ -1027,8 +1027,11 @@ def _compute_group_keys(rows, group_idx, group_by: str):
     For the header-based modes the key is the header's own text, so it doubles
     as the page name for ``split="by_value"``.
     """
+    if not rows:
+        return []
     if group_idx is None:
-        return [None] * len(rows)
+        # no group column: the first one, as R reads it
+        group_idx = 0
     values = [_as_text(row[group_idx]) for row in rows]
     mode = _detect_group_mode(values) if group_by == "auto" else group_by
     if mode == "value":
@@ -2178,7 +2181,11 @@ def _prepend_stub_header(header, stub_label):
             out.append(HeaderRow(kind="labels", labels=[lab] + list(row.labels)))
         else:
             spans = [replace(sp, start=sp.start + 1, end=sp.end + 1) for sp in row.spans]
-            out.append(HeaderRow(kind="spanning", spans=[SpanCell(0, 0, lab)] + spans))
+            # on a labels row promoted to cells the lead cell is promoted too,
+            # so it follows the stub column's header styling (R #1041)
+            promoted = bool(row.spans) and all(getattr(c, "promoted", False) for c in row.spans)
+            out.append(HeaderRow(kind="spanning",
+                                 spans=[SpanCell(0, 0, lab, promoted=promoted)] + spans))
     return out
 
 

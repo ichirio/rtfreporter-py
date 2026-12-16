@@ -144,7 +144,10 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
         out = tbl.copy()
         nc = out.ncols
         check_col_header_width(header, nc, "set_col_header")
-        out.col_header = _normalize_col_header(header, nc, out.column_names)
+        # a named patch on a labels row promoted to cells renames those cells
+        promoted = _patch_promoted_labels(header, out.col_header, out.column_names)
+        out.col_header = (promoted if promoted is not None
+                          else _normalize_col_header(header, nc, out.column_names))
         if align is not None:
             a = [align] * nc if isinstance(align, str) else list(align)
             if len(a) != nc:
@@ -157,6 +160,46 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
         return out
 
     return _map_pages(x, one, "set_col_header")
+
+
+def _is_promoted_row(row) -> bool:
+    """A labels row promoted to cells (a gt column label with a border,
+    ``style_header(border=)``): every cell is ``promoted`` (R #1041)."""
+    return (getattr(row, "kind", None) == "spanning" and bool(row.spans)
+            and all(getattr(c, "promoted", False) for c in row.spans))
+
+
+def _patch_promoted_labels(header, hdr, names):
+    """A named row (a dict) given to set_col_header() is a patch.  When the
+    table's bottom header row is a promoted labels row, the patch is made on
+    its cells: each named column's cell takes the new label and keeps its
+    border, styling and span; the other cells keep their labels; two names
+    on one cell stop.  The result is the whole new header, that one row
+    (R ``.patch_promoted_labels()``).  ``None`` when this does not apply."""
+    from dataclasses import replace as dc_replace
+
+    from .table import HeaderRow, _named_label_row
+
+    if not isinstance(header, dict) or not header or not hdr:
+        return None
+    row = hdr[-1]
+    if not _is_promoted_row(row):
+        return None
+    _named_label_row(header, list(names))   # the plain row's checks (unknown name)
+    spans = list(row.spans)
+    hit: list[str | None] = [None] * len(spans)
+    for nm, lab in header.items():
+        j = list(names).index(nm)
+        k = next((i for i, c in enumerate(spans) if c.start <= j <= c.end), None)
+        if k is None:
+            continue
+        if hit[k] is not None:
+            raise ValueError(
+                f"col_header: the header cell over columns {spans[k].start}-{spans[k].end} "
+                f'is targeted twice -- name "{hit[k]}" and name "{nm}".')
+        hit[k] = nm
+        spans[k] = dc_replace(spans[k], label="" if lab is None else str(lab))
+    return [HeaderRow(kind="spanning", spans=spans)]
 
 
 # -- set_col_header(values=) / header_map() -----------------------------------

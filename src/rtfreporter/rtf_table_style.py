@@ -63,7 +63,7 @@ class TableStyle:
 
 def _check_border(b, name: str) -> None:
     if b is not None and not isinstance(b, Border):
-        raise TypeError(f"`{name}` must be None or a Border object.")
+        raise TypeError(f"`{name}` must be None or an rtf_border object.")
 
 
 def rtf_table_style(

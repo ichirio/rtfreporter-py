@@ -832,7 +832,12 @@ def gt_to_result(gt, read_meta=True, stub_indent: int = 4) -> GTResult:
     default_vars = bx.default_vars
     stub_name = bx.stub_var or ("__group__" if has_groups else "__stub__")
     stub_names = list(stub_vars) if multi_stub else ([stub_name] if has_stub else [])
-    column_names = stub_names + list(default_vars)
+    # R names the stub column "rowname" (gt's ``::rowname::``), so a verb
+    # addresses it by that name whatever the source column was called; a body
+    # column literally called "rowname" becomes "rowname.1" (R make.unique()).
+    if stub_names:
+        stub_names[0] = "rowname"
+    column_names = _make_unique(stub_names + list(default_vars))
     ncols = len(column_names)
 
     # gt's footnote marks, numbered as gt numbers them (R .gt_footnote_marks())
@@ -977,6 +982,26 @@ def _boxhead_label(gt, var) -> str | None:
     return None
 
 
+def _make_unique(names: list[str]) -> list[str]:
+    """R ``make.unique()``: a repeated name gets ``.1``, ``.2``, ... in order."""
+    seen = set(names)
+    out, count = [], {}
+    for i, n in enumerate(names):
+        if n in names[:i]:
+            k = count.get(n, 0)
+            while True:
+                k += 1
+                cand = f"{n}.{k}"
+                if cand not in seen:
+                    break
+            count[n] = k
+            seen.add(cand)
+            out.append(cand)
+        else:
+            out.append(n)
+    return out
+
+
 def _spanner_rows(gt, default_vars, stub_off, ncols, sty, marks=None) -> list[HeaderRow]:
     spanners = _slot(gt, "_spanners") or []
     if not spanners:
@@ -1085,6 +1110,9 @@ def _build_label_row(labels, sty, stub_off, default_vars, col_spec_map, ncols) -
                 italic=bool(spec.get("header_italic", False)),
                 underline=bool(text.get("underline", False)),
                 border=s.border if s else None,
+                # a labels row promoted to cells (R): the verbs that address
+                # the labels row by column reach it (R #1041)
+                promoted=True,
             )
         )
     return HeaderRow(kind="spanning", spans=spans)

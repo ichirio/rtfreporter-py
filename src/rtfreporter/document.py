@@ -186,6 +186,12 @@ class RtfDocument:
         #: The declared fonts, first = the document default (R ``font_table``);
         #: ``None`` declares the ``font`` option's family alone.
         self.font_table = _font_names(font_table)
+        if self.font_table is None:
+            # the font option is the default then: checked as R checks it
+            from ._fonts import check_font
+            from .config import _opt
+
+            check_font(_opt("font"), "rtfreporter_options(font)")
         #: A language per font slot, ``{"east_asian": "ja"}`` (R ``font_lang``);
         #: ``None`` takes the ``font_lang`` option.
         self.font_lang = _check_font_lang(font_lang)
@@ -215,6 +221,14 @@ class RtfDocument:
                              label="rtf_document"))
 
     __str__ = __repr__
+
+    def plot(self, max_pages: int = 12):
+        """Page thumbnails: the bands, title, content and footnote of each
+        page (R ``plot.rtf_document()``).  Needs matplotlib; returns the
+        matplotlib Figure."""
+        from ._print import plot_document
+
+        return plot_document(self, max_pages=max_pages)
 
     # -- copy-on-modify ------------------------------------------------------
 
@@ -1594,7 +1608,7 @@ def _generate(report: _Report) -> str:
             # font is said at the band's start: a reader may not carry \deff
             # into a header or footer (LibreOffice draws one in its own default
             # font); a band's own font still comes after, on its cells.
-            band_f = "\\f0"
+            band_f = getattr(font_index_map, "default_cmd", "") or "\\f0"
             if header_rtf or watermark_rtf:
                 lines.append(C.HEADER_WRAPPER.format(
                     content=watermark_rtf + band_f + fs_cmd + "".join(header_rtf)))
@@ -1682,7 +1696,7 @@ def _generate(report: _Report) -> str:
                             font_half_points=fhp, doc_row_height=doc_row_height,
                             doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
                             font_index_map=font_index_map,
-                            doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
+                            doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b, table_align=calign)
                         # An INDEPENDENT table: RTF merges consecutive \trowd runs that
                         # no paragraph separates, so without this the footnote would
                         # still be the body table wearing different \cellx values --

@@ -16,7 +16,7 @@ def test_rtf_table_style_border_property_assembles_zones():
 
 
 def test_rtf_table_style_bad_border_type():
-    with pytest.raises(TypeError, match="Border object"):
+    with pytest.raises(TypeError, match="rtf_border object"):
         rr.rtf_table_style(border_header="not a border")
 
 
