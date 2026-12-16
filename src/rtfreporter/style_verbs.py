@@ -153,6 +153,10 @@ def style_cols(x, cols=None, align=None, bold=None, italic=None, underline=None,
     if out.col_header:
         out.col_header = _sync_promoted(out.col_header, cols_idx, header_align,
                                         header_bold, header_italic)
+    if out.col_header_list is not None:
+        out.col_header_list = [_sync_promoted(h, cols_idx, header_align, header_bold,
+                                              header_italic) if h else h
+                               for h in out.col_header_list]
     return out
 
 
@@ -203,6 +207,23 @@ def _frame_rows(tbl: RtfTable, fn, verb: str) -> list[int] | None:
     return [i for i, x in enumerate(v) if x is True]
 
 
+def _called_rows(tbl: RtfTable, fn, verb: str) -> list[int]:
+    """The rows a ``rows=`` function picks: called with the body, else with
+    each row as a dict."""
+    hit = _frame_rows(tbl, fn, verb)
+    if hit is not None:
+        return hit
+    out = []
+    for i, r in enumerate(tbl.rows):
+        v = fn(dict(zip(tbl.column_names, r, strict=False)))
+        if not isinstance(v, bool):
+            raise ValueError(f"`{verb}(rows=)` predicate must return True or False; "
+                             f"got {type(v).__name__}.")
+        if v:
+            out.append(i)
+    return out
+
+
 def _resolve_rows(tbl: RtfTable, rows, verb: str) -> list[int]:
     """``rows`` of :func:`style_body`: ``None`` = every body row; 0-based
     positions; a list of bools over the rows; or a predicate called with each
@@ -211,17 +232,11 @@ def _resolve_rows(tbl: RtfTable, rows, verb: str) -> list[int]:
     if rows is None:
         return list(range(n))
     if callable(rows):
-        hit = _frame_rows(tbl, rows, verb)
-        if hit is not None:
-            return hit
-        out = []
-        for i, r in enumerate(tbl.rows):
-            v = rows(dict(zip(tbl.column_names, r, strict=False)))
-            if not isinstance(v, bool):
-                raise ValueError(f"`{verb}(rows=)` predicate must return True or False; "
-                                 f"got {type(v).__name__}.")
-            if v:
-                out.append(i)
+        # a table of several data frames calls it with each (R)
+        out, off = [], 0
+        for sec in tbl.sections():
+            out += [off + i for i in _called_rows(sec, rows, verb)]
+            off += sec.nrows
         return out
     seq = [rows] if isinstance(rows, (bool, int)) else list(rows)
     if seq and all(isinstance(v, bool) for v in seq):
@@ -404,7 +419,9 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
               italic=italic, underline=underline)
     if isinstance(x, (list, tuple)):
         return [style_header(p, **kw) for p in x]
-    if not x.col_header:
+    # a table of several data frames styles the header given to it after it
+    # was built (set_col_header() / add_header_row()), as in R
+    if not x.col_header or (x.is_multi and not x.multi_header_set):
         raise ValueError("`style_header()`: this rtftable has no column header.")
     _check_border(border, "style_header")
     if align is not None:
@@ -457,6 +474,12 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
                                            italic, underline)
     if wrote_spec:
         hdrs = _sync_promoted(hdrs, cols_idx, align, bold, italic)
+    if out.col_header_list is not None:
+        # every data frame whose header was the one restyled takes the new
+        # one, and the first always does (R)
+        out.col_header_list = [list(hdrs) if h == x.col_header else h
+                               for h in out.col_header_list]
+        out.col_header_list[0] = list(hdrs)
     out.col_header = hdrs
     return out
 
@@ -528,10 +551,10 @@ def set_decimal_split(x, cols=_COLS_MISSING, ratio=None, decimal_mark: str = "."
             too.
     """
     if isinstance(x, (list, tuple)):
-        return [set_decimal_split(p, cols=cols, ratio=ratio, decimal_mark=decimal_mark,
-                                  pad_chars=pad_chars, min_chars=min_chars,
-                                  max_chars=max_chars, include_compound=include_compound)
-                for p in x]
+        return _map_pages(x, set_decimal_split, "set_decimal_split", cols=cols, ratio=ratio,
+                          decimal_mark=decimal_mark, pad_chars=pad_chars,
+                          min_chars=min_chars, max_chars=max_chars,
+                          include_compound=include_compound)
     if cols is _COLS_MISSING:
         raise ValueError("`set_decimal_split()`: `cols` is required. To clear a previously "
                          "set split, pass `cols=None` explicitly.")
@@ -553,14 +576,22 @@ def set_decimal_split(x, cols=_COLS_MISSING, ratio=None, decimal_mark: str = "."
     def widths(v, arg):
         if v is None:
             return None
-        v = [float(z) for z in v]
-        if len(v) != 2 or any(z < 0 for z in v):
+        try:
+            v = [float(z) for z in v]
+        except (TypeError, ValueError):
+            v = []
+        if len(v) != 2 or any(not z >= 0 for z in v):
             raise ValueError(f"`{arg}` must be two non-negative numbers "
                              "(integer half, decimal half).")
         return v
 
-    if max_chars is not None and not float(max_chars) > 0:
-        raise ValueError("`max_chars` must be a single positive number (or inf).")
+    if max_chars is not None:
+        try:
+            mc_ok = float(max_chars) > 0
+        except (TypeError, ValueError):
+            mc_ok = False
+        if not mc_ok:
+            raise ValueError("`max_chars` must be a single positive number (or inf).")
     out.decimal_split = {
         "cols": [int(c) for c in cols_idx], "ratio": ratio, "decimal_mark": decimal_mark,
         "pad_chars": widths(pad_chars, "pad_chars"), "min_chars": widths(min_chars, "min_chars"),

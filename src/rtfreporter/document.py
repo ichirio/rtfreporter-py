@@ -10,6 +10,7 @@ of ``R/generate_rtfreport.R``.
 
 from __future__ import annotations
 
+import copy
 import os
 from dataclasses import dataclass, replace
 from typing import Literal
@@ -184,7 +185,8 @@ class RtfDocument:
         #: The watermark on every page (R ``rtf_document(watermark=)``).
         self.watermark = normalize_watermark(watermark)
         #: The declared fonts, first = the document default (R ``font_table``);
-        #: ``None`` declares the ``font`` option's family alone.
+        #: ``None`` declares the ``font`` option's family alone, read here,
+        #: when the document is made, as R reads it.
         self.font_table = _font_names(font_table)
         if self.font_table is None:
             # the font option is the default then: checked as R checks it
@@ -192,6 +194,7 @@ class RtfDocument:
             from .config import _opt
 
             check_font(_opt("font"), "rtfreporter_options(font)")
+            self.font_table = _font_names([_opt("font")])
         #: A language per font slot, ``{"east_asian": "ja"}`` (R ``font_lang``);
         #: ``None`` takes the ``font_lang`` option.
         self.font_lang = _check_font_lang(font_lang)
@@ -691,6 +694,8 @@ def _cut_table(tbl: RtfTable, k: int) -> list[RtfTable]:
     """Rows 1..k and k+1..n of a table: the same columns, headers, widths and
     styles; the body rows, their cell styles and the blank rows divided (a
     blank row at the cut is dropped).  R ``.rtftable_cut()``."""
+    if tbl.is_multi:
+        raise ValueError("only a table of one data frame is cut.")
     n = len(tbl.rows)
     if k < 1 or k >= n:
         raise ValueError("the cut is within the rows: 1 to n - 1.")
@@ -901,21 +906,13 @@ def rtf_tables(
             listed = isinstance(tables, (list, tuple)) and not (
                 tables and isinstance(tables[0], dict))
             for i, t in enumerate(_as_table_list(tables), start=1):
-                try:
-                    if is_gt(t):
-                        from .adapters import as_rtftables
+                if is_gt(t):
+                    from .adapters import as_rtftables
 
-                        items.extend(as_rtftables(t))
-                    elif isinstance(t, (str, os.PathLike)):
-                        # a path is a figure, as in R (.rtf_content.character)
-                        items.append(rtfplot(t))
-                    else:
-                        items.append(t if isinstance(t, RtfTable) else rtftable(t))
-                except (ValueError, TypeError, OSError) as e:
-                    if not listed:
-                        raise
-                    # R .rtf_content.list(): an element's error names it
-                    raise type(e)(f"Item {i}: {e}") from e
+                    items.extend(as_rtftables(t))
+                else:
+                    # an element's error names it (R .rtf_content.list())
+                    items.append(_as_content(t, i if listed else None))
         # An item that is a later page of its table (as_rtftables() marked it)
         # goes on the table before it; any other begins a table of its own.
         group, in_group = [], []
@@ -1325,10 +1322,37 @@ def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = N
                     program_fallback=program_fallback)
 
 
+def _as_content(t, item: int | None):
+    """One item of ``rtf_tables()``'s list as a page (R ``.rtf_content()``):
+    a table as it is, data through :func:`rtftable`, anything else a figure
+    (a file path or a plot object), drawn by :func:`rtfplot`."""
+    from .figure import Figure, rtfplot
+
+    if isinstance(t, (RtfTable, Figure)):
+        return t
+    if isinstance(t, (dict, list, tuple)) or any(
+            hasattr(t, a) for a in ("columns", "to_frame", "collect_schema")):
+        return rtftable(t)
+    try:
+        return rtfplot(t)
+    except (ValueError, TypeError, OSError) as e:
+        if item is None:  # one item, not a list: R names none
+            raise
+        raise type(e)(f"Item {item}: {e}") from e
+
+
+def _is_figure(v) -> bool:
+    from .figure import Figure
+
+    # a str is a column value too, so only an image file's name is a figure
+    return (isinstance(v, (Figure, os.PathLike)) or hasattr(v, "savefig")
+            or isinstance(v, str) and v.lower().endswith((".png", ".jpg", ".jpeg")))
+
+
 def _is_content(v) -> bool:
     """A page, or what one is made from, as a value of a named contents dict
     -- never a column of values (a dict of columns is one table)."""
-    if isinstance(v, RtfTable) or hasattr(v, "columns"):
+    if isinstance(v, RtfTable) or hasattr(v, "columns") or _is_figure(v):
         return True
     return isinstance(v, (list, tuple)) and bool(v) and all(isinstance(p, RtfTable) for p in v)
 
@@ -1347,9 +1371,9 @@ def _named_contents(tables: dict) -> list:
     out = []
     for key, v in tables.items():
         pages = list(v) if isinstance(v, (list, tuple)) else [v]
-        pages = [p if isinstance(p, RtfTable) else rtftable(p) for p in pages]
+        pages = [_as_content(p, len(out) + 1) for p in pages]
         if len(pages) == 1:
-            p = pages[0].copy()
+            p = pages[0].copy() if isinstance(pages[0], RtfTable) else copy.copy(pages[0])
             p.name = str(key) if key not in (None, "") else None
             pages = [p]
         out.extend(pages)

@@ -1082,8 +1082,9 @@ def _resolve_total_width_twips(twips, user_args: dict) -> int | None:
     the writable width, then ``None`` for "whatever the page gives"."""
     if twips is not None:
         return int(twips)
+    # given both, table_width_pct wins, as in rtftable() (R FR-TB628)
     frac = user_args.get("table_width_pct_of_writable")
-    if frac is None and user_args.get("table_width_pct") is not None:
+    if user_args.get("table_width_pct") is not None:
         frac = _table_width_pct_frac(user_args["table_width_pct"])
     if frac is None:
         return None

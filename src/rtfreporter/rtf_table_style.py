@@ -10,7 +10,7 @@ with :func:`rtf_table_style_tfl`, and derive variants with
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, fields
 
 from .borders import Border, TableBorder, rtf_border_line
 
@@ -48,6 +48,32 @@ class TableStyle:
     row_height_twips: int | None = None
     cell_padding_top_twips: int | None = None
     cell_padding_bottom_twips: int | None = None
+
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_table_style>)`` writes."""
+        def r_lgl(v):
+            return "TRUE" if v else "FALSE"
+
+        def dflt(v):
+            return "(default)" if v is None else str(v)
+
+        out = ["<rtf_table_style>", "  borders:"]
+        for z in ("header", "spanning", "body", "first_row", "last_row"):
+            v = getattr(self, "border_" + z)
+            out.append(f"    {z:<10s}: {'none' if v is None else '<rtf_border>'}")
+        if self.border_group is not None:
+            out.append("    group     : <rtf_border>")
+        out.append("  header_align : "
+                   + ("(inherit align)" if self.header_align is None else self.header_align))
+        out.append(f"  header_bold  : {r_lgl(self.header_bold)}")
+        out.append("  align        : " + ("(per column)" if self.align is None else self.align))
+        out.append(f"  bold         : {r_lgl(self.bold)}")
+        out.append(f"  cell_padding : L={dflt(self.cell_padding_left_twips)} "
+                   f"R={dflt(self.cell_padding_right_twips)}")
+        if self.cell_padding_top_twips is not None or self.cell_padding_bottom_twips is not None:
+            out.append(f"  cell_padding : T={dflt(self.cell_padding_top_twips)} "
+                       f"B={dflt(self.cell_padding_bottom_twips)}")
+        return "\n".join(out)
 
     @property
     def border(self) -> TableBorder:
@@ -158,15 +184,19 @@ def rtf_table_style_with(style: TableStyle, **overrides) -> TableStyle:
     """Return a copy of ``style`` with the named fields replaced.
 
     Mirrors R's ``rtf_table_style_with()``: a non-mutating field override.
-    Unknown field names raise :class:`ValueError`.
+    Unknown field names raise :class:`ValueError`.  The result is rebuilt
+    through :func:`rtf_table_style`, so the values are checked there, and
+    ``None`` gives a field its default (R #763).
     """
     if not isinstance(style, TableStyle):
         raise TypeError("`style` must be a TableStyle object.")
-    allowed = {f.name for f in fields(TableStyle)}
-    unknown = set(overrides) - allowed
+    allowed = {f.name: f.default for f in fields(TableStyle)}
+    unknown = set(overrides) - set(allowed)
     if unknown:
         raise ValueError(f"Unknown style field(s): {sorted(unknown)}.")
-    return replace(style, **overrides)
+    vals = {k: getattr(style, k) for k in allowed}
+    vals.update({k: allowed[k] if v is None else v for k, v in overrides.items()})
+    return rtf_table_style(**vals)
 
 
 def rtf_table_style_tfl() -> TableStyle:

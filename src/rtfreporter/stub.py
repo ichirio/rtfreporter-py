@@ -202,6 +202,19 @@ class StubSpec:
     layout: str = "merged"
     label_span: bool = False
 
+    def __repr__(self) -> str:
+        # R print.rtf_stub_spec(), line for line
+        vs = [self.vars] if isinstance(self.vars, (str, int)) else list(self.vars)
+        out = ["<rtf_stub_spec>",
+               "  vars       : " + ", ".join(str(v) for v in vs) + " ",
+               f"  layout     : {self.layout} ",
+               f"  indent     : {self.indent} "]
+        if self.label is not None:
+            out.append(f"  label      : {self.label} ")
+        if self.label_span:
+            out.append("  label_span : TRUE")
+        return "\n".join(out)
+
 
 def stub_spec(vars, label: str | None = None, indent: int = 4,
               group_summary=("empty", "parent"), layout: str = "merged",

@@ -17,6 +17,7 @@ anywhere an index is accepted.
 from __future__ import annotations
 
 import math
+import numbers
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -123,6 +124,25 @@ class _ColCellSpec:
     underline: bool = False
     border: Border | None = None
 
+    def __repr__(self) -> str:
+        # R print.rtf_col_cell(), positions 0-based
+        pos = self.pos
+        if callable(pos):
+            ps = _sel_text(pos)
+        elif isinstance(pos, (list, tuple)) and len(pos) == 2:
+            ps = f"{pos[0]}..{pos[1]}"
+        else:
+            ps = str(pos[0] if isinstance(pos, (list, tuple)) else pos)
+        deco = ("b" if self.bold else "") + ("i" if self.italic else "") + \
+            ("u" if self.underline else "")
+        align = f", align={self.align}" if self.align is not None else ""
+        deco = f" [{deco}]" if deco else ""
+        return f'<col_cell pos={ps} label="{self.label}"{align}{deco}>'
+
+
+def _sel_text(sel) -> str:
+    return getattr(sel, "rtf_sel_label", "<selector>")
+
 
 def _check_col_cell_pos(pos) -> None:
     """col_cell(pos)'s checks, made when the cell is built (R)."""
@@ -130,11 +150,13 @@ def _check_col_cell_pos(pos) -> None:
         return
     parts = list(pos) if isinstance(pos, (list, tuple)) else [pos]
     ok = 1 <= len(parts) <= 2 and all(
-        isinstance(p, str) and p or
+        isinstance(p, str) or
         (isinstance(p, int) and not isinstance(p, bool)) for p in parts)
     if not ok:
         raise ValueError("`pos` must be a number or a column name of length 1 or 2, "
                          "or a selector function such as col_key().")
+    if any(p == "" for p in parts):
+        raise ValueError("`pos` column names must be non-empty strings.")
     nums = [p for p in parts if not isinstance(p, str)]
     if any(p < 0 for p in nums):
         raise ValueError("`pos` values must be >= 0.")
@@ -187,7 +209,7 @@ def rtf_col_header(*rows) -> list:
 
     Mirrors R's ``rtf_col_header(...)``.  Each argument is one header row: a
     list of label strings, or a list of :func:`col_cell` spanning cells.
-    Returns a plain list suitable to pass as ``col_header``.
+    Returns a list of the rows (printed as R prints it) to pass as ``col_header``.
 
     Example:
         >>> hdr = rtf_col_header(
@@ -206,7 +228,44 @@ def rtf_col_header(*rows) -> list:
         raise ValueError("rtf_col_header(): the label rows must have one label per column, "
                          f"so the same length; rows {which} have "
                          f"{', '.join(map(str, n_lab))} labels.")
-    return list(rows)
+    return ColHeader(rows)
+
+
+class ColHeader(list):
+    """What :func:`rtf_col_header` returns: a plain list of header rows that a
+    table of several data frames takes as one header for them all (R's
+    ``rtf_col_header`` class), and that prints as R's
+    ``print.rtf_col_header()`` does (positions 0-based)."""
+
+    def __repr__(self) -> str:
+        n = len(self)
+        out = [f"<rtf_col_header -- {n} row{'' if n == 1 else 's'}>"]
+        for i, row in enumerate(self, start=1):
+            if isinstance(row, dict):
+                row = list(row.values())
+            if isinstance(row, str):
+                row = [row]
+            if all(isinstance(v, str) for v in row):
+                out.append(f"  [{i}] labels: " + ", ".join(f'"{v}"' for v in row))
+                continue
+            cells = []
+            for c in row:
+                if isinstance(c, dict):
+                    pos, lab = (c.get("from"), c.get("to", c.get("from"))), c.get("label", "")
+                else:
+                    pos, lab = c.pos, c.label
+                if callable(pos):
+                    cells.append(f"{lab}@{_sel_text(pos)}")
+                    continue
+                pos = list(pos) if isinstance(pos, (list, tuple)) else [pos]
+                if len(pos) == 1 or pos[0] == pos[1]:
+                    cells.append(f"{lab}@{pos[0]}")
+                else:
+                    cells.append(f"{lab}@{pos[0]}-{pos[1]}")
+            out.append(f"  [{i}] cells: " + ", ".join(cells))
+        return "\n".join(out)
+
+    __str__ = __repr__
 
 
 @dataclass
@@ -249,7 +308,7 @@ def col_key(key, sep: str | None = None, part: int = 0):
         part: Which segment, **0-based** (0 = before the first separator);
             negative counts from the right (-1 = the last).
     """
-    keys = [key] if isinstance(key, str) else list(key)
+    keys = [key] if isinstance(key, str) or key is None else list(key)
     if not keys or not all(isinstance(k, str) and k for k in keys):
         raise ValueError("`key` must be one or more non-empty strings.")
     if sep is not None and (not isinstance(sep, str) or not sep):
@@ -282,7 +341,7 @@ def col_key(key, sep: str | None = None, part: int = 0):
 def _resolve_col_sel(sel, names: list[str]) -> tuple[int, int]:
     """Resolve a selector ``pos`` to a contiguous ``(start, end)`` range (R
     ``.resolve_col_sel()``)."""
-    lab = getattr(sel, "rtf_sel_label", "The `cols` selector")
+    lab = getattr(sel, "rtf_sel_label", "The `pos` selector")
     hit = list(sel(list(names)))
     if hit and all(isinstance(h, bool) for h in hit):
         if len(hit) != len(names):
@@ -298,7 +357,7 @@ def _resolve_col_sel(sel, names: list[str]) -> tuple[int, int]:
     elif all(isinstance(h, int) and not isinstance(h, bool) for h in hit):
         j = [int(h) for h in hit]
     else:
-        raise ValueError(f"{lab} must return bools, integer positions or column names.")
+        raise ValueError(f"{lab} must return a logical, integer or character vector.")
     j = sorted(set(j))
     if not j:
         ch = getattr(sel, "rtf_sel_choices", None)
@@ -320,22 +379,36 @@ def _resolve_col_sel(sel, names: list[str]) -> tuple[int, int]:
     return j[0], j[-1]
 
 
+def _resolve_cell_ref(ref, names: list[str]) -> int:
+    """One ``pos`` element as a 0-based position (R ``.resolve_cell_pos()``)."""
+    if isinstance(ref, str):
+        if ref not in names:
+            raise ValueError(f'`pos` column name "{ref}" not found in data columns. '
+                             "Available: " + ", ".join(f'"{n}"' for n in names) + ".")
+        return names.index(ref)
+    return int(ref)
+
+
 def _resolve_span_cell(spec: _ColCellSpec, names: list[str]) -> SpanCell:
     pos = spec.pos
     if callable(pos):
         start, end = _resolve_col_sel(pos, names)
     elif isinstance(pos, (list, tuple)):
         if len(pos) == 1:
-            start = end = _resolve_col(pos[0], names)
+            start = end = _resolve_cell_ref(pos[0], names)
         elif len(pos) == 2:
-            start = _resolve_col(pos[0], names)
-            end = _resolve_col(pos[1], names)
+            start = _resolve_cell_ref(pos[0], names)
+            end = _resolve_cell_ref(pos[1], names)
         else:
-            raise ValueError("`cols` must reference one or two columns.")
+            raise ValueError("`pos` must be a scalar or a length-2 integer vector.")
     else:
-        start = end = _resolve_col(pos, names)
+        start = end = _resolve_cell_ref(pos, names)
+    # R .pos_row_to_spans()'s checks, 0-based
     if start > end:
-        start, end = end, start
+        raise ValueError(f"`pos` start ({start}) must be <= end ({end}).")
+    if start < 0 or end >= len(names):
+        raise ValueError(f"`pos` {start}-{end} outside data column range "
+                         f"0..{len(names) - 1}.")
     return SpanCell(
         start=start,
         end=end,
@@ -348,9 +421,15 @@ def _resolve_span_cell(spec: _ColCellSpec, names: list[str]) -> SpanCell:
     )
 
 
+def _is_legacy_cell(c) -> bool:
+    """R's spanning cell written as a list: ``{"from": , "to": , "label": }``
+    (0-based here), with any of col_cell()'s decorations."""
+    return isinstance(c, dict) and "from" in c
+
+
 def _is_span_row(row) -> bool:
     if isinstance(row, (list, tuple)) and row:
-        return all(isinstance(c, (_ColCellSpec, SpanCell)) for c in row)
+        return all(isinstance(c, (_ColCellSpec, SpanCell)) or _is_legacy_cell(c) for c in row)
     return False
 
 
@@ -406,9 +485,8 @@ def _named_label_row(row: dict, names: list[str]) -> HeaderRow:
     unknown = [k for k in row if k not in names]
     if unknown:
         raise ValueError(
-            "A named column-header row names unknown column(s): "
-            + ", ".join(f'"{k}"' for k in unknown)
-            + ". Available: " + ", ".join(f'"{n}"' for n in names) + "."
+            f'col_header: unknown column name "{unknown[0]}". Available: '
+            + ", ".join(f'"{n}"' for n in names) + "."
         )
     return HeaderRow(kind="labels", labels=[
         ("" if row[n] is None else str(row[n])) if n in row else n for n in names])
@@ -463,6 +541,11 @@ def _span_header_row(row, names: list[str]) -> HeaderRow:
     covered exactly once."""
     spans = []
     for cell in row:
+        if _is_legacy_cell(cell):
+            cell = dict(cell)
+            start = cell.pop("from")
+            end = cell.pop("to", start)
+            cell = col_cell((start, end), **cell)
         if isinstance(cell, SpanCell):
             spans.append(cell)
         else:
@@ -815,6 +898,19 @@ class RtfTable:
     #: were left at it (``table_align``, ``cell_valign``, ``row_height_exact``):
     #: an ``rtf_style()`` table section may set these (R ``style_defaulted``).
     style_defaulted: tuple = ()
+    #: A table of several data frames (R ``rtftable(list(df1, df2))``): the
+    #: number of rows of each, in order -- ``rows`` holds them one after the
+    #: other -- and the header of each (R ``data_list`` / ``col_header_list``).
+    #: ``None`` for a table of one data frame.
+    section_sizes: list[int] | None = None
+    #: The column names of each of those data frames.
+    section_names: list[list[str]] | None = None
+    col_header_list: list[list[HeaderRow] | None] | None = None
+    #: Whether a table of several data frames has a header of its own (R: its
+    #: ``col_header`` is set, by ``set_col_header()`` / ``add_header_row()``),
+    #: which ``style_header()`` needs.  ``col_header`` holds the first data
+    #: frame's either way.
+    multi_header_set: bool = False
 
     @property
     def ncols(self) -> int:
@@ -833,7 +929,35 @@ class RtfTable:
             col_header=list(self.col_header),
             col_spec=[replace(s) for s in self.col_spec],
             blank_rows=list(self.blank_rows),
+            section_sizes=(list(self.section_sizes) if self.section_sizes is not None
+                           else None),
+            col_header_list=([None if h is None else list(h) for h in self.col_header_list]
+                             if self.col_header_list is not None else None),
         )
+
+    @property
+    def is_multi(self) -> bool:
+        """Whether the table holds several data frames (R ``data_list``)."""
+        return self.section_sizes is not None
+
+    def sections(self) -> list[RtfTable]:
+        """The table as one table per data frame: its rows, header and cell
+        styles each, the rest shared (R's render loop over ``data_list``).  A
+        table of one data frame is the only one."""
+        if self.section_sizes is None:
+            return [self]
+        out, off = [], 0
+        cs = self.cell_styles
+        for i, n in enumerate(self.section_sizes):
+            out.append(replace(
+                self, rows=self.rows[off:off + n],
+                col_header=_section_header(self.col_header_list[i], self.ncols,
+                                           self.section_names[i]),
+                cell_styles=(cs[off:off + n] if cs is not None and off < len(cs) else None),
+                section_sizes=None, section_names=None, col_header_list=None,
+            ))
+            off += n
+        return out
 
     # -- print / format / summary / plot (R's S3 methods) ---------------------
 
@@ -1019,10 +1143,19 @@ def rtftable(
 
     Args:
         data: A mapping of column name -> values, a ``(column_names, rows)``
-            pair, a list of row dicts, or a pandas/polars DataFrame.
+            pair, a list of row dicts, or a pandas/polars DataFrame.  A list
+            of data frames (DataFrames or dicts of columns) with the same
+            number of columns is several tables, each with its own header,
+            under shared widths, borders and styles (R
+            ``rtftable(list(df1, df2))``); ``col_header`` is then one header
+            for them all, or a list with one per data frame (``None``: its
+            column names).  A list of dicts of scalars stays records.
         col_header: ``None`` (use column names), a flat list of label strings,
-            or a list of header rows (label lists and/or lists of
-            :func:`col_cell`).
+            a dict of column name -> label (a named row: the columns it does
+            not name keep their own name), or a list of header rows (label
+            lists, dicts, and/or lists of :func:`col_cell`; a cell may also be
+            written ``{"from": 1, "to": 2, "label": "Treatment"}``, 0-based,
+            as R's ``list(from = , to = , label = )``).
         col_header_align: A single alignment or one per column applied to the
             column headers.
         col_spec: A list of dicts, each with a ``col`` key (0-based index or
@@ -1055,13 +1188,28 @@ def rtftable(
             writable page width.
         table_width_pct: Table width as a percentage ``(0, 100]`` of writable
             width (convenience alias for ``table_width_pct_of_writable * 100``).
+            Given together with ``table_width_pct_of_writable``, this one is
+            used; given with ``table_width_twips``, the twips win.
     """
     _check_rtftable_args(locals())
     if blank_row_normalize is None or blank_row_normalize == "none":
         blank_row_normalize = ()
     elif isinstance(blank_row_normalize, str):
         blank_row_normalize = (blank_row_normalize,)
-    column_names, rows = _coerce_data(data)
+    frames = _multi_frames(data)
+    section_sizes = None
+    if frames is not None:
+        # Several data frames (R multi-DF mode): one table each, the columns
+        # of the first naming them all.
+        read = [_coerce_data(f) for f in frames]
+        if len({len(nm) for nm, _ in read}) > 1:
+            raise ValueError("All data frames in `data` must have the same number of columns.")
+        column_names = list(read[0][0])
+        rows = [r for _, rr in read for r in rr]
+        section_sizes = [len(rr) for _, rr in read]
+        section_names = [list(nm) for nm, _ in read]
+    else:
+        column_names, rows = _coerce_data(data)
     ncols = len(column_names)
     # the whole-table settings left at their default: an rtf_style() table
     # section may set them (R ``style_defaulted``)
@@ -1110,12 +1258,13 @@ def rtftable(
         _style_aligns = None
         _style_default_spec = None
 
-    if blank_rows is None and read_attributes:
+    if blank_rows is None and read_attributes and frames is None:
         blank_rows = _read_attr_blank_rows(data)
     # A spanned label row (stub_cols(label_span=True), R #312) is carried as a
     # per-row cell style, so it rides the machinery that already slices styles
     # per page.
-    label_rows = getattr(data, "label_rows", None) if read_attributes else None
+    label_rows = (getattr(data, "label_rows", None)
+                  if read_attributes and frames is None else None)
     if label_rows and not hasattr(data, "columns"):
         cell_styles = list(cell_styles) if cell_styles is not None else [None] * len(rows)
         for r in label_rows:
@@ -1133,7 +1282,14 @@ def rtftable(
                 raise ValueError("`style.align` length must equal the column count.")
             default_aligns = sa
 
-    header_rows = _normalize_col_header(col_header, ncols, column_names)
+    if frames is None:
+        header_list = None
+        header_rows = _normalize_col_header(col_header, ncols, column_names)
+        has_header = _has_header(col_header)
+    else:
+        header_list = _normalize_multi_col_header(col_header, section_names, ncols)
+        header_rows = _section_header(header_list[0], ncols, section_names[0])
+        has_header = len(header_rows) > 0
     specs = _normalize_col_spec(
         col_spec, ncols, column_names, col_header_align, default_aligns,
         default_spec=_style_default_spec,
@@ -1146,28 +1302,27 @@ def rtftable(
     # empty header (``col_header=[]``) is none.
     border_resolved = expand_table_border(
         normalize_table_border(border),
-        has_header=_has_header(col_header),
+        has_header=has_header,
     )
     # Raised here because it needs the shape of the table to know whether the
     # pre-0.5 reading would have produced anything different.
     warn_old_edge_reading(normalize_table_border(border), ncols=ncols, nrows=len(rows))
 
-    if _blank_positions is not None:
+    if frames is not None:
+        blank_positions = _multi_blank_rows(blank_rows)
+    elif _blank_positions is not None:
         blank_positions = sorted(p for p in set(_blank_positions) if 0 <= p <= len(rows))
     else:
         blank_positions = _resolve_blank_rows(blank_rows, column_names, rows)
 
+    # given both, table_width_pct wins (R FR-TB568)
     twpw = None
-    if table_width_pct_of_writable is not None and table_width_pct is not None:
-        raise ValueError(
-            "Pass only one of `table_width_pct_of_writable` or `table_width_pct`."
-        )
     if table_width_pct_of_writable is not None:
         frac = float(table_width_pct_of_writable)
         if frac <= 0 or frac > 1:
             raise ValueError("`table_width_pct_of_writable` must be in (0, 1].")
         twpw = frac
-    elif table_width_pct is not None:
+    if table_width_pct is not None:
         pct = float(table_width_pct)
         if pct <= 0 or pct > 100:
             raise ValueError("`table_width_pct` must be in (0, 100].")
@@ -1230,7 +1385,116 @@ def rtftable(
         markup=resolve_markup(markup) if markup is not None else None,
         row_title=row_title_idx,
         style_defaulted=style_defaulted,
+        section_sizes=section_sizes,
+        section_names=section_names if frames is not None else None,
+        col_header_list=header_list,
     )
+
+
+def _is_frame_like(x) -> bool:
+    """A data frame, or a dict of columns (every value a sequence, not a
+    scalar): what a list of several tables holds."""
+    if isinstance(x, dict):
+        return bool(x) and all(
+            not isinstance(v, (str, bytes, dict)) and hasattr(v, "__len__")
+            and hasattr(v, "__iter__") for v in x.values())
+    if hasattr(x, "column_names") and hasattr(x, "rows"):
+        return not hasattr(x, "col_spec")
+    return hasattr(x, "columns") and (hasattr(x, "itertuples") or hasattr(x, "to_dict"))
+
+
+def _multi_frames(data):
+    """The data frames of ``rtftable(list(df1, df2))``, or ``None``.
+
+    A list whose first item is a data frame -- a pandas / polars DataFrame,
+    or a dict of columns -- is several tables (R's multi-DF mode); a list of
+    dicts of scalars stays a list of records, one row each.
+    """
+    if not isinstance(data, (list, tuple)) or not data or not _is_frame_like(data[0]):
+        return None
+    for i, d in enumerate(data):
+        if not _is_frame_like(d):
+            raise ValueError(f"`data[{i}]` must be a data frame (a DataFrame or a dict "
+                             "of columns).")
+    return list(data)
+
+
+def _is_header_rows_list(x) -> bool:
+    """R ``.is_header_rows_list()``: a non-empty list of rows, each a list of
+    labels or of :func:`col_cell` cells."""
+    if not isinstance(x, (list, tuple)) or not x:
+        return False
+    return all(
+        isinstance(r, HeaderRow) or _is_span_row(r)
+        or (isinstance(r, (list, tuple)) and all(isinstance(v, str) for v in r))
+        for r in x)
+
+
+def _normalize_multi_col_header(col_header, names_list, ncols):
+    """``col_header`` for several data frames: one header for them all, or
+    one per data frame when it is a list as long as the data frames are,
+    each a header of its own.  ``None`` for a data frame that has none: its
+    column names are written (R ``.normalize_multi_col_header()``)."""
+    n = len(names_list)
+    ref = names_list[0]
+    if col_header is None:
+        return [None] * n
+
+    def shared():
+        h = _normalize_col_header(col_header, ncols, ref)
+        return [list(h) for _ in range(n)]
+
+    if isinstance(col_header, (ColHeader, str, dict)) or _is_span_row(col_header):
+        return shared() if not isinstance(col_header, str) else [
+            _normalize_col_header([col_header], ncols, ref) for _ in range(n)]
+    if all(isinstance(c, str) for c in col_header):
+        return shared()
+
+    def per_df(h) -> bool:
+        return (h is None or isinstance(h, (ColHeader, str))
+                or (isinstance(h, (list, tuple)) and h and all(isinstance(v, str) for v in h))
+                or _is_header_rows_list(h))
+
+    if len(col_header) == n and all(per_df(h) for h in col_header):
+        return [None if h is None else
+                _normalize_col_header([h] if isinstance(h, str) else h, ncols, ref)
+                for h in col_header]
+    if not _is_header_rows_list(col_header):
+        raise ValueError("A header of several rows holds only label rows and rows of "
+                         "col_cell() cells.")
+    return shared()
+
+
+def _section_header(h, ncols, names) -> list[HeaderRow]:
+    """One data frame's header: its own, else its column names."""
+    return list(h) if h is not None else _normalize_col_header(None, ncols, names)
+
+
+def _multi_blank_rows(blank_rows) -> list[int]:
+    """Blank rows of a table of several data frames: positions only, applied
+    within each (R multi-DF ``blank_rows``).  ``AFTER_LAST`` is kept and, as
+    in R (its ``-1``), writes nothing there."""
+    from .blank_rows import AFTER_LAST, BEFORE_FIRST, BlankRowsByChange, BlankRowsByRule
+
+    if blank_rows is None:
+        return []
+    items = (list(blank_rows) if isinstance(blank_rows, (list, tuple, set))
+             else [blank_rows])
+    out: set[int] = set()
+    for item in items:
+        if isinstance(item, (BlankRowsByChange, BlankRowsByRule)):
+            raise ValueError("In multi-DF mode, `blank_rows` must be an integer vector "
+                             "of positions; by_change / by_rule specs are not supported.")
+        if item is BEFORE_FIRST:
+            out.add(0)
+        elif item is AFTER_LAST:
+            out.add(-1)
+        elif isinstance(item, bool) or not isinstance(item, numbers.Integral) or item < 0:
+            raise ValueError("`blank_rows` positions must be 0 or more (0-based: after "
+                             "that row), BEFORE_FIRST or AFTER_LAST.")
+        else:
+            out.add(int(item) + 1)
+    return sorted(out)
 
 
 def _coerce_data(data, index=None) -> tuple[list[str], list[list[Any]]]:

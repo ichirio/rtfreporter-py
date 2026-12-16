@@ -32,7 +32,7 @@ from .borders import (
 from .default_widths import default_cellx_widths
 from .element_style import f_cmd_for, fs_cmd_for, resolve_block_width, resolve_element_metrics
 from .figure import Figure
-from .header_footer import HeaderFooter, normalize_hf
+from .header_footer import HeaderFooter, check_hf_color, normalize_hf
 from .table import HeaderRow, RtfTable, SpanCell
 
 _ALIGN_CMD = {"left": r"\ql", "right": r"\qr", "center": r"\qc"}
@@ -598,7 +598,8 @@ def render_rtftable(
     doc_pad_b=0,
 ) -> list[str]:
     """Render an :class:`RtfTable` to a list of RTF row strings."""
-    border = expand_table_border(tbl.border, has_header=bool(tbl.col_header))
+    first_hdr = tbl.col_header_list[0] if tbl.is_multi else tbl.col_header
+    border = expand_table_border(tbl.border, has_header=first_hdr is None or bool(first_hdr))
     col_spec = tbl.col_spec
     eff_markup = tbl.markup if tbl.markup is not None else resolve_markup(doc_markup)
     pad_l = tbl.cell_padding_left_twips if tbl.cell_padding_left_twips is not None else doc_pad_l
@@ -637,17 +638,25 @@ def render_rtftable(
 
     dsplit = decimal_split_plan(tbl, cellx, col_spec, eff_markup)
 
-    return _render_section(
-        tbl, cellx, border, col_spec, hdr_h, data_h, blank_h,
-        set(tbl.blank_rows), pad_l, pad_r, valign_cmd, tbl.table_align,
-        color_index_map, eff_markup, fs_cmd, dsplit=dsplit,
-    )
+    # A table of several data frames writes one table each, under the shared
+    # geometry, borders and decimal split; the cell styles and the split's
+    # rows run on across them (R's multi-DF loop).
+    lines: list[str] = []
+    offset = 0
+    for sec in tbl.sections():
+        lines += _render_section(
+            sec, cellx, border, col_spec, hdr_h, data_h, blank_h,
+            set(tbl.blank_rows), pad_l, pad_r, valign_cmd, tbl.table_align,
+            color_index_map, eff_markup, fs_cmd, dsplit=dsplit, row_offset=offset,
+        )
+        offset += sec.nrows
+    return lines
 
 
 def _render_section(
     tbl, cellx, border, col_spec, hdr_h, data_h, blank_h, blank_set,
     pad_l, pad_r, valign_cmd, table_align, color_index_map, markup, fs_cmd="",
-    dsplit=None,
+    dsplit=None, row_offset=0,
 ) -> list[str]:
     ncols = len(cellx)
     lines: list[str] = []
@@ -746,7 +755,7 @@ def _render_section(
             else:
                 from .decimal_split import split_cell_styles, split_row
 
-                drow = split_row(dsplit, row, i)
+                drow = split_row(dsplit, row, i + row_offset)
                 add_data(
                     _render_data_row(
                         drow[0], dsplit["cellx"], row_border, data_h, pad_l, pad_r,
@@ -938,6 +947,11 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
         block = [block]
     if len(block) == 0:
         return []
+    if not is_footer:
+        # a {PAGE_HEADING} row no heading took on the way here (a figure's
+        # titles, a report built by hand): it never prints (R)
+        block = [r for r in block
+                 if (r.get("text") if isinstance(r, dict) else r) != "{PAGE_HEADING}"]
     out = []
     for r in block:
         if r is None or isinstance(r, str):
@@ -951,7 +965,7 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
                 "bold": def_bold if r.get("bold") is None else bool(r.get("bold")),
                 "italic": bool(r.get("italic", False)),
                 "underline": bool(r.get("underline", False)),
-                "color": r.get("color"),
+                "color": check_hf_color(r.get("color"), "color"),
                 "border": r.get("border"),
             }
             if rec["border"] is not None and not isinstance(rec["border"], Border):

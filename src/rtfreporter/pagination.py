@@ -351,6 +351,10 @@ def set_blank_rows(
 
             internal.update(_trim_page_edges(_resolve_blank_rows(it, names, rows), nrows))
         else:
+            # A position past the table is dropped here, as R's
+            # set_blank_rows() clips (rtftable() itself errors on one).
+            if isinstance(it, int) and not isinstance(it, bool) and it >= nrows:
+                continue
             internal.update(_resolve_blank_rows(it, names, rows))
     if blank_row_first:
         internal.add(0)
