@@ -172,6 +172,19 @@ def test_tb3008_list_name_dot_page_name():
     assert rr.as_rtftables([]) == []
 
 
+# an unnamed page among named ones is '<list name>.', as R pastes "" (checked
+# against R at c5059b3: a split naming its pages c("a", "") gives "K.a", "K.")
+def test_list_name_of_an_unnamed_page_among_named_ones():
+    from rtfreporter.pagination import Frame
+
+    def split(f, **_):
+        a = Frame(f.column_names, f.rows[:2])
+        a.name = "a"
+        return [a, Frame(f.column_names, f.rows[2:])]
+    d = pd.DataFrame({"g": ["A", "A", "B", "B", "C"], "v": ["1", "2", "3", "4", "5"]})
+    assert [p.name for p in rr.as_rtftables({"K": d}, split=split)] == ["K.a", "K."]
+
+
 # R test-tm-gaps-g4.R: "FT-TB3009 [FR-TB118]: as_rtftables(read_meta) reads all by
 # default and only the token given"
 def test_tb3009_each_read_meta_token_alone():

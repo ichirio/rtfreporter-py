@@ -34,7 +34,7 @@ from ._rtext import (
     r_as_character,
 )
 from ._run_tokens import _merge_page_values
-from .blank_rows import blank_rows_by_change
+from .blank_rows import _by_change
 from .borders import TableBorder
 from .table import HeaderRow, RtfTable, SpanCell, rtftable
 
@@ -1380,7 +1380,7 @@ def _expand_between_groups(blank_rows, group_idx, group_by="auto"):
         # R's "between_groups" blanks only the transitions -- not before the
         # first row or after the last, which blank_rows_by_change() does by
         # default.  Verified against R: A,A,B,B -> [2].
-        return blank_rows_by_change(
+        return _by_change(
             group_idx if group_idx is not None else 0,
             group_by=group_by,
             include_before_first=False,
@@ -1678,7 +1678,8 @@ def as_rtftables(
             if key not in (None, ""):
                 named = len(pages) > 1 and any(p.name for p in pages)
                 for p in pages:
-                    p.name = f"{key}.{p.name}" if named else str(key)
+                    # an unnamed page among named ones is '<list name>.' (R)
+                    p.name = f"{key}.{p.name or ''}" if named else str(key)
             out.extend(pages)
         return out
     from .pagination import Frame

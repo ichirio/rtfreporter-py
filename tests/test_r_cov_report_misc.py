@@ -24,11 +24,11 @@ def _reset_options():
 # R: "generate_rtfreport() refuses an orientation option that is not landscape / portrait"
 def test_orientation_option_not_landscape_or_portrait_is_refused(tmp_path):
     rr.rtfreporter_options(**{"page.orientation": "sideways"})
-    # (Python checks the page where it reads the option, in rtf_document();
-    # R checks it at generate_rtfreport(): the same message either way)
+    # the page given as a dict reads the option, and checks it, when the
+    # document is written, as R's named list does
+    doc = rr.rtf_tables(rr.rtf_document(page={"paper_size": "a4"}),
+                        rr.as_rtftables(pd.DataFrame({"A": [1]})))
     with pytest.raises(ValueError) as e:
-        doc = rr.rtf_tables(rr.rtf_document(page={"paper_size": "a4"}),
-                            rr.as_rtftables(pd.DataFrame({"A": [1]})))
         rr.generate_rtfreport(doc, os.path.join(tmp_path, "t.rtf"))
     assert '`orientation` must be "landscape" or "portrait".' in str(e.value)
 

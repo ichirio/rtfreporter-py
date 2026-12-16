@@ -85,7 +85,7 @@ def test_unnamed_pages_fall_through(running):
     )
     assert len(multi) == 3
     pages = rr.combine_sections(Listing=multi)
-    assert [p.name for p in pages] == ["Listing", None, None]
+    assert [p.name for p in pages] == ["Listing", "", ""]
 
     doc = rr.rtf_tables(
         rr.rtf_section(rr.rtf_document(), header=running), pages, auto_section=True

@@ -200,8 +200,8 @@ def test_blank_rows_by_change_holds_its_settings():
     assert (list(s2.cols), s2.group_by, s2.include_before_first, s2.include_after_last) == (
         ["g"], "indent", False, False)
     assert "group_by" in _err(rr.blank_rows_by_change, "g", group_by="bogus")
-    # R refuses a position here ("`cols` must be a non-empty character vector."); Python
-    # takes names or 0-based positions, as its other column arguments do
+    # a position is refused, as in R
+    assert _err(rr.blank_rows_by_change, 1) == "`cols` must be a non-empty character vector."
     df = _blank_df()
     g = rr.blank_rows_by_change("g")
     assert rr.rtftable(df, blank_rows=g).blank_rows == [0, 2, 4, 5]

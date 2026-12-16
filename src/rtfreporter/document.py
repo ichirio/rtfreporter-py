@@ -529,8 +529,12 @@ def _as_page(page):
     if page is None or isinstance(page, Page):
         return page
     if isinstance(page, dict):
+        # R's named list reads the page.orientation option when the document
+        # is written, and checks it there (.resolve_page_geometry()): the
+        # option's value is kept as it is and checked by Page.geometry()
+        lazy = not any(k in page for k in ("orientation", "width_in", "height_in"))
         try:
-            return rtf_page(**page)
+            pg = rtf_page(**({**page, "orientation": None} if lazy else page))
         except TypeError:
             known = inspect.signature(rtf_page).parameters
             bad = [k for k in page if k not in known]
@@ -538,6 +542,11 @@ def _as_page(page):
                 raise
             raise ValueError(f"`page` has a setting rtf_page() does not know: "
                              f"{', '.join(map(str, bad))}.") from None
+        if lazy:
+            from .config import _UNSET, _resolve
+
+            pg.orientation = _resolve(_UNSET, "page.orientation")
+        return pg
     hint = (f'  For a paper size write page=rtf_page(paper_size="{page}").'
             if isinstance(page, str) else "")
     # what it is, in R's words (R .describe_page_arg())

@@ -11,6 +11,7 @@ replacing it, which is where layering happens (R #348).
 
 from __future__ import annotations
 
+import numbers
 import re
 import warnings
 from dataclasses import replace
@@ -240,13 +241,13 @@ def _resolve_rows(tbl: RtfTable, rows, verb: str) -> list[int]:
             out += [off + i for i in _called_rows(sec, rows, verb)]
             off += sec.nrows
         return out
-    seq = [rows] if isinstance(rows, (bool, int)) else list(rows)
-    if seq and all(isinstance(v, bool) for v in seq):
+    seq = as_list(rows) if is_vector(rows) else [rows]
+    if seq and all(is_logical(v) for v in seq):
         if len(seq) != n:
             raise ValueError(f"`{verb}(rows=)` list of bools must have length {n} "
                              f"(the number of body rows); got {len(seq)}.")
         return [i for i, v in enumerate(seq) if v]
-    if all(isinstance(v, int) and not isinstance(v, bool) for v in seq):
+    if all(isinstance(v, numbers.Integral) and not is_logical(v) for v in seq):
         if any(v < 0 or v >= n for v in seq):
             raise ValueError(f"`{verb}(rows=)` positions must be in 0..{n - 1}.")
         return [int(v) for v in seq]

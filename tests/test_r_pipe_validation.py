@@ -5,6 +5,8 @@ R's `"rtf_document"` in a `doc` message is Python's class name, RtfDocument;
 the other messages are R's, with Python's terms (None for NULL, a string for a
 character vector)."""
 
+import re
+
 import pytest
 
 import rtfreporter as rr
@@ -234,3 +236,17 @@ def test_rtf_section_page_and_band_lengths_must_match():
 def test_rtf_section_page_vector_needs_section_objects():
     with pytest.raises(TypeError, match=r"`header` must be an rtf_header\(\) or None"):
         rr.rtf_section(rr.rtf_document(), page=[1, 2], header=42)
+
+
+# A header given as a list of rows, with several pages: R reads it as its list
+# of section objects (docs/r-differences.md); Python's list is one band per
+# page, so each row is the band of its page, and a list of another length stops
+def test_rtf_section_list_of_rows_with_a_page_vector_is_one_band_per_page():
+    doc = rr.rtf_tables(rr.rtf_document(), [rr.rtftable({"a": [str(i)]}) for i in range(3)])
+    rtf = rr.rtf_section(doc, page=[1, 3], header=[{"l": "A"}, {"l": "B"}]) \
+        .generate_rtfreport()
+    heads = re.findall(r"\{\\header .*?\\ql\\li0\\ri0 (\w)\\cell", rtf)
+    assert heads == ["A", "B"]
+    with pytest.raises(ValueError, match=r"^Length of page \(2\) must match length of "
+                                         r"header \(3\)\.$"):
+        rr.rtf_section(doc, page=[1, 3], header=[{"l": "A"}, {"l": "B"}, {"l": "C"}])

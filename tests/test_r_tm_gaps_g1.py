@@ -1,7 +1,7 @@
 """R tests/testthat/test-tm-gaps-g1.R, the number-format blocks (FT-FM3000 ..
 FT-FM3018), ported (P5d batch a).  The ARD blocks of the file are out of
-scope for 0.8.x.  Messages are R's in Python's terms: ``round_num(digits=)``
-for R's ``round_num(digits = )``, a Python type name (``str``, ``bool``) for
+scope for 0.8.x.  Messages are R's (``round_num(digits = )``, spaced as R
+writes it) in Python's terms: a Python type name (``str``, ``bool``) for
 R's class (``character``, ``logical``); R's NA is ``nan`` / ``None`` here.
 """
 
@@ -49,7 +49,7 @@ def test_ft_fm3000_round_num_takes_integers_and_keeps_the_length():
 def test_ft_fm3001_round_num_digits_not_one_non_negative_integer(digits):
     with pytest.raises(ValueError) as e:
         rr.round_num(1, digits=digits)
-    assert str(e.value) == "`round_num(digits=)` must be a single non-negative integer."
+    assert str(e.value) == "`round_num(digits = )` must be a single non-negative integer."
 
 
 # FT-FM3002 [FR-FM112] (factor / POSIXct are R classes)
@@ -216,15 +216,15 @@ def test_ft_fm3017_string_or_logical_digits_stop_in_each_function():
             fn(*a, **kw)
         return str(e.value)
 
-    dg = "`round_num(digits=)` must be a single non-negative integer."
-    nd = "`fmt_numeric(digits=)` must be a single non-negative integer."
-    ns = "`fmt_numeric(signif=)` must be a single positive integer."
+    dg = "`round_num(digits = )` must be a single non-negative integer."
+    nd = "`fmt_numeric(digits = )` must be a single non-negative integer."
+    ns = "`fmt_numeric(signif = )` must be a single positive integer."
     for bad in ("2", True):
         assert msg(rr.round_num, 1, digits=bad) == dg
         assert msg(rr.fmt_round, 1, digits=bad) == (
-            "`fmt_round(digits=)` must be a single non-negative integer.")
+            "`fmt_round(digits = )` must be a single non-negative integer.")
         assert msg(rr.fmt_signif, 1, digits=bad) == (
-            "`fmt_signif(digits=)` must be a single positive integer.")
+            "`fmt_signif(digits = )` must be a single positive integer.")
         df = pd.DataFrame({"v": [1.25, 2.35]})
         assert msg(rr.fmt_numeric, df, "v", digits=bad) == nd
         assert msg(rr.fmt_numeric, df, "v", signif=bad) == ns

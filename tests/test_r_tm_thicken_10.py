@@ -1057,8 +1057,7 @@ def test_text_width_in_afm_metrics():
 
 # ---- rtftable() widths and padding ----------------------------------------------------
 
-# R: FT-TB6045 [FR-TB568] (a wrong length stops when the table is built,
-# R when it is written)
+# R: FT-TB6045 [FR-TB568] (a wrong length stops when the table is written)
 def test_rtftable_width_arguments():
     d = {"Item": ["x"], "A": ["y"], "B": ["z"]}
 
@@ -1079,9 +1078,9 @@ def test_rtftable_width_arguments():
     assert sum(w(table_width_twips=6000, table_width_pct_of_writable=0.9)) == 6000
     assert sum(w(table_width_pct=50, table_width_pct_of_writable=0.9)) == 4680
     assert "`col_rel_width` length (2) must match ncol (3)" in _err(
-        rr.rtftable, d, col_rel_width=[1, 1])
+        _widths, rr.rtftable(d, col_rel_width=[1, 1]))
     assert "`column_widths_twips` length (2) must match ncol (3)" in _err(
-        rr.rtftable, d, column_widths_twips=[1000, 1000])
+        _widths, rr.rtftable(d, column_widths_twips=[1000, 1000]))
 
 
 # R: FT-TB6046 [FR-TB570]

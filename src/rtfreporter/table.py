@@ -1133,35 +1133,14 @@ class RtfTable:
         return rtf_header_source(self, *args, **kwargs)
 
 
-def _check_widths(w, ncols: int) -> list[int]:
-    """``column_widths_twips``: one positive whole number of twips per column
-    (R ``.compute_cellx()``'s check, made here)."""
-    from ._rtext import _is_whole
-
-    w = as_list(w) if is_vector(w) else [w]
-    if len(w) != ncols:
-        raise ValueError(f"`column_widths_twips` length ({len(w)}) must match ncol ({ncols}).")
-    if not all(_is_whole(x) and x > 0 for x in w):
-        raise ValueError("`column_widths_twips` values must be positive whole numbers (twips).")
-    return [int(x) for x in w]
-
-
-def _check_rel_widths(w, ncols: int) -> list[float]:
-    """``col_rel_width``: one finite number of zero or more per column (R
-    ``.compute_cellx()``'s check, made here)."""
-    import math
-
-    from ._rtext import _is_number
-
+def _as_widths(w) -> list:
+    """``column_widths_twips`` / ``col_rel_width`` as given, one value per
+    column (a named vector, as default_col_widths() gives, by its values).
+    Its length and values are checked when the table is written, as R's
+    ``.compute_cellx()`` does, so a width corrected before then works."""
     if isinstance(w, dict):
-        # a named vector, as default_col_widths() gives: its values in order (R)
         w = list(w.values())
-    w = as_list(w) if is_vector(w) else [w]
-    if len(w) != ncols:
-        raise ValueError(f"`col_rel_width` length ({len(w)}) must match ncol ({ncols}).")
-    if not all(_is_number(x) and math.isfinite(x) and x >= 0 for x in w):
-        raise ValueError("`col_rel_width` values must be positive.")
-    return [float(x) for x in w]
+    return as_list(w) if is_vector(w) else [w]
 
 
 def _check_rtftable_args(a: dict) -> None:
@@ -1438,9 +1417,9 @@ def rtftable(
         raise ValueError("`cell_valign` must be 'top', 'center', or 'bottom'.")
 
     if column_widths_twips is not None:
-        column_widths_twips = _check_widths(column_widths_twips, ncols)
+        column_widths_twips = _as_widths(column_widths_twips)
     if col_rel_width is not None:
-        col_rel_width = _check_rel_widths(col_rel_width, ncols)
+        col_rel_width = _as_widths(col_rel_width)
 
     if cell_styles is not None:
         if not is_vector(cell_styles):
