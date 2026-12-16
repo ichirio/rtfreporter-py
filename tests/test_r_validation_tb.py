@@ -80,7 +80,7 @@ def test_auto_col_widths_adds_col_padding_twips():
     d = {"a": ["x" * 40], "b": ["y" * 60]}
     w0 = rr.auto_col_widths(d, col_padding_twips=0)
     w = rr.auto_col_widths(d)
-    assert [a - b for a, b in zip(w, w0)] == [288, 288]
+    assert [a - b for a, b in zip(w, w0, strict=False)] == [288, 288]
 
 
 # R: FT-TB682 [FR-TB377 FR-TB379 FR-TB380 FR-TB382 FR-TB385 FR-TB386]
@@ -127,7 +127,7 @@ def test_style_body_every_column_colour_and_guards():
             "`style_body(cols)` column 'x' not found in the table.")
     _raises(lambda: rr.style_body(t, cols=9), "`style_body(cols)` index 9 out of range (0..2).")
     for a in ("bold", "italic", "underline"):
-        _raises(lambda: rr.style_body(t, **{a: "yes"}),
+        _raises(lambda a=a: rr.style_body(t, **{a: "yes"}),
                 f"`style_body({a} = )` must be TRUE or FALSE.")
     _raises(lambda: rr.style_body(t, align="middle"),
             '`style_body(align = )` must be "left", "center", or "right".')

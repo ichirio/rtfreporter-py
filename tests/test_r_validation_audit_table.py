@@ -166,10 +166,10 @@ def test_widths_size_the_columns():
     df = _df()
     x = _cellx(_lines(_one(rr.rtftable(df, col_rel_width=[2, 1, 1], table_width_twips=8000)),
                       "x\\cell")[0])
-    assert [b - a for a, b in zip([0] + x, x)] == [4000, 2000, 2000]
+    assert [b - a for a, b in zip([0] + x, x, strict=False)] == [4000, 2000, 2000]
     x = _cellx(_lines(_one(rr.rtftable(df, col_rel_width=[2, 1, 1],
                                        column_widths_twips=[3000, 2000, 1000])), "x\\cell")[0])
-    assert [b - a for a, b in zip([0] + x, x)] == [3000, 2000, 1000]
+    assert [b - a for a, b in zip([0] + x, x, strict=False)] == [3000, 2000, 1000]
     # table_width_pct is table_width_pct_of_writable * 100
     a = _cellx(_lines(_one(rr.rtftable(df, table_width_pct=50)), "x\\cell")[0])
     b = _cellx(_lines(_one(rr.rtftable(df, table_width_pct_of_writable=0.5)), "x\\cell")[0])
@@ -244,11 +244,11 @@ def test_rtftables_twips_arguments_are_single_non_negative_integers(a):
 # R: FT-TB717 [FR-TB572]
 def test_table_width_pct_of_writable_and_table_width_pct_ranges():
     for bad in (0, 2, "x", [0.2, 0.3], float("nan")):
-        _raises(lambda: rr.rtftable(_df(), table_width_pct_of_writable=bad),
+        _raises(lambda bad=bad: rr.rtftable(_df(), table_width_pct_of_writable=bad),
                 "`table_width_pct_of_writable` must be a number in (0, 1].")
     assert rr.rtftable(_df(), table_width_pct_of_writable=1).table_width_pct_of_writable == 1
     for bad in (0, 200, "x"):
-        _raises(lambda: rr.rtftable(_df(), table_width_pct=bad),
+        _raises(lambda bad=bad: rr.rtftable(_df(), table_width_pct=bad),
                 "`table_width_pct` must be a number in (0, 100].")
 
 
@@ -267,7 +267,7 @@ def test_rtftable_returns_a_table_rtf_tables_places_the_examples_render():
     assert "Treatment" in s and "Table 14.1.1" in s
     # the spanner over the two arms, the row-label column twice as wide
     x = _cellx(_lines(s, "76.0")[0])
-    w = [b - a for a, b in zip([0] + x, x)]
+    w = [b - a for a, b in zip([0] + x, x, strict=False)]
     assert w[0] / w[1] == pytest.approx(2, rel=0.01)
 
 
@@ -327,7 +327,7 @@ def test_max_rows_is_optional_for_by_value_and_ignored_by_none_and_rows():
     for sp in ("group_safe", "group_force"):
         pg = rr.as_rtftables(g, split=sp, max_rows=4, group_col="g")
         assert [t.nrows for t in pg] == [4, 2], sp
-        _raises(lambda: rr.as_rtftables(g, split=sp, group_col="g"),
+        _raises(lambda sp=sp: rr.as_rtftables(g, split=sp, group_col="g"),
                 f'`max_rows` is required when split = "{sp}".')
 
 
@@ -412,7 +412,7 @@ def test_after_last_puts_a_blank_after_the_bodys_last_row_on_the_last_page():
 # R: FT-TB772 [FR-TB162]
 def test_header_sep_splits_on_each_separator_as_literal_text():
     def hdr(nm, sep):
-        df = dict(zip(nm, [["a"], ["1"], ["2"]]))
+        df = dict(zip(nm, [["a"], ["1"], ["2"]], strict=False))
         return rr.as_rtftables(df, header_sep=sep)[0].col_header
 
     h = hdr(["id", "A\\Ex", "A\\Ey"], "\\E")

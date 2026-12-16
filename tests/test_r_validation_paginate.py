@@ -43,7 +43,7 @@ def _expand_grid(**axes) -> list[dict]:
     names = list(axes)
     out = []
     for combo in itertools.product(*[axes[n] for n in reversed(names)]):
-        out.append(dict(zip(reversed(names), combo)))
+        out.append(dict(zip(reversed(names), combo, strict=False)))
     return [{n: r[n] for n in names} for r in out]
 
 
@@ -60,7 +60,7 @@ def _tok(x, rx):
 def _widths(chunk):
     rows = _tok(chunk, r"\\trowd[^\n]*")
     cx = [int(v) for v in _tok(rows[-1], r"\\cellx([0-9]+)")]
-    return [b - a for a, b in zip([0] + cx, cx)]
+    return [b - a for a, b in zip([0] + cx, cx, strict=False)]
 
 
 def _recs():
@@ -75,7 +75,7 @@ def _col(p, name):
 def _lay(pg, cont=" (Cont.)"):
     """A page as text: its records, a continuation row as "<group>+"."""
     return " | ".join(
-        " ".join(r if r else g.replace(cont, "") + "+" for g, r in zip(_col(p, "G"), _col(p, "R")))
+        " ".join(r if r else g.replace(cont, "") + "+" for g, r in zip(_col(p, "G"), _col(p, "R"), strict=False))
         for p in pg)
 
 
@@ -84,7 +84,7 @@ def _layb(pg):
     out = []
     for p in pg:
         s = [r if r else g.replace(" (Cont.)", "") + "+"
-             for g, r in zip(_col(p, "G"), _col(p, "R"))]
+             for g, r in zip(_col(p, "G"), _col(p, "R"), strict=False)]
         for b in p.blank_rows or []:
             # R's position b (after row b, 1-based) is Python's b - 1 + 1
             if 1 <= b <= len(s):
@@ -165,20 +165,20 @@ def test_pairwise_split_max_rows_min_group_rows_cont_label_blanks_page_by_titles
         def is_rec(p):
             return [bool(x) for x in _col(p, "R")]
 
-        recs = [x for p in pg for x, ok in zip(_col(p, "R"), is_rec(p)) if ok]
+        recs = [x for p in pg for x, ok in zip(_col(p, "R"), is_rec(p), strict=False) if ok]
         assert recs == d0["R"], label
-        per = [",".join(dict.fromkeys(v for v, ok in zip(_col(p, "PER"), is_rec(p)) if ok))
+        per = [",".join(dict.fromkeys(v for v, ok in zip(_col(p, "PER"), is_rec(p), strict=False) if ok))
                if r["by"] == "period" else "" for p in pg]
         assert all("," not in x for x in per), label
         for k, p in enumerate(pg):
             lk = f"{label} page {k}"
             assert p.nrows <= r["max"], lk
             cont_rows = [i for i, ok in enumerate(is_rec(p)) if not ok]
-            first_g = [g for g, ok in zip(grp(p), is_rec(p)) if ok][0]
+            first_g = [g for g, ok in zip(grp(p), is_rec(p), strict=False) if ok][0]
             inside = False
             if k > 0 and per[k] == per[k - 1]:
                 q = pg[k - 1]
-                inside = [g for g, ok in zip(grp(q), is_rec(q)) if ok][-1] == first_g
+                inside = [g for g, ok in zip(grp(q), is_rec(q), strict=False) if ok][-1] == first_g
             if inside:
                 assert cont_rows == [0], lk
                 assert _col(p, "G")[0] == first_g + cont, lk
@@ -195,8 +195,8 @@ def test_pairwise_split_max_rows_min_group_rows_cont_label_blanks_page_by_titles
             assert list(p.blank_rows or []) == want_b, lk + " blanks"
         if r["split"] == "group_safe":
             for gname in [g for g in size if size[g] <= r["max"]]:
-                mine = {x for x, gg in zip(d0["R"], d0["G"]) if gg == gname}
-                on = [any(x in mine for x, ok in zip(_col(p, "R"), is_rec(p)) if ok) for p in pg]
+                mine = {x for x, gg in zip(d0["R"], d0["G"], strict=False) if gg == gname}
+                on = [any(x in mine for x, ok in zip(_col(p, "R"), is_rec(p), strict=False) if ok) for p in pg]
                 assert sum(on) == 1, f"{label} group {gname}"
         titles = (dict(titles=[["Example Pharma Table 1", "Safety Population"]],
                        footnotes=[["Note 1: fictional data.", "Note 2: none."]])
@@ -235,14 +235,14 @@ def test_decision_table_the_page_order_under_every_order():
             ["group", "cols", "rows"], ["rows", "group", "cols"], ["rows", "cols", "group"],
             ["cols", "group", "rows"], ["cols", "rows", "group"], ["cols", "group", "rows"]]
     ref = None
-    for o, ax in zip(orders, axes):
+    for o, ax in zip(orders, axes, strict=False):
         pg = rr.paginate_cols(rp, every=2, keep=[0, 1, 2], order=o)
         grid = [{"group": g, "rows": r_, "cols": c, "i": i}
                 for c in (1, 2) for i, (g, r_) in enumerate(key)]
         grid.sort(key=lambda e: tuple(e[a] for a in ax))
         want = [f"{['r01', 'r03', 'r04'][e['i']]}:{['X1', 'Y1'][e['cols'] - 1]}" for e in grid]
         assert [_sig(p) for p in pg] == want, o
-        s = sorted(" ".join(str(v) for col in zip(*p.rows) for v in col) for p in pg)
+        s = sorted(" ".join(str(v) for col in zip(*p.rows, strict=False) for v in col) for p in pg)
         if ref is None:
             ref = s
         else:
@@ -455,6 +455,6 @@ def test_pairwise_cut_keep_spanner_allow_span_break_widths_fit_row_pages_order()
                 want_w = [w[j] / sum(w) * VP_W for j in kc]
             else:
                 want_w = [w[j] * VP_W / sum(w[i] for i in cols[0]) for j in kc]
-            assert all(abs(a - e) <= 3 for a, e in zip(_widths(chunks[k]), want_w)), lk
+            assert all(abs(a - e) <= 3 for a, e in zip(_widths(chunks[k]), want_w, strict=False)), lk
             on_page = [s for s, sp in enumerate(spans) if any(j in sp for j in kc)]
             assert _tok(chunks[k], r"\bS[0-9]\b") == [f"S{s + 1}" for s in on_page], lk

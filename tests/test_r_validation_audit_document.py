@@ -409,7 +409,7 @@ def test_a_bands_twips_arguments_are_single_non_negative_integers(fn):
          "`cell_padding_left_twips` must be a single non-negative integer (twips) or NULL."),
         ({"cell_padding_right_twips": [1, 2]}, "`cell_padding_right_twips` must be"),
     ]:
-        _raises(lambda: fn({"l": "H"}, **kw), msg)
+        _raises(lambda kw=kw: fn({"l": "H"}, **kw), msg)
     s = _band(_rs(_one(header=rr.rtf_header({"l": "H"}, width_twips=9000,
                                             cell_padding_left_twips=50))))
     assert "\\cellx9000\\ql\\li50" in s

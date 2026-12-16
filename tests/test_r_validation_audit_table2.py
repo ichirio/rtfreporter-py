@@ -4,7 +4,6 @@ Each test names its R block.  Positions are 0-based here; R's ``rows = ~ Item
 == "Age"`` is a function of the row here.
 """
 
-import re
 
 import pytest
 
@@ -75,7 +74,7 @@ def test_rtf_table_style_checks_align_header_align_and_twips():
     for a in ("row_height_twips", "cell_padding_left_twips", "cell_padding_right_twips"):
         msg = f"`{a}` must be a single non-negative integer (twips) or None."
         for bad in ("a", -5):
-            _raises(lambda: rr.rtf_table_style(**{a: bad}), msg)
+            _raises(lambda a=a, bad=bad: rr.rtf_table_style(**{a: bad}), msg)
     s = rr.rtf_table_style(align="right", header_align="left", row_height_twips=300,
                            cell_padding_left_twips=40, cell_padding_right_twips=None)
     assert (s.align, s.header_align) == ("right", "left")
@@ -218,7 +217,7 @@ def test_set_decimal_split_the_example_rows():
 def test_stub_cols_output_goes_through_as_rtftables_as_an_indented_table():
     ae = _ae()
     ae = {k: v[:2] + [x] + v[2:] for (k, v), x in zip(ae.items(),
-                                                      ["Organ class A", "Term 4", "2 (1.4%)"])}
+                                                      ["Organ class A", "Term 4", "2 (1.4%)"], strict=False)}
     tb = rr.stub_cols(ae, vars=["soc", "pt"])
     # the groups are found on the indentation
     b = rr.as_rtftables(tb, blank_rows="between_groups")[0]
