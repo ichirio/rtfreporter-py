@@ -7,6 +7,7 @@ its embedded DPI.
 
 from __future__ import annotations
 
+import numbers
 import os
 import struct
 import tempfile
@@ -125,7 +126,8 @@ class Figure:
             self.img_width, self.img_height = _read_jpeg_dims(raw)
             density = _read_jpeg_density(raw)
         else:
-            raise ValueError(f"{self.path!r} is not a PNG or JPEG image.")
+            # R: "rtfplot supports PNG, JPEG and EMF files only." (no EMF here)
+            raise ValueError("rtfplot supports PNG and JPEG files only.")
         if density is not None:
             self.dpi_x, self.dpi_y = density
         if self.align not in ("left", "center", "right"):
@@ -210,7 +212,7 @@ def _rtfplot_is_object(x) -> bool:
 
 def _rtfplot_render(x, width, height, dpi) -> str:
     for nm, v in (("render_width", width), ("render_height", height), ("render_dpi", dpi)):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+        if isinstance(v, bool) or not isinstance(v, numbers.Real) or not v > 0:
             raise ValueError(f"`{nm}` must be a single positive number.")
     mod = type(x).__module__.split(".")[0]
     if mod in ("altair", "plotly"):

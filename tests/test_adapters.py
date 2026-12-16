@@ -101,7 +101,7 @@ def test_drop_cols_hides_carrier():
 def test_collapse_repeats():
     df = pd.DataFrame({"grp": ["A", "A", "B"], "v": [1, 2, 3]})
     t = rr.as_rtftable(df, collapse_repeats="grp")
-    assert t.rows[1][0] == ""  # repeat blanked
+    assert t.rows[1][0] is None  # repeat blanked (R: NA)
     assert t.rows[0][0] == "A"
     assert t.rows[2][0] == "B"
 

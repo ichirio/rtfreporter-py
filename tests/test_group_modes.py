@@ -108,5 +108,5 @@ def test_between_groups_composes_inside_a_list():
 
 
 def test_unknown_blank_rows_string_is_rejected():
-    with pytest.raises(ValueError, match="between_groups"):
+    with pytest.raises(ValueError, match="Unrecognised `blank_rows` entry: sometimes"):
         rr.as_rtftables({"g": ["A"]}, blank_rows="sometimes")

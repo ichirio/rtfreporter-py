@@ -10,6 +10,7 @@ leaf row.  Non-breaking spaces are used for the indent so viewers preserve it.
 
 from __future__ import annotations
 
+import numbers
 from dataclasses import dataclass
 
 from ._rtext import match_arg
@@ -22,20 +23,30 @@ def _resolve_group_summary(group_summary) -> set[str]:
     """Resolve the ``group_summary`` argument to a set of active modes."""
     if group_summary is None:
         return set()
-    if isinstance(group_summary, str):
-        group_summary = [group_summary]
-    modes = set(group_summary)
-    if "all" in modes:
-        return {"empty", "parent"}
-    if "none" in modes:
+    head = ('`group_summary` must be a subset of c("empty", "parent") '
+            '(or "all" / "none" / None); got: ')
+    vals = [group_summary] if isinstance(group_summary, str) else group_summary
+    # R .check_token_vector(): another type, or a None / "" token, is an error
+    if not isinstance(vals, (list, tuple)) or not all(isinstance(v, str) for v in vals):
+        if isinstance(vals, (list, tuple)) and all(v is None or isinstance(v, str)
+                                                    for v in vals):
+            got = ", ".join("None" if v is None else f'"{v}"' for v in vals)
+        else:
+            got = "a " + ("logical" if isinstance(vals, bool) else
+                          "numeric" if isinstance(vals, numbers.Real) else
+                          "list" if isinstance(vals, (list, tuple)) else
+                          type(vals).__name__)
+        raise ValueError(head + got)
+    if not all(vals):
+        raise ValueError(head + ", ".join(f'"{v}"' for v in vals))
+    if not vals or list(vals) == ["none"]:
         return set()
-    unknown = modes - {"empty", "parent"}
-    if unknown:
-        raise ValueError(
-            f"`group_summary` values must be a subset of "
-            f"{{'empty', 'parent', 'all', 'none'}}; got {sorted(unknown)}."
-        )
-    return modes
+    if list(vals) == ["all"]:
+        return {"empty", "parent"}
+    bad = [v for v in dict.fromkeys(vals) if v not in ("empty", "parent")]
+    if bad:
+        raise ValueError(head + ", ".join(bad))
+    return set(vals)
 
 
 def stub_cols(

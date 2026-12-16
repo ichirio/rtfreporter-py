@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import inspect
+import numbers
 import os
 from dataclasses import dataclass, replace
 from typing import Literal
@@ -447,8 +448,12 @@ class RtfDocument:
                 # show on, goes; an inherited footer stays
                 sections.remove(sec)
                 footer = footer or sec.get("footer")
-            sections.append({"header": header, "footer": footer,
-                             "from_page": p["number"], "explicit": False, "auto": True})
+            sec_new = {"header": header, "footer": footer,
+                       "from_page": p["number"], "explicit": False, "auto": True}
+            # and its watermark (R: default_sec$watermark)
+            if default is not None and "watermark" in default:
+                sec_new["watermark"] = default["watermark"]
+            sections.append(sec_new)
             added = True
         if added:
             # R keeps the running header (its "_default" section) only as the
@@ -774,7 +779,7 @@ def _check_blocks_args(page_break, space_before, n_new: int, fn: str) -> list[bo
     if (not pb or not all(isinstance(v, bool) for v in pb) or len(pb) not in (1, n_new)):
         raise ValueError(f"{fn}(): `page_break` is True or False, one for every "
                          f"page or one each ({n_new}).")
-    if (isinstance(space_before, bool) or not isinstance(space_before, (int, float))
+    if (isinstance(space_before, bool) or not isinstance(space_before, numbers.Real)
             or space_before != space_before or space_before < 0
             or space_before != round(space_before)):
         raise ValueError(f"{fn}(): `space_before` is a whole number of empty "
@@ -1393,10 +1398,8 @@ def _is_content(v) -> bool:
     from .pagination import Frame
     from .table import _is_frame_like
 
-    if isinstance(v, (RtfTable, Frame)) or hasattr(v, "columns") or _is_figure(v):
+    if isinstance(v, (RtfTable, Frame)) or _is_frame_like(v) or _is_figure(v):
         return True
-    if isinstance(v, dict):
-        return _is_frame_like(v)
     return isinstance(v, (list, tuple)) and bool(v) and all(isinstance(p, RtfTable) for p in v)
 
 

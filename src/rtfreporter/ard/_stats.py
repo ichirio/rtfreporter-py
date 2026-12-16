@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import numbers
 import sys
 
 #: The statistics of :class:`Summary`, in cards' order, with cards' labels.
@@ -67,4 +68,4 @@ def is_missing(v) -> bool:
 
 
 def sort_key(v):
-    return (0, v) if isinstance(v, (int, float)) and not isinstance(v, bool) else (1, str(v))
+    return (0, v) if isinstance(v, numbers.Real) and not isinstance(v, bool) else (1, str(v))
