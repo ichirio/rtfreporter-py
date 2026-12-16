@@ -100,7 +100,10 @@ does the same job as its R counterpart:
 ## R graphics devices (case 1: cannot be the same)
 
 `render_format` other than `"png"` and `png_device` other than `"auto"`: not
-available in Python (figures are PNG; other values are an error).
+available in Python (figures are PNG; other values are an error).  A figure
+file is a PNG or JPEG path: R's `rtfplot()` / `rtf_figures()` also read an EMF
+file, which Python does not (any other extension is refused, as R refuses
+`.gif`).
 
 ## Missing values and sort order (case 1: cannot be the same)
 
@@ -121,6 +124,13 @@ An argument R checks is checked here too, with R's message
 
 - `as_rtftables(split="rows")` needs `split_rows` (cut positions), as in R;
   for equal-sized pages use `split="group_force"` with `max_rows`.
+- A message names the Python form of what R names: `RtfDocument` for "an
+  rtf_document object", a data frame (pandas / polars / dict of columns) for
+  `data.frame`, a dict for a named list or vector, a list or a string for a
+  character vector, `cover.title` for `cover$title`, `position=` for
+  `add_header_row(.position = )`.  A choice argument given a non-string
+  gives the one "should be one of" message where R's `match.arg()` has
+  others, and an unknown argument is Python's `TypeError`.
 - `rtf_col_header()` counts its label rows from 1 in its message ("rows 1, 2
   have 2, 3 labels"): they are the arguments in order, not positions.
 
