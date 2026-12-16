@@ -130,6 +130,16 @@ class Figure:
             self.dpi_x, self.dpi_y = density
         if self.align not in ("left", "center", "right"):
             raise ValueError('`align` must be "left", "center", or "right".')
+        for nm in ("width_twips", "height_twips"):
+            v = getattr(self, nm)
+            if v is None:
+                continue
+            if (isinstance(v, bool) or not isinstance(v, (int, float)) or v != v
+                    or v <= 0):
+                raise ValueError(
+                    f"`{nm}` must be None or a single positive number of twips.")
+            # (R as.integer(): a fraction is cut, 1500.6 -> 1500)
+            setattr(self, nm, int(v))
 
     def display_twips(self) -> dict:
         """Resolve the display size (twips), honouring explicit width/height."""
@@ -344,5 +354,9 @@ def rtfplot(
         )
     if not os.path.isfile(x):
         raise FileNotFoundError(f"Image file not found: {os.fspath(x)}")
+    # R rtfplot(): the file's extension says what it is; any other is refused
+    # (R also reads .emf, which Python does not yet).
+    if os.path.splitext(os.fspath(x))[1].lower() not in (".png", ".jpg", ".jpeg"):
+        raise ValueError("rtfplot supports PNG and JPEG files only.")
     return Figure(path=os.fspath(x), width_twips=width_twips, height_twips=height_twips,
                   align=align)

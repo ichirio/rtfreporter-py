@@ -50,14 +50,26 @@ class TocEntry:
     number: str | None = None
 
 
+def _check_toc_level(level, max: int, what: str) -> int:
+    """A TOC level: a whole number from 1 to `max` (a heading 2, an entry 3;
+    R ``.check_toc_level()``)."""
+    ok = (not isinstance(level, bool) and isinstance(level, (int, float))
+          and level == level and level not in (float("inf"), float("-inf"))
+          and level == round(level) and 1 <= level <= max)
+    if not ok:
+        raise ValueError(f"A TOC {what}'s `level` must be a whole number from 1 to {max}.")
+    return int(level)
+
+
 def _toc_heading(label: str, level: int = 1) -> TocHeading:
-    return TocHeading(label=str(label), level=int(level))
+    return TocHeading(label=str(label), level=_check_toc_level(level, 2, "heading"))
 
 
 def _toc_entry(label: str, file=None, level: int = 2, number=None) -> TocEntry:
     """``number``: the "Table N" the file's title reader found, for the
     hanging style's split of the label (R ``.toc_entry()``)."""
-    return TocEntry(label=str(label), file=file, level=int(level), number=number)
+    level = _check_toc_level(level, 3, "entry")
+    return TocEntry(label=str(label), file=file, level=level, number=number)
 
 
 # -- RTF post-processing helpers ---------------------------------------------
@@ -262,9 +274,16 @@ def _normalize_toc(toc, input_files: list[str]) -> list[dict] | None:
                         "type": "entry", "number": _toc_number_of(info["table"])})
         return out
 
-    if isinstance(toc, (list, tuple)) and toc and all(isinstance(t, str) for t in toc):
+    # (one string other than "auto" is a list of one label, as R's character
+    # vector of length 1)
+    if isinstance(toc, str):
+        toc = [toc]
+    if isinstance(toc, (list, tuple)) and all(t is None or isinstance(t, str) for t in toc):
         if len(toc) != len(input_files):
-            raise ValueError("`toc` must be the same length as `input_files`.")
+            raise ValueError(
+                "`toc` must be a list of labels the same length as `input_files`.")
+        if any(t is None for t in toc):
+            raise ValueError("`toc` labels must not be None.")
         return [
             {"label": t, "level": 1, "file_idx": i, "type": "entry"}
             for i, t in enumerate(toc)
@@ -356,9 +375,11 @@ def _build_cover_section(cover: dict) -> list[str]:
     if cover.get("version"):
         blocks.append(f"{{\\pard\\qc\\fs22 {_toc_escape(cover['version'])}\\par}}")
     meta = cover.get("meta")
+    if isinstance(meta, str):
+        meta = [meta]
     if meta:
         blocks.append("{\\pard\\fs18\\par}")
-        for line in meta:
+        for line in [m for m in meta if m is not None]:
             blocks.append(f"{{\\pard\\qc\\fs20 {_toc_escape(line)}\\par}}")
     return blocks
 
@@ -751,6 +772,45 @@ def _fill_book_page_slots(lines, book_page, total_pages):
     return [line.replace(C.BOOK_PAGE_SLOT, filled) for line in lines]
 
 
+_COVER_FIELDS = ("title", "subtitle", "date", "version", "meta")
+
+
+def _check_assemble_args(output_file, overwrite, cover, toc_title, bookmark_prefix,
+                         book_page) -> None:
+    """The scalar arguments of assemble_rtf(): each one value of its kind
+    (R ``.check_assemble_args()``)."""
+    from ._rtext import check_flag
+
+    # (not a path, None included -- an output_file left out: a TypeError)
+    if not isinstance(output_file, (str, os.PathLike)):
+        raise TypeError("`output_file` must be a single non-empty file path.")
+    if not os.fspath(output_file):
+        raise ValueError("`output_file` must be a single non-empty file path.")
+    folder = os.path.dirname(os.fspath(output_file)) or "."
+    if not os.path.isdir(folder):
+        raise ValueError(f"The folder of `output_file` does not exist: {folder}")
+    check_flag(overwrite, "overwrite")
+    _check_toc_title(toc_title)
+    if not isinstance(bookmark_prefix, str) or not re.fullmatch(r"[A-Za-z0-9_]*",
+                                                                bookmark_prefix):
+        raise ValueError("`bookmark_prefix` must be a single string of letters, digits "
+                         "and `_`.")
+    if book_page is not None and not isinstance(book_page, str):
+        raise ValueError("`book_page` must be None or a single string.")
+    if cover is None:
+        return
+    if not isinstance(cover, dict) or not all(k in _COVER_FIELDS for k in cover):
+        raise ValueError("`cover` must be None or a dict with the fields title, subtitle, "
+                         "date, version and meta.")
+    for k in _COVER_FIELDS[:4]:
+        v = cover.get(k)
+        if v is not None and not isinstance(v, (str, int, float)):
+            raise ValueError(f"`cover.{k}` must be a single string.")
+    meta = cover.get("meta")
+    if meta is not None and not isinstance(meta, (str, list, tuple)):
+        raise ValueError("`cover.meta` must be a list of strings.")
+
+
 def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
                  cover: dict | None = None, toc=None,
                  toc_title: str | dict = "Table of Contents", toc_leader: str = "dot",
@@ -819,27 +879,39 @@ def assemble_rtf(input_files=None, output_file=None, overwrite: bool = False,
     Returns:
         ``output_file``.
     """
+    toc_leader = match_arg(toc_leader, ("dot", "none"), "toc_leader")
+    _check_assemble_args(output_file, overwrite, cover, toc_title, bookmark_prefix,
+                         book_page)
+    output_file = os.fspath(output_file)
+    toc_style = _toc_style(_resolve(toc_style, "toc_style"))
+
     # A table of contents given as a table, or as the path of one: its rows in
     # `order`, and its files when `input_files` is left out.
-    if isinstance(toc, str) and re.search(r"[.](xlsx|csv)$", toc, re.IGNORECASE):
+    # (any other file: _read_spec() says it must be .xlsx / .csv)
+    if isinstance(toc, str) and toc != "auto" and (
+            re.search(r"[.](xlsx|csv)$", toc, re.IGNORECASE) or os.path.exists(toc)
+            or re.search(r"[.][A-Za-z]{2,5}$", toc)):
+        if re.search(r"[.](xlsx|csv)$", toc, re.IGNORECASE) and not os.path.exists(toc):
+            raise FileNotFoundError(f"`toc` file not found: {toc}")
         toc = _read_spec(toc)
     if _is_toc_table(toc):
         toc = _check_toc_table(toc)
         if input_files is None:
             input_files = [r["file"] for r in toc]
-    if output_file is None:
-        raise TypeError("assemble_rtf() needs `output_file`.")
-    toc_leader = match_arg(toc_leader, ("dot", "none"), "toc_leader")
-    _check_toc_title(toc_title)
-    toc_style = _toc_style(_resolve(toc_style, "toc_style"))
-    input_files = list(input_files) if input_files is not None else []
-    if len(input_files) < 2:
-        raise ValueError("`input_files` must have at least 2 elements.")
+
+    if (not isinstance(input_files, (list, tuple))
+            or not all(f is None or isinstance(f, (str, os.PathLike)) for f in input_files)
+            or len(input_files) < 2):
+        raise ValueError("`input_files` must be a list of paths with at least 2 elements.")
+    input_files = [f if f is None else os.fspath(f) for f in input_files]
     for f in input_files:
-        if not os.path.exists(f):
+        if f is None or not os.path.exists(f):
             raise FileNotFoundError(f"Input file not found: {f}")
     if os.path.exists(output_file) and not overwrite:
         raise FileExistsError("`output_file` already exists. Set overwrite=True.")
+    if os.path.realpath(output_file) in {os.path.realpath(f) for f in input_files}:
+        raise ValueError("`output_file` is one of the `input_files`; writing it would "
+                         "destroy that input.")
 
     toc_entries = _normalize_toc(toc, input_files)
     use_toc = toc_entries is not None
@@ -1195,13 +1267,16 @@ def _is_toc_table(toc) -> bool:
 def _check_toc_table(spec) -> list[dict]:
     """A table of contents given as a table: rows as dicts, the keys it needs,
     its rows in ``order`` when it has one, and its files present."""
+    has_file = True
     if not isinstance(spec, (list, tuple)):
         from .pagination import as_frame
 
         frame = as_frame(spec)
+        # (a frame of no rows is a table all the same: its columns say)
+        has_file = "file" in frame.column_names
         spec = [dict(zip(frame.column_names, r, strict=True)) for r in frame.rows]
     rows = [dict(r) for r in spec]
-    if not rows or not all("file" in r for r in rows):
+    if not has_file or not all("file" in r for r in rows):
         raise ValueError(
             "A table of contents needs the column `file` (and optionally "
             "`label`, `heading`, `level`, `order`; see assemble_folder())."
@@ -1231,7 +1306,8 @@ def _spec_to_toc(spec) -> list:
         if h and h.strip() and h != last_heading:
             toc.append(_toc_heading(h.strip(), level=1))
             last_heading = h
-        lvl = 2 if _na(row.get("level")) else int(row["level"])
+        # (not int(): a level of 2.5 is refused by _toc_entry(), not cut to 2)
+        lvl = 2 if _na(row.get("level")) else row["level"]
         # The number the title reader found (assemble_folder()'s `table`, or
         # the file's when the label is read here), for the hanging style.
         label = row["label"]
@@ -1309,7 +1385,9 @@ def _read_spec(path: str) -> list[dict]:
         row = dict(r)
         for k in ("order", "level", "pages"):
             if row.get(k) not in (None, ""):
-                row[k] = int(float(row[k]))
+                v = float(row[k])
+                # (a level of 2.5 stays 2.5, refused as R's read.csv() leaves it)
+                row[k] = int(v) if v.is_integer() else v
         for k in ("table", "heading"):
             if row.get(k) == "":
                 row[k] = None
@@ -1349,6 +1427,24 @@ def _check_folder_kwargs(kwargs: dict) -> None:
     if bad:
         raise TypeError("assemble_folder() got unexpected keyword argument(s): "
                         + ", ".join(repr(k) for k in bad))
+
+
+def _check_folder_args(dir, spec_file, recursive) -> None:
+    """The scalar arguments of assemble_folder(), before any file is read
+    (R ``.check_folder_args()``, #862)."""
+    from ._rtext import check_flag
+
+    if not isinstance(dir, (str, os.PathLike)) or not os.fspath(dir):
+        raise ValueError("`dir` must be a single folder path.")
+    check_flag(recursive, "recursive")
+    if spec_file is None:
+        return
+    if isinstance(spec_file, (list, tuple)):
+        raise ValueError("`spec_file` must be None or a single path ending in .xlsx or .csv.")
+    _spec_ext(spec_file, "`spec_file`")
+    folder = os.path.dirname(os.fspath(spec_file)) or "."
+    if not os.path.isdir(folder):
+        raise ValueError(f"The folder of `spec_file` does not exist: {folder}")
 
 
 def assemble_folder(dir, output_file=None, spec_file=None, recursive: bool = False,
@@ -1392,13 +1488,14 @@ def assemble_folder(dir, output_file=None, spec_file=None, recursive: bool = Fal
         ``output`` (the assembled file) and ``spec`` (the table of contents
         used).
     """
-    from ._rtext import check_flag
-
-    check_flag(recursive, "recursive")
     _check_folder_kwargs(kwargs)
-    if spec_file is not None:
-        _spec_ext(spec_file, "`spec_file`")
+    _check_folder_args(dir, spec_file, recursive)
     spec = _assemble_spec(dir=dir, recursive=recursive)
+    # one file is a table of contents, not a book (R #862): stop before the
+    # spec file is written
+    if output_file is not None and len(spec) < 2:
+        raise ValueError(f"`dir` holds one .rtf file ({os.path.basename(spec[0]['file'])}); "
+                         "assembling needs two or more.")
     if spec_file is not None:
         _write_spec(spec, spec_file)
     if output_file is None:
