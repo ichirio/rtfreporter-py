@@ -23,6 +23,7 @@ the alignment; pass ``nbsp=" "`` for plain-text output.
 from __future__ import annotations
 
 import math
+import numbers
 import re
 import warnings
 
@@ -130,7 +131,7 @@ def fmt_count_pct(
     pcts = _seq(pct)
     for vals in (counts, pcts):
         for v in vals:
-            if not (_is_na(v) or (isinstance(v, (int, float)) and not isinstance(v, bool))):
+            if not (_is_na(v) or (isinstance(v, numbers.Real) and not isinstance(v, bool))):
                 raise TypeError("`count` and `pct` must both be numeric.")
     # a count is whole: 5.7 would print as 5 (R #765)
     frac = [v for v in counts if not _is_na(v) and math.isfinite(v) and v != round(v)]

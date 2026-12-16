@@ -14,6 +14,7 @@ the text; ``\\shpbxpage`` / ``\\shpbypage`` anchor the offsets to the page.
 from __future__ import annotations
 
 import math
+import numbers
 import re
 from dataclasses import dataclass
 
@@ -75,15 +76,15 @@ def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8"
         raise ValueError('`text` is required; give the word to draw, e.g. "DRAFT".')
     text = "" if isinstance(text, float) and math.isnan(text) else str(text)
     if (isinstance(font_size_half_points, bool)
-            or not isinstance(font_size_half_points, (int, float))
+            or not isinstance(font_size_half_points, numbers.Real)
             or not font_size_half_points > 0):
         raise ValueError("`font_size_half_points` must be one positive number.")
     if not isinstance(color, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
         raise ValueError(f"`color` must be one \"#RRGGBB\" string; got '{color}'.")
-    if isinstance(angle, bool) or not isinstance(angle, (int, float)) or math.isnan(angle):
+    if isinstance(angle, bool) or not isinstance(angle, numbers.Real) or math.isnan(angle):
         raise ValueError("`angle` must be one number, in degrees.")
     for name, v in (("width_in", width_in), ("height_in", height_in)):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+        if isinstance(v, bool) or not isinstance(v, numbers.Real) or not v > 0:
             raise ValueError(f"`{name}` must be one positive number, in inches.")
     if font is not None and not isinstance(font, (str, dict)):
         raise ValueError("`font` must be None or one font-family name.")

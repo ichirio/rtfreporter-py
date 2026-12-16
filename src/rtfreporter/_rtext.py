@@ -10,6 +10,7 @@ A missing value (``None``, ``NaN``, ``pd.NA``, ``pd.NaT``) is R's ``NA``.
 from __future__ import annotations
 
 import math
+import numbers
 
 
 def is_na(v) -> bool:
@@ -104,8 +105,7 @@ def match_arg(value, choices, arg: str):
 
 
 def _is_number(v) -> bool:
-    return not is_logical(v) and isinstance(v, (int, float)) or (
-        type(v).__module__ == "numpy" and type(v).__name__.startswith(("int", "float")))
+    return not is_logical(v) and isinstance(v, numbers.Real)
 
 
 def _is_whole(v) -> bool:
