@@ -437,6 +437,9 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
     for arg, v in (("bold", bold), ("italic", italic), ("underline", underline)):
         if v is not None:
             _check_flag(v, arg, "style_header")
+    if not x.ncols:
+        # no columns: no header to style (R)
+        raise ValueError("`style_header()`: this rtftable has no column header.")
     hdrs = list(x.col_header)
     idx = list(range(len(hdrs))) if row is None else (
         [row] if isinstance(row, int) else list(row))

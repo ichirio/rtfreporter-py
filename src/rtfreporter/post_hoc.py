@@ -331,9 +331,9 @@ def _match_value_rows(pages, values, by):
     for i, p in enumerate(pages):
         k = key_of_page(p)
         if k not in rowmap:
+            shown = "unnamed" if p.name is None else f'"{p.name}"'
             raise ValueError(
-                f"`values` has no row for page {i} "
-                f"({'unnamed' if p.name is None else repr(p.name)}).\n"
+                f"`values` has no row for page {i} ({shown}).\n"
                 f"  looked for {' + '.join(by)} = \"{k}\"\n"
                 "  values has: " + " | ".join(dict.fromkeys(want))
             )
