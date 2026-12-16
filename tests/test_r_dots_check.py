@@ -12,7 +12,6 @@ import pytest
 
 import rtfreporter as rr
 
-
 HINT = sys.version_info >= (3, 13)   # "Did you mean" for keywords: 3.13+
 
 
