@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1363,10 +1363,65 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#missing-values-and-sort-order-case-1-cannot-be-the-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Missing values and sort order (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#argument-checks-and-their-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Argument checks and their messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#page-values-from-r-only-sources-case-1-cannot-be-the-same" class="md-nav__link">
     <span class="md-ellipsis">
       
         Page values from R-only sources (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#table-objects-of-r-only-packages-case-1-cannot-be-the-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Table objects of R-only packages (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pictures drawn by each ecosystem (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#r-features-newer-than-this-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        R features newer than this release
       
     </span>
   </a>
@@ -1606,10 +1661,65 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#missing-values-and-sort-order-case-1-cannot-be-the-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Missing values and sort order (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#argument-checks-and-their-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Argument checks and their messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#page-values-from-r-only-sources-case-1-cannot-be-the-same" class="md-nav__link">
     <span class="md-ellipsis">
       
         Page values from R-only sources (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#table-objects-of-r-only-packages-case-1-cannot-be-the-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Table objects of R-only packages (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pictures drawn by each ecosystem (case 1: cannot be the same)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#r-features-newer-than-this-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        R features newer than this release
       
     </span>
   </a>
@@ -1650,7 +1760,8 @@
 <h1 id="differences-from-the-r-package">Differences from the R package<a class="headerlink" href="#differences-from-the-r-package" title="Permanent link">&para;</a></h1>
 <p><code>rtfreporter</code> (Python) follows the R package's function names, argument names,
 argument order, and defaults as closely as possible.  There are <strong>two
-deliberate divergences</strong>, both chosen for Pythonic ergonomics.</p>
+deliberate divergences</strong>, both chosen for Pythonic ergonomics; the sections
+after them list where a call's shape, or a result, cannot be R's.</p>
 <p>For how the two projects relate — the R-first development policy, the shared
 Discussions forum, and the adapter differences forced by the ecosystem — see
 <a href="../relationship-to-r/">Relationship to R</a>.</p>
@@ -1664,9 +1775,15 @@ be used anywhere an index is accepted.  This applies to, among others:</p>
   Validation requires <code>start &gt;= 0</code> and <code>start &lt;= end</code>.</li>
 <li><code>row_title</code></li>
 <li><code>cell_styles</code> row keys</li>
+<li><code>col_key(part=)</code>, <code>rtf_header_source()</code>'s stub columns</li>
+<li><code>paginate_cols(at=, keep=, cut_by=)</code> and <code>auto_col_widths(protect_cols=)</code></li>
+<li><code>as_rtftables(split_rows=)</code>: the rows to cut before</li>
 </ul>
 <p>For example, R's <code>col_cell(pos = c(2, 5), "Treatment")</code> becomes
-<code>col_cell((1, 4), "Treatment")</code> in Python.</p>
+<code>col_cell((1, 4), "Treatment")</code> in Python.
+A message that names a position counts it the same way: R's "<code>paginate_cols(at)</code>
+index 99 out of range (1..7)." is "<code>paginate_cols(at)</code> index 98 out of range
+(0..6)." here.</p>
 <h2 id="2-blank_rows-sentinels-are-named-constants">2. <code>blank_rows</code> sentinels are named constants<a class="headerlink" href="#2-blank_rows-sentinels-are-named-constants" title="Permanent link">&para;</a></h2>
 <p>R uses magic integers for the two special blank-row positions: <code>0</code> = <em>before
 the first row</em> and <code>-1</code> = <em>after the last row</em>.  Python replaces these with two
@@ -1679,6 +1796,8 @@ misread:</p>
 <p>A bare integer position is <strong>0-based</strong> and means "insert a blank row <em>after</em>
 data row <code>i</code>".  A bare negative integer raises an error pointing at
 <code>AFTER_LAST</code>.</p>
+<p>The <code>blank_rows</code> a built table or page holds (<code>tbl.blank_rows</code>) keep R's
+numbering: <code>k</code> is after row <code>k</code> and <code>0</code> is the top edge, as R stores them.</p>
 <h3 id="r-python-mapping">R → Python mapping<a class="headerlink" href="#r-python-mapping" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1759,12 +1878,137 @@ does the same job as its R counterpart:</p>
 <tr>
 <td><code>rtf_document(font_lang = c(east_asian = "ja"))</code>, <code>options(rtfreporter.font_lang = )</code></td>
 <td><code>rtf_document(font_lang={"east_asian": "ja"})</code>, <code>rtfreporter_options(font_lang=)</code></td>
-<td>a dict for a named vector.  R's fonts per script slot (<code>font = c(latin = , east_asian = )</code>) are not ported, so <code>font_lang</code> sets the document languages (<code>\deflang</code>, <code>\deflangfe</code>, <code>\adeflang</code>) and the latin language's <code>\fcharset</code></td>
+<td>a dict for a named vector</td>
+</tr>
+<tr>
+<td><code>font = c(latin = "Times New Roman", east_asian = "MS Mincho")</code>, fonts per script slot (in <code>rtf_document(font_table = )</code>, <code>rtftable()</code>, <code>rtf_titles()</code>, <code>rtf_footnotes()</code>, <code>rtf_header()</code> / <code>rtf_footer()</code>, <code>rtf_style()</code>, <code>rtf_watermark()</code>)</td>
+<td><code>font={"latin": "Times New Roman", "east_asian": "MS Mincho"}</code></td>
+<td>a dict for a named vector; slots <code>latin</code>, <code>hansi</code>, <code>east_asian</code>, <code>complex</code></td>
+</tr>
+<tr>
+<td>a band or footnote row <code>list(columns = c(l = , r = ), row_height_twips = , color = , border = , bold = , italic = , underline = )</code></td>
+<td><code>{"columns": {"l": ..., "r": ...}, "row_height_twips": ..., "bold": True, ...}</code></td>
+<td>a dict for a named list</td>
+</tr>
+<tr>
+<td><code>print(tbl)</code>, <code>format(tbl, n = )</code>, <code>summary(tbl)</code>, <code>plot(tbl)</code></td>
+<td><code>print(tbl)</code> (also the REPL display), <code>tbl.format(n=)</code>, <code>tbl.summary()</code> (returns the text), <code>tbl.plot()</code> (matplotlib, returns the Axes)</td>
+<td>Python's ways of showing an object; the text is R's line for line, except that <code>Row title: col</code> gives the 0-based position</td>
+</tr>
+<tr>
+<td><code>plot(&lt;rtf_border_line&gt;)</code>, <code>plot(&lt;rtf_border&gt;)</code>, <code>plot(&lt;rtf_table_border&gt;)</code>, <code>plot(doc, max_pages = )</code>, <code>print(&lt;rtfplot&gt;)</code></td>
+<td><code>side.plot()</code>, <code>border.plot()</code>, <code>table_border.plot()</code> (each returns the Axes), <code>doc.plot(max_pages=)</code> (returns the Figure), <code>print(fig)</code></td>
+<td>the same drawings in matplotlib; the figure's text is R's line for line</td>
+</tr>
+<tr>
+<td><code>print(&lt;rtf_border_line&gt;)</code>, <code>print(&lt;rtf_border&gt;)</code>, <code>print(&lt;rtf_table_border&gt;)</code>, <code>print(&lt;rtf_table_style&gt;)</code></td>
+<td><code>print(x)</code> / <code>str(x)</code>; <code>repr(x)</code> stays the dataclass's</td>
+<td>Python's two ways of showing an object; the printed text is R's line for line</td>
+</tr>
+<tr>
+<td>a misspelt argument of a verb (<code>set_decimal_split(colS = )</code>), or a field the verb does not have (<code>style_body(foo = TRUE)</code>, <code>style_header(labl = )</code>), warns and is dropped; a prefix (<code>col =</code>) is matched to <code>cols</code></td>
+<td>a <code>TypeError</code> ("got an unexpected keyword argument 'colS'"); Python 3.13 and later add the near miss ("Did you mean 'cols'?"), earlier versions do not; no prefix matching.  A required argument left out (<code>rtf_watermark()</code>, <code>stub_spec()</code>) is Python's <code>TypeError</code> too, not R's "<code>text</code> is required"</td>
+<td>Python's keyword arguments: an unknown one cannot be passed, and Python has no partial matching</td>
+</tr>
+<tr>
+<td>a vector argument (<code>col_rel_width = c(2, 1, 1)</code>, <code>col_header = names(df)</code>, <code>drop_cols = c("A", "B")</code>)</td>
+<td>a list, a tuple, a numpy array, a pandas Series or a pandas Index, each giving the same output; a numpy number (<code>np.int64(2)</code>) is a number</td>
+<td>Python has several vector types where R has one</td>
+</tr>
+<tr>
+<td>a path the session's native encoding cannot hold (a Japanese name in a C locale) is an error</td>
+<td>works</td>
+<td>Python's paths are Unicode whatever the locale</td>
 </tr>
 <tr>
 <td><code>rtf_config(font_lang = NA)</code> removes it</td>
 <td><code>rtf_config(font_lang=None)</code> removes it; not given leaves it</td>
 <td>Python has no <code>NA</code>; as <code>rtf_config(watermark=None)</code></td>
+</tr>
+<tr>
+<td><code>rtf_tables(doc, list(A = t1, B = t2))</code>, a named list of pages; <code>as_rtftables(list(A = df1, B = df2))</code></td>
+<td><code>rtf_tables(doc, {"A": t1, "B": t2})</code>: a dict whose values are tables (or lists of pages, or data frames); <code>as_rtftables({"A": df1, "B": df2})</code>: a dict whose values are data frames or GT objects (pages named <code>"A"</code>, or <code>"A.&lt;page name&gt;"</code>)</td>
+<td>a dict whose values are columns is one table, so the values say which it is</td>
+</tr>
+<tr>
+<td><code>rtftable(list(df1, df2))</code>: several data frames, one table each, under shared widths, borders and styles</td>
+<td><code>rtftable([df1, df2])</code>, where each item is a pandas / polars DataFrame or a dict of columns. A dict whose values are all lists or arrays is a data frame; a list of dicts of scalars (<code>[{"x": 1}, {"x": 2}]</code>) is a list of records, one row each. The same rule decides what a list given to <code>rtf_tables()</code> / <code>as_rtftables()</code> is: <code>rtf_tables(doc, [{"a": [1, 2]}])</code> is one page, as R's <code>list(df)</code></td>
+<td>a list of dicts is Python's usual form of records, so the first item says which it is: a data frame (or a dict of columns) makes the list several tables, a dict of single values makes it rows</td>
+</tr>
+<tr>
+<td><code>rtf_titles(doc, c("Table 1", "Safety"))</code>, a character vector: one block for every page</td>
+<td><code>rtf_titles(doc, [["Table 1", "Safety"]])</code>, or a string for a one-line block</td>
+<td>Python has no vector apart from a list, and a list is R's list: one block per page (a flat list of strings that does not match the page count is still read as one block, as before)</td>
+</tr>
+<tr>
+<td><code>rtf_section(doc, page = c(1, 3), secinfo = list(list(header = h1), list(header = h3)))</code></td>
+<td><code>rtf_section(doc, page=[1, 3], header=[h1, h3])</code></td>
+<td>keyword arguments instead of the list, as for one section</td>
+</tr>
+<tr>
+<td><code>rtf_section(doc, page = c(1, 3), header = list(c(l = "A"), c(l = "B")))</code>: a header given as a list of rows, with several pages, is read as R's list of section objects, and stops when the lengths differ</td>
+<td>the list is one band per page (<code>header=[h1, h3]</code>): page 1 gets the band of row <code>"A"</code>, page 3 that of <code>"B"</code>, and a list of another length stops ("Length of page (2) must match length of header (3)."); for one band of several rows on each page give <code>header=rtf_header([...])</code></td>
+<td>a list is Python's only vector, so it is the per-page list of the call above</td>
+</tr>
+<tr>
+<td><code>style &lt;- rtf_table_style(...); style$align &lt;- "left"</code>: a style is a list, changed in place</td>
+<td>a <code>TableStyle</code> is frozen: <code>dataclasses.replace(style, align="left")</code> or <code>rtf_table_style_with(style, align="left")</code> gives the changed copy; a table keeps the style it was given either way</td>
+<td>a frozen style can be shared between tables without one changing another's</td>
+</tr>
+<tr>
+<td><code>style_body(rows = function(data))</code>: a function of the whole data frame</td>
+<td><code>style_body(rows=lambda d: d["Statistic"] == "Mean")</code>: called once with the body as a pandas DataFrame (a dict of column lists without pandas), returning one bool per row; a function that fails on the frame or returns one bool is a predicate instead, called with each row as a dict</td>
+<td>a function of the frame is R's form; the per-row predicate is Python's usual one, and one function can be both</td>
+</tr>
+<tr>
+<td><code>style_body(rows = ~ Item == "Mean")</code>, a one-sided formula evaluated in the body (per data frame, per page)</td>
+<td><code>style_body(rows=lambda r: r["Item"] == "Mean")</code>, the function forms above, evaluated as R's formula is</td>
+<td>case (1), cannot be the same: Python has no formulas</td>
+</tr>
+<tr>
+<td><code>as_rtftables(read_meta = "labels")</code>: a column's <code>label</code> attribute heads it</td>
+<td><code>df.attrs["labels"]</code>, a dict of column -&gt; label, on a pandas DataFrame</td>
+<td>case (1), cannot be the same for polars: pandas keeps such metadata in <code>attrs</code>, but polars has no column-metadata API, so a polars frame has no labels to read</td>
+</tr>
+<tr>
+<td><code>set_blank_rows(df, ...)</code> returns <code>df</code>, its class kept (a tibble stays a tibble), with the positions in its <code>rtf_blank_rows</code> attribute</td>
+<td>returns a <code>Frame</code> with the positions in <code>Frame.blank_rows</code>, which <code>rtftable()</code> reads</td>
+<td>case (1), cannot be the same: polars has no metadata API, and pandas <code>attrs</code> are dropped by most operations, so the positions could not ride on the input's own class</td>
+</tr>
+<tr>
+<td>a great_tables / gt column of floats with no <code>fmt_*()</code>: R's gt writes the column as <code>format()</code> does, so a column of whole numbers is <code>6</code>, <code>4</code> (and <code>21.0</code>, <code>22.8</code> where some value has decimals)</td>
+<td>the value as great_tables itself shows it: <code>6.0</code>, <code>4.0</code> (<code>21.0</code>, <code>22.8</code> the same)</td>
+<td>each table package's own way of showing an unformatted number; with a format (<code>fmt_number(decimals = 0)</code>, <code>fmt_integer()</code>, ...) both write the same text</td>
+</tr>
+<tr>
+<td><code>combine_sections(a, "B" = b, c)</code>: named and unnamed groups in any order</td>
+<td><code>combine_sections(a, {"B": b}, c)</code>: a dict names its groups at any position, so R's order is kept; <code>combine_sections(A=a, B=b)</code> when every group is named</td>
+<td>Python cannot put a keyword argument between positional ones</td>
+</tr>
+<tr>
+<td><code>assemble_rtf(toc = "toc.xlsx")</code>, <code>assemble_folder(spec_file = "toc.xlsx")</code>: readxl / writexl</td>
+<td>the same, through openpyxl: <code>pip install rtfreporter[xlsx]</code></td>
+<td>the xlsx library of each ecosystem; a <code>.csv</code> needs nothing</td>
+</tr>
+<tr>
+<td><code>rtf_tables(doc, gt::gt_group(g1, g2))</code>, <code>as_rtftables(&lt;gt_group&gt;)</code>: one table's pages</td>
+<td><code>rtf_tables(doc, [g1, g2])</code>, <code>as_rtftables([g1, g2])</code>: a list of great_tables <code>GT</code> objects</td>
+<td>great_tables has no multi-table container</td>
+</tr>
+<tr>
+<td><code>rtftable(col_header = c("  Cat", g1 = "G1", "g2"))</code>: a label row with some labels named (placed on that column) and some not (placed at their position, or on the column they name)</td>
+<td><code>col_header={"g1": "G1"}</code>: a dict names every label it holds; the columns it leaves out keep their own name, and a row that names none is a list (positional)</td>
+<td>a dict has no unnamed entries, so a row cannot mix the two; nor, with one key per column, can two labels target one column (R's "targeted twice")</td>
+</tr>
+<tr>
+<td><code>set_col_header(values = , by = "name")</code>, <code>header_map()</code>'s <code>name</code>: the page list's unique names (<code>"Per 1...1"</code>, <code>"Per 1...2"</code>)</td>
+<td>each page's <code>.name</code>, the base name its group gives it (<code>"Per 1"</code> on both): the pages of one group share a <code>values</code> row</td>
+<td>a Python list has no names (see <code>test_r_paginate_names.py</code>)</td>
+</tr>
+<tr>
+<td><code>header_map()</code> returns a data frame (no cell: a zero-row frame with the same columns)</td>
+<td>a list of records, one dict per cell with the same keys (no cell: <code>[]</code>); <code>pandas.DataFrame(header_map(x))</code> makes it a table</td>
+<td>no data-frame dependency in the core, as <code>rtf_text_tokens()</code></td>
 </tr>
 <tr>
 <td><code>generate_rtfreport(doc, file_path = "t.rtf")</code></td>
@@ -1779,16 +2023,91 @@ does the same job as its R counterpart:</p>
 </tbody>
 </table>
 <h2 id="r-graphics-devices-case-1-cannot-be-the-same">R graphics devices (case 1: cannot be the same)<a class="headerlink" href="#r-graphics-devices-case-1-cannot-be-the-same" title="Permanent link">&para;</a></h2>
-<p>EMF output (R's devEMF) and R's ragg / png devices are not supported in
-Python; figures are PNG.  <code>rtfplot()</code> and <code>rtf_figures()</code> keep R's
-<code>png_device</code> (only <code>"auto"</code>) and <code>render_format</code> (only <code>"png"</code>) for parity.</p>
+<p><code>render_format</code> other than <code>"png"</code> and <code>png_device</code> other than <code>"auto"</code>: not
+available in Python (figures are PNG; other values are an error).  So there
+is no <code>png_device</code> option either: <code>rtfreporter_options()</code> lists R's options in
+R's order without it (and without <code>ard_pipe</code>, which belongs to the ARD
+builders).  For the same reason <code>rtfplot()</code> reads PNG and JPEG files, not EMF
+("rtfplot supports PNG and JPEG files only.", R's message without EMF).</p>
+<h2 id="missing-values-and-sort-order-case-1-cannot-be-the-same">Missing values and sort order (case 1: cannot be the same)<a class="headerlink" href="#missing-values-and-sort-order-case-1-cannot-be-the-same" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>R</th>
+<th>Python</th>
+<th>why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>catx()</code> prints a <code>NaN</code> as <code>"NaN"</code> and drops only <code>NA</code></td>
+<td>a float NaN is dropped like <code>None</code> / <code>pd.NA</code></td>
+<td>pandas marks a missing number with NaN, so printing it would put <code>NaN</code> in every listing built from a frame with gaps (<code>build_listing()</code> joins with <code>catx()</code>)</td>
+</tr>
+<tr>
+<td><code>as_rtftables(na = )</code> writes an infinite number into the page data as the string <code>"-Inf"</code> / <code>"Inf"</code></td>
+<td>the page data keeps it a float (<code>-inf</code>); the written cell is R's, <code>-Inf</code> / <code>Inf</code>, byte for byte</td>
+<td>a page's data keeps a number a number, as for every other value</td>
+</tr>
+<tr>
+<td>a character <code>sort_by</code> follows the session's collation (<code>order()</code>; <code>"a" &lt; "B"</code> in an English locale)</td>
+<td>code-point order (<code>"B" &lt; "a"</code>), as R gives under <code>LC_COLLATE=C</code></td>
+<td>R's own result changes with the locale, and Python's <code>locale</code> collation differs by platform; a byte-identical order needs both sides on code points</td>
+</tr>
+</tbody>
+</table>
+<h2 id="argument-checks-and-their-messages">Argument checks and their messages<a class="headerlink" href="#argument-checks-and-their-messages" title="Permanent link">&para;</a></h2>
+<p>An argument R checks is checked here too, with R's message
+(<code>tests/test_arg_checks_vs_r.py</code> compares them), written in Python's terms:
+<code>None</code>, <code>True</code> and <code>False</code> for <code>NULL</code>, <code>TRUE</code> and <code>FALSE</code>, positions 0-based
+(<code>group_col</code> must be "a whole position (0..1)"), a nested key as a dict has it
+(<code>toc_style.title.size</code>, R <code>toc_style$title$size</code>) and a dict row's keys as
+<code>columns=</code> (R <code>columns =</code>).  R's <code>NA</code> has no Python value (<code>None</code> is R's
+<code>NULL</code>), so a check R makes of <code>NA</code> has no Python case.  These differ in kind:</p>
+<ul>
+<li><code>as_rtftables(split="rows")</code> needs <code>split_rows</code> (cut positions), as in R;
+  for equal-sized pages use <code>split="group_force"</code> with <code>max_rows</code>.</li>
+<li>A listing's <code>wrap</code> function must return "a non-empty list of lines" (R: "a
+  non-empty character vector of lines"); a str is one line, as R's string.</li>
+<li>A message names the Python form of what R names: <code>RtfDocument</code> for "an
+  rtf_document object", a data frame (pandas / polars / dict of columns) for
+  <code>data.frame</code>, a dict for a named list or vector, a list or a string for a
+  character vector, <code>cover.title</code> for <code>cover$title</code>, <code>position=</code> for
+  <code>add_header_row(.position = )</code>, <code>round()</code> for <code>base::round()</code>, <code>math.inf</code>
+  for <code>Inf</code>, "or None for none" for "or NULL / NA for none".  A choice argument given a non-string
+  gives the one "should be one of" message where R's <code>match.arg()</code> has
+  others, and an unknown argument is Python's <code>TypeError</code>.</li>
+<li><code>rtf_col_header()</code> counts its label rows from 1 in its message ("rows 1, 2
+  have 2, 3 labels"): they are the arguments in order, not positions.  The
+  header and footer bands, and the title and footnote rows, count their rows
+  from 1 too ("<code>rtf_footnotes()</code> row 2's ..."), R's text word for word, though
+  a Python list of rows is indexed from 0: the message names the second row.</li>
+</ul>
 <h2 id="page-values-from-r-only-sources-case-1-cannot-be-the-same">Page values from R-only sources (case 1: cannot be the same)<a class="headerlink" href="#page-values-from-r-only-sources-case-1-cannot-be-the-same" title="Permanent link">&para;</a></h2>
 <p>In R a <code>{&lt;column&gt;}</code> token can also take its page's value from the source
 object: a tfrmt <code>page_plan</code> note on a <code>gt_group</code> member, or an rtables page's
-<code>page_titles</code>.  Python has no <code>gt_group</code> (great_tables has no multi-table
-container) and no rtables, so these sources do not exist here.  Page values
+<code>page_titles</code>.  A list of great_tables <code>GT</code> objects takes the place of a
+<code>gt_group</code> (see above), but tfrmt and rtables do not exist in Python, so these
+sources do not exist here.  Page values
 come from what the port does have: <code>split="by_value"</code> with <code>group_col</code>,
 <code>page_by</code>, and the <code>by_value</code> + stub path (#39).</p>
+<h2 id="table-objects-of-r-only-packages-case-1-cannot-be-the-same">Table objects of R-only packages (case 1: cannot be the same)<a class="headerlink" href="#table-objects-of-r-only-packages-case-1-cannot-be-the-same" title="Permanent link">&para;</a></h2>
+<p>R's <code>as_rtftables()</code> reads table objects of R packages: gtsummary, rtables /
+tern, rlistings, tfrmt, flextable and huxtable.  These packages have no Python
+form, so the R reports made from them cannot be made here.  The same report
+is made from a pandas / polars DataFrame or a great_tables <code>GT</code> (see
+<a href="../importing-tables/">Importing tables</a> and the showcase pages
+<a href="../showcase-dm/">Demographics</a> and <a href="../showcase-ae/">Adverse events</a>).</p>
+<h2 id="pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same">Pictures drawn by each ecosystem (case 1: cannot be the same)<a class="headerlink" href="#pictures-drawn-by-each-ecosystem-case-1-cannot-be-the-same" title="Permanent link">&para;</a></h2>
+<p>A figure drawn by ggplot2 or R graphics in R is drawn by matplotlib (or
+plotnine, or a drawing function) here (see <code>rtfplot()</code> above), so the PNG bytes
+embedded in the RTF differ.  Everything around the picture -- the page, the
+titles, the footnotes, the picture's size and placement -- is R's byte for
+byte; the parity tests compare figure reports with the picture data masked.</p>
+<h2 id="r-features-newer-than-this-release">R features newer than this release<a class="headerlink" href="#r-features-newer-than-this-release" title="Permanent link">&para;</a></h2>
+<p>R 0.9.1's band-wrap message (#1207: a page band line that may wrap on a full
+page is said once, with how much to lower <code>max_rows</code>) is not in 0.8.x; it
+comes with the next port.</p>
 <h2 id="everything-else-matches-r">Everything else matches R<a class="headerlink" href="#everything-else-matches-r" title="Permanent link">&para;</a></h2>
 <p>The module-level functions (<code>rtf_document</code>, <code>rtf_tables</code>, <code>rtf_header</code>,
 <code>rtf_border</code>, <code>generate_rtfreport</code>, ...) mirror the R exports.  The Python class

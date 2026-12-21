@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1657,14 +1657,14 @@ program below writes <strong>byte-for-byte the same RTF</strong> as the R versio
 <td style="text-align: center;">yes</td>
 <td style="text-align: center;">yes</td>
 <td style="text-align: center;">yes</td>
-<td style="text-align: center;">yes</td>
+<td style="text-align: center;">--</td>
 </tr>
 <tr>
 <td><code>blank_rows</code></td>
 <td style="text-align: center;">--</td>
 <td style="text-align: center;">yes</td>
 <td style="text-align: center;">yes</td>
-<td style="text-align: center;">yes</td>
+<td style="text-align: center;">--</td>
 </tr>
 <tr>
 <td><code>split</code> / <code>max_rows</code></td>
@@ -1674,9 +1674,30 @@ program below writes <strong>byte-for-byte the same RTF</strong> as the R versio
 <td style="text-align: center;">--</td>
 </tr>
 <tr>
+<td><code>page_by</code> (a page per value)</td>
+<td style="text-align: center;">--</td>
+<td style="text-align: center;">--</td>
+<td style="text-align: center;">--</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
 <td><code>drop_cols</code> (hidden carrier)</td>
 <td style="text-align: center;">--</td>
 <td style="text-align: center;">--</td>
+<td style="text-align: center;">--</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>cell_format</code> (n, % aligned)</td>
+<td style="text-align: center;">--</td>
+<td style="text-align: center;">yes</td>
+<td style="text-align: center;">--</td>
+<td style="text-align: center;">yes</td>
+</tr>
+<tr>
+<td><code>set_col_header()</code> (N=xx)</td>
+<td style="text-align: center;">--</td>
+<td style="text-align: center;">yes</td>
 <td style="text-align: center;">--</td>
 <td style="text-align: center;">yes</td>
 </tr>
@@ -1707,9 +1728,10 @@ program below writes <strong>byte-for-byte the same RTF</strong> as the R versio
 hierarchy (DM), or omitting it on one that does (AE, PK).</p>
 <p>All four start from:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">rtfreporter</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">as_rtftables</span><span class="p">,</span> <span class="n">generate_rtfreport</span><span class="p">,</span> <span class="n">paginate_cols</span><span class="p">,</span> <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_page</span><span class="p">,</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">rtf_tables</span><span class="p">,</span> <span class="n">set_decimal_split</span><span class="p">,</span> <span class="n">stub_spec</span><span class="p">,</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">)</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">as_rtftables</span><span class="p">,</span> <span class="n">col_cell</span><span class="p">,</span> <span class="n">generate_rtfreport</span><span class="p">,</span> <span class="n">paginate_cols</span><span class="p">,</span> <span class="n">rtf_border</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">rtf_document</span><span class="p">,</span> <span class="n">rtf_footnotes</span><span class="p">,</span> <span class="n">rtf_header</span><span class="p">,</span> <span class="n">rtf_page</span><span class="p">,</span> <span class="n">rtf_section</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">rtf_tables</span><span class="p">,</span> <span class="n">set_col_header</span><span class="p">,</span> <span class="n">set_decimal_split</span><span class="p">,</span> <span class="n">stub_spec</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
 </code></pre></div>
 <h2 id="1-dm-demographics">1. DM -- demographics<a class="headerlink" href="#1-dm-demographics" title="Permanent link">&para;</a></h2>
 <p>A flat table, grouped by characteristic so a characteristic is never split
@@ -1734,7 +1756,10 @@ across pages.</p>
 <a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">dm_doc</span><span class="p">,</span> <span class="s2">"t-14-1-1.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="2-ae-adverse-events">2. AE -- adverse events<a class="headerlink" href="#2-ae-adverse-events" title="Permanent link">&para;</a></h2>
-<p>The SOC / PT hierarchy folded into one indented stub column.</p>
+<p>The SOC / PT hierarchy folded into one indented stub column.
+<code>cell_format="count_paren_bare"</code> lines the counts and the percentages up in
+columns (a bare <code>"0"</code> on the count's digit), each arm's header carries its
+<code>N=xx</code>, and the footnote block's top border draws the rule under the table.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">ae</span> <span class="o">=</span> <span class="p">{</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="s2">"SOC"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Cardiac disorders"</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"Gastrointestinal disorders"</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="s2">"PT"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Atrial fibrillation"</span><span class="p">,</span> <span class="s2">"Bradycardia"</span><span class="p">,</span> <span class="s2">"Nausea"</span><span class="p">,</span> <span class="s2">"Vomiting"</span><span class="p">,</span> <span class="s2">"Diarrhoea"</span><span class="p">],</span>
@@ -1742,21 +1767,29 @@ across pages.</p>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="s2">"Drug B"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"2 (3.4%)"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">,</span> <span class="s2">"6 (10.3%)"</span><span class="p">,</span> <span class="s2">"3 (5.2%)"</span><span class="p">,</span> <span class="s2">"5 (8.6%)"</span><span class="p">],</span>
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p">}</span>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">ae_doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>    <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">rtf_page</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s2">"landscape"</span><span class="p">)),</span>
-<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">as_rtftables</span><span class="p">(</span><span class="n">ae</span><span class="p">,</span>
-<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>                 <span class="n">stub</span><span class="o">=</span><span class="n">stub_spec</span><span class="p">([</span><span class="s2">"SOC"</span><span class="p">,</span> <span class="s2">"PT"</span><span class="p">]),</span>  <span class="c1"># the hierarchy DM does not have</span>
-<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>                 <span class="n">group_by</span><span class="o">=</span><span class="s2">"indent"</span><span class="p">,</span>              <span class="c1"># groups are found by indentation</span>
-<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>                 <span class="n">blank_rows</span><span class="o">=</span><span class="s2">"between_groups"</span><span class="p">,</span>
-<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>                 <span class="n">split</span><span class="o">=</span><span class="s2">"group_safe"</span><span class="p">,</span>
-<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>                 <span class="n">max_rows</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
-<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>                 <span class="n">border</span><span class="o">=</span><span class="s2">"tfl"</span><span class="p">),</span>
-<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    <span class="n">titles</span><span class="o">=</span><span class="p">[[</span><span class="s2">"Table 14.3.1"</span><span class="p">,</span>
-<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>             <span class="s2">"Adverse Events by System Organ Class and Preferred Term"</span><span class="p">,</span>
-<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>             <span class="s2">"&lt;Safety Analysis Set&gt;"</span><span class="p">]],</span>
-<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>    <span class="n">footnotes</span><span class="o">=</span><span class="p">[[</span><span class="s2">"Percentages use the number of treated subjects."</span><span class="p">]],</span>
-<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="p">)</span>
-<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">ae_doc</span><span class="p">,</span> <span class="s2">"t-14-3-1.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">big_n</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"Drug A"</span><span class="p">:</span> <span class="mi">60</span><span class="p">,</span> <span class="s2">"Drug B"</span><span class="p">:</span> <span class="mi">58</span><span class="p">}</span>           <span class="c1"># treated subjects per arm</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">ae_hdr</span> <span class="o">=</span> <span class="p">{</span><span class="n">arm</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">arm</span><span class="si">}</span><span class="se">\n</span><span class="s2">N=</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="se">\n</span><span class="s2">n (%)"</span> <span class="k">for</span> <span class="n">arm</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">big_n</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>  <span class="c1"># these columns</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="n">ae_pages</span> <span class="o">=</span> <span class="n">as_rtftables</span><span class="p">(</span><span class="n">ae</span><span class="p">,</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>                        <span class="n">stub</span><span class="o">=</span><span class="n">stub_spec</span><span class="p">([</span><span class="s2">"SOC"</span><span class="p">,</span> <span class="s2">"PT"</span><span class="p">]),</span>  <span class="c1"># the hierarchy DM does not have</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>                        <span class="n">group_by</span><span class="o">=</span><span class="s2">"indent"</span><span class="p">,</span>              <span class="c1"># groups are found by indentation</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>                        <span class="n">blank_rows</span><span class="o">=</span><span class="s2">"between_groups"</span><span class="p">,</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>                        <span class="n">split</span><span class="o">=</span><span class="s2">"group_safe"</span><span class="p">,</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>                        <span class="n">max_rows</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>                        <span class="n">cell_format</span><span class="o">=</span><span class="s2">"count_paren_bare"</span><span class="p">,</span> <span class="c1"># n and (%) in columns</span>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>                        <span class="n">border</span><span class="o">=</span><span class="s2">"tfl"</span><span class="p">)</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="n">ae_pages</span> <span class="o">=</span> <span class="n">set_col_header</span><span class="p">(</span><span class="n">ae_pages</span><span class="p">,</span> <span class="n">ae_hdr</span><span class="p">)</span>    <span class="c1"># "Drug A" / "N=60" / "n (%)"</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>
+<a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="n">ae_doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span>
+<a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>    <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">rtf_page</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s2">"landscape"</span><span class="p">)),</span>
+<a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>    <span class="n">ae_pages</span><span class="p">,</span>
+<a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>    <span class="n">titles</span><span class="o">=</span><span class="p">[[</span><span class="s2">"Table 14.3.1"</span><span class="p">,</span>
+<a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>             <span class="s2">"Adverse Events by System Organ Class and Preferred Term"</span><span class="p">,</span>
+<a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>             <span class="s2">"&lt;Safety Analysis Set&gt;"</span><span class="p">]],</span>
+<a id="__codelineno-2-27" name="__codelineno-2-27" href="#__codelineno-2-27"></a><span class="p">)</span>
+<a id="__codelineno-2-28" name="__codelineno-2-28" href="#__codelineno-2-28"></a><span class="n">ae_doc</span> <span class="o">=</span> <span class="n">rtf_footnotes</span><span class="p">(</span><span class="n">ae_doc</span><span class="p">,</span> <span class="s2">"Percentages use the number of treated subjects (N)."</span><span class="p">,</span>
+<a id="__codelineno-2-29" name="__codelineno-2-29" href="#__codelineno-2-29"></a>                       <span class="n">border</span><span class="o">=</span><span class="n">rtf_border</span><span class="p">(</span><span class="n">top</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>  <span class="c1"># the rule under the table</span>
+<a id="__codelineno-2-30" name="__codelineno-2-30" href="#__codelineno-2-30"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">ae_doc</span><span class="p">,</span> <span class="s2">"t-14-3-1.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="3-pk-concentrations">3. PK -- concentrations<a class="headerlink" href="#3-pk-concentrations" title="Permanent link">&para;</a></h2>
 <p>Decimal alignment, and a table wider than a page.</p>
@@ -1791,27 +1824,82 @@ across pages.</p>
 <code>keep = 1L</code>): the second page starts at the fourth column, and the stub is
 kept on it.</p>
 <h2 id="4-lb-laboratory-shift">4. LB -- laboratory shift<a class="headerlink" href="#4-lb-laboratory-shift" title="Permanent link">&para;</a></h2>
-<p>Grouped by a column that is never printed.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">lb</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="s2">"PARAMCD"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ALT"</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"AST"</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span>          <span class="c1"># carrier: groups, not printed</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="s2">"Baseline"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"Normal"</span><span class="p">,</span> <span class="s2">"Grade 1"</span><span class="p">,</span> <span class="s2">"Grade 2"</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="s2">"Normal"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"40"</span><span class="p">,</span> <span class="s2">"5"</span><span class="p">,</span> <span class="s2">"1"</span><span class="p">,</span> <span class="s2">"38"</span><span class="p">,</span> <span class="s2">"6"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">],</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="s2">"Grade 1"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"8"</span><span class="p">,</span> <span class="s2">"12"</span><span class="p">,</span> <span class="s2">"3"</span><span class="p">,</span> <span class="s2">"9"</span><span class="p">,</span> <span class="s2">"11"</span><span class="p">,</span> <span class="s2">"4"</span><span class="p">],</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="s2">"Grade 2"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"1"</span><span class="p">,</span> <span class="s2">"4"</span><span class="p">,</span> <span class="s2">"7"</span><span class="p">,</span> <span class="s2">"2"</span><span class="p">,</span> <span class="s2">"3"</span><span class="p">,</span> <span class="s2">"6"</span><span class="p">],</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">}</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">lb_doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">rtf_page</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s2">"landscape"</span><span class="p">)),</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">as_rtftables</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>                 <span class="n">group_col</span><span class="o">=</span><span class="s2">"PARAMCD"</span><span class="p">,</span>    <span class="c1"># group by it ...</span>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>                 <span class="n">drop_cols</span><span class="o">=</span><span class="s2">"PARAMCD"</span><span class="p">,</span>    <span class="c1"># ... but never print it</span>
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>                 <span class="n">blank_rows</span><span class="o">=</span><span class="s2">"between_groups"</span><span class="p">,</span>
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>                 <span class="n">border</span><span class="o">=</span><span class="s2">"tfl"</span><span class="p">),</span>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">titles</span><span class="o">=</span><span class="p">[[</span><span class="s2">"Table 14.4.1"</span><span class="p">,</span> <span class="s2">"Shift from Baseline in Laboratory Grade"</span><span class="p">,</span>
-<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>             <span class="s2">"&lt;Safety Analysis Set&gt;"</span><span class="p">]],</span>
-<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="p">)</span>
-<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">lb_doc</span><span class="p">,</span> <span class="s2">"t-14-4-1.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<p>One parameter per page: baseline category down, post-baseline category
+across, by arm. The parameter is a column that is never printed -- the
+"carrier" idiom. Name it in <code>page_by</code> <strong>and</strong> in <code>drop_cols</code>: the first gives
+each parameter its own page, the second keeps it off the table. The page
+header writes the parameter's name with <code>{PARAM}</code>, the page's value of that
+column. Each arm's <code>N=xx</code> heads a "Worst Post-baseline" row over its Low /
+Normal / High, then a Total column; a Total row closes the table. The cells
+are n (%), lined up by <code>cell_format="count_paren_bare"</code> on the count columns.
+The denominator is the subjects in the arm with a baseline and at least one
+post-baseline value of the parameter -- the Total row's Total, which can be
+smaller than N -- and a footnote says so.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Counts: baseline Low / Normal / High down, worst post-baseline Low / Normal</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="c1"># / High across, for the subjects with a baseline and at least one</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="c1"># post-baseline value of the parameter (fewer than N where some lack one).</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">lb_counts</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="s2">"Alanine Aminotransferase (U/L)"</span><span class="p">:</span> <span class="p">{</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="s2">"A"</span><span class="p">:</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span>  <span class="mi">1</span><span class="p">,</span> <span class="mi">43</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span>  <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">],</span>     <span class="c1"># 58 of N=60</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="s2">"B"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span>  <span class="mi">2</span><span class="p">,</span> <span class="mi">42</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span>  <span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]},</span>    <span class="c1"># 56 of N=58</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="s2">"Aspartate Aminotransferase (U/L)"</span><span class="p">:</span> <span class="p">{</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>        <span class="s2">"A"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span>  <span class="mi">0</span><span class="p">,</span> <span class="mi">47</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span>  <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">],</span>     <span class="c1"># 60 of N=60</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>        <span class="s2">"B"</span><span class="p">:</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span>  <span class="mi">1</span><span class="p">,</span> <span class="mi">42</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span>  <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">]},</span>    <span class="c1"># 57 of N=58</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="p">}</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="n">big_n</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"A"</span><span class="p">:</span> <span class="mi">60</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">:</span> <span class="mi">58</span><span class="p">}</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="n">cats</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"Low"</span><span class="p">,</span> <span class="s2">"Normal"</span><span class="p">,</span> <span class="s2">"High"</span><span class="p">,</span> <span class="s2">"Total"</span><span class="p">]</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="k">def</span><span class="w"> </span><span class="nf">shift_cells</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">    </span><span class="sd">"""n (%) with a Total row and column; the denominator is the table's total."""</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>    <span class="n">m</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">3</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="mi">3</span><span class="p">:</span><span class="mi">6</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="mi">6</span><span class="p">:</span><span class="mi">9</span><span class="p">]]</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    <span class="n">m</span> <span class="o">=</span> <span class="p">[</span><span class="n">r</span> <span class="o">+</span> <span class="p">[</span><span class="nb">sum</span><span class="p">(</span><span class="n">r</span><span class="p">)]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">m</span><span class="p">]</span>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>    <span class="n">m</span><span class="o">.</span><span class="n">append</span><span class="p">([</span><span class="nb">sum</span><span class="p">(</span><span class="n">col</span><span class="p">)</span> <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">m</span><span class="p">)])</span>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>    <span class="n">total</span> <span class="o">=</span> <span class="n">m</span><span class="p">[</span><span class="mi">3</span><span class="p">][</span><span class="mi">3</span><span class="p">]</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a>    <span class="k">return</span> <span class="p">[[</span><span class="s2">"0"</span> <span class="k">if</span> <span class="n">v</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">total</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">%)"</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">r</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">m</span><span class="p">]</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="n">lb</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"PARAM"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"Baseline"</span><span class="p">:</span> <span class="p">[]}</span> <span class="o">|</span> <span class="p">{</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="s2">"AB"</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cats</span><span class="p">}</span>
+<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="k">for</span> <span class="n">param</span><span class="p">,</span> <span class="n">arms</span> <span class="ow">in</span> <span class="n">lb_counts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>    <span class="n">cells</span> <span class="o">=</span> <span class="p">{</span><span class="n">a</span><span class="p">:</span> <span class="n">shift_cells</span><span class="p">(</span><span class="n">arms</span><span class="p">[</span><span class="n">a</span><span class="p">])</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="s2">"AB"</span><span class="p">}</span>
+<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a>    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">base</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cats</span><span class="p">):</span>
+<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>        <span class="n">lb</span><span class="p">[</span><span class="s2">"PARAM"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">param</span><span class="p">)</span>                <span class="c1"># carrier: makes the pages,</span>
+<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>        <span class="n">lb</span><span class="p">[</span><span class="s2">"Baseline"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">base</span><span class="p">)</span>              <span class="c1"># not printed</span>
+<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a>        <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="s2">"AB"</span><span class="p">:</span>
+<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>            <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cats</span><span class="p">):</span>
+<a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>                <span class="n">lb</span><span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">c</span><span class="si">}</span><span class="s2">"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cells</span><span class="p">[</span><span class="n">a</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">])</span>
+<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a>
+<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a><span class="n">lb_pages</span> <span class="o">=</span> <span class="n">as_rtftables</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span>
+<a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>                        <span class="n">page_by</span><span class="o">=</span><span class="s2">"PARAM"</span><span class="p">,</span>      <span class="c1"># a page per parameter ...</span>
+<a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a>                        <span class="n">drop_cols</span><span class="o">=</span><span class="s2">"PARAM"</span><span class="p">,</span>    <span class="c1"># ... but never print it</span>
+<a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>                        <span class="c1"># PARAM and Baseline as they are; n (%) in columns</span>
+<a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>                        <span class="n">cell_format</span><span class="o">=</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"count_paren_bare"</span><span class="p">]</span> <span class="o">*</span> <span class="mi">8</span><span class="p">,</span>
+<a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a>                        <span class="n">border</span><span class="o">=</span><span class="s2">"tfl"</span><span class="p">)</span>
+<a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a><span class="n">lb_pages</span> <span class="o">=</span> <span class="n">set_col_header</span><span class="p">(</span>                    <span class="c1"># rows top first</span>
+<a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a>    <span class="n">lb_pages</span><span class="p">,</span>
+<a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a>    <span class="p">[</span><span class="n">col_cell</span><span class="p">((</span><span class="s2">"A_Low"</span><span class="p">,</span> <span class="s2">"A_Total"</span><span class="p">),</span> <span class="sa">f</span><span class="s2">"Drug A</span><span class="se">\n</span><span class="s2">N=</span><span class="si">{</span><span class="n">big_n</span><span class="p">[</span><span class="s1">'A'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">),</span>
+<a id="__codelineno-4-44" name="__codelineno-4-44" href="#__codelineno-4-44"></a>     <span class="n">col_cell</span><span class="p">((</span><span class="s2">"B_Low"</span><span class="p">,</span> <span class="s2">"B_Total"</span><span class="p">),</span> <span class="sa">f</span><span class="s2">"Drug B</span><span class="se">\n</span><span class="s2">N=</span><span class="si">{</span><span class="n">big_n</span><span class="p">[</span><span class="s1">'B'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)],</span>
+<a id="__codelineno-4-45" name="__codelineno-4-45" href="#__codelineno-4-45"></a>    <span class="p">[</span><span class="n">col_cell</span><span class="p">((</span><span class="s2">"A_Low"</span><span class="p">,</span> <span class="s2">"A_High"</span><span class="p">),</span> <span class="s2">"Worst Post-baseline"</span><span class="p">),</span>
+<a id="__codelineno-4-46" name="__codelineno-4-46" href="#__codelineno-4-46"></a>     <span class="n">col_cell</span><span class="p">((</span><span class="s2">"B_Low"</span><span class="p">,</span> <span class="s2">"B_High"</span><span class="p">),</span> <span class="s2">"Worst Post-baseline"</span><span class="p">)],</span>
+<a id="__codelineno-4-47" name="__codelineno-4-47" href="#__codelineno-4-47"></a>    <span class="p">[</span><span class="s2">"Baseline"</span><span class="p">]</span> <span class="o">+</span> <span class="n">cats</span> <span class="o">+</span> <span class="n">cats</span><span class="p">,</span>
+<a id="__codelineno-4-48" name="__codelineno-4-48" href="#__codelineno-4-48"></a><span class="p">)</span>
+<a id="__codelineno-4-49" name="__codelineno-4-49" href="#__codelineno-4-49"></a>
+<a id="__codelineno-4-50" name="__codelineno-4-50" href="#__codelineno-4-50"></a><span class="n">lb_doc</span> <span class="o">=</span> <span class="n">rtf_document</span><span class="p">(</span><span class="n">page</span><span class="o">=</span><span class="n">rtf_page</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s2">"landscape"</span><span class="p">))</span>
+<a id="__codelineno-4-51" name="__codelineno-4-51" href="#__codelineno-4-51"></a><span class="n">lb_doc</span> <span class="o">=</span> <span class="n">rtf_section</span><span class="p">(</span><span class="n">lb_doc</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="n">rtf_header</span><span class="p">(</span><span class="n">rows</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-4-52" name="__codelineno-4-52" href="#__codelineno-4-52"></a>    <span class="p">{</span><span class="s2">"l"</span><span class="p">:</span> <span class="s2">"Parameter: </span><span class="si">{PARAM}</span><span class="s2">"</span><span class="p">}]))</span>           <span class="c1"># the page's PARAM value</span>
+<a id="__codelineno-4-53" name="__codelineno-4-53" href="#__codelineno-4-53"></a><span class="n">lb_doc</span> <span class="o">=</span> <span class="n">rtf_tables</span><span class="p">(</span><span class="n">lb_doc</span><span class="p">,</span> <span class="n">lb_pages</span><span class="p">,</span>
+<a id="__codelineno-4-54" name="__codelineno-4-54" href="#__codelineno-4-54"></a>                    <span class="n">titles</span><span class="o">=</span><span class="p">[[</span><span class="s2">"Table 14.3.4.1"</span><span class="p">,</span>
+<a id="__codelineno-4-55" name="__codelineno-4-55" href="#__codelineno-4-55"></a>                             <span class="s2">"Shift from Baseline to Worst Post-baseline Category"</span><span class="p">,</span>
+<a id="__codelineno-4-56" name="__codelineno-4-56" href="#__codelineno-4-56"></a>                             <span class="s2">"&lt;Safety Analysis Set&gt;"</span><span class="p">]])</span>
+<a id="__codelineno-4-57" name="__codelineno-4-57" href="#__codelineno-4-57"></a><span class="n">lb_doc</span> <span class="o">=</span> <span class="n">rtf_footnotes</span><span class="p">(</span><span class="n">lb_doc</span><span class="p">,</span> <span class="p">[[</span>                <span class="c1"># one block, on every page</span>
+<a id="__codelineno-4-58" name="__codelineno-4-58" href="#__codelineno-4-58"></a>    <span class="s2">"Low / Normal / High: the site's reference range categories."</span><span class="p">,</span>
+<a id="__codelineno-4-59" name="__codelineno-4-59" href="#__codelineno-4-59"></a>    <span class="s2">"Percentages use the subjects in the arm with a baseline and at "</span>
+<a id="__codelineno-4-60" name="__codelineno-4-60" href="#__codelineno-4-60"></a>    <span class="s2">"least one post-baseline value (the Total row's Total)."</span><span class="p">]],</span>
+<a id="__codelineno-4-61" name="__codelineno-4-61" href="#__codelineno-4-61"></a>    <span class="n">border</span><span class="o">=</span><span class="n">rtf_border</span><span class="p">(</span><span class="n">top</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<a id="__codelineno-4-62" name="__codelineno-4-62" href="#__codelineno-4-62"></a><span class="n">generate_rtfreport</span><span class="p">(</span><span class="n">lb_doc</span><span class="p">,</span> <span class="s2">"t-14-3-4-1.rtf"</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
+<p><code>col_cell()</code> takes the first and last column of a spanner, by name or by
+0-based position.</p>
 <h2 id="where-next">Where next<a class="headerlink" href="#where-next" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../getting-started/">Get started</a> walks through one report slowly.</li>
