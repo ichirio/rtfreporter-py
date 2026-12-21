@@ -131,3 +131,4 @@ nav:
   - Development:
       - Releasing to PyPI: releasing.md
   - API reference: reference.md
+  - R version: https://ichirio.github.io/rtfreporter/
