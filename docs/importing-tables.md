@@ -248,7 +248,7 @@ tbl = as_rtftable(gt)
 | `cols_label` | column-header labels |
 | `tab_spanner` (**multiple / nested levels**) | stacked spanning header rows |
 | row groups (`groupname_col`) | full-width group-label rows with children indented into a leading stub (same convention as `stub_cols`) |
-| `rowname_col` | the leading stub column |
+| `rowname_col` | the leading stub column, named `"rowname"` as in R (a verb addresses it by that name: `stub_spec(["rowname", ...])`, `set_col_header({"rowname": ...})`) |
 | per-column alignment | `ColSpec.align` |
 | `cols_width` (all `px`, or all `%`) | `column_widths_twips` / `col_rel_width` |
 | `tab_style(style.text(...))` — bold / italic / underline / align / colour | the per-cell `cell_styles` channel (body) or `header_*` (labels) |

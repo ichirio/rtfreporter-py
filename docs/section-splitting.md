@@ -87,6 +87,17 @@ The result is a single list you can hand straight to `rtf_tables()`. Only the
 first page of each group is named, so a multi-page table is marked as **one**
 group rather than one per page.
 
+A group given without a name continues the section before it.  To mix the two
+in R's order (R: `combine_sections(dm, "Adverse Events" = ae, ae2)`), name a
+group with a dict where it stands:
+
+```python
+pages = combine_sections(dm_pages, {"Adverse Events": ae_pages}, ae2_pages)
+```
+
+The pages before the first named group show that group's heading: the running
+header is the template of every section, not a section of its own.
+
 `combine_sections()` is format-agnostic — it only touches the names of the
 tables in the list, so it works whatever produced them.
 

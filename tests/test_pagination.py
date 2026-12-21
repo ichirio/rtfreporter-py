@@ -34,7 +34,7 @@ def test_split_rows_explicit_cuts():
 
 
 def test_split_rows_by_max_rows():
-    pages = rr.as_rtftables(_ids(9), split="rows", max_rows=3)
+    pages = rr.as_rtftables(_ids(9), split="group_force", max_rows=3)
     assert [p.nrows for p in pages] == [3, 3, 3]
 
 

@@ -82,13 +82,14 @@ def _head(doc) -> list[str]:
 
 
 @pytest.mark.parametrize(("font_lang", "head", "charset"), [
-    # read off R 0.9.0's output for rtf_document(font_table = list(list(name =
-    # "Arial")), font_lang = ...) and a table in "Times New Roman"
-    (None, r"{\rtf1\ansi\ansicpg1252\deff0\deflang1033\uc1", 0),
-    ({"east_asian": "ja"}, r"{\rtf1\ansi\ansicpg1252\deff0\deflang1033\deflangfe1041\uc1", 0),
-    ({"latin": "ja"}, r"{\rtf1\ansi\ansicpg1252\deff0\deflang1041\uc1", 128),
+    # read off R's output for rtf_document(font_table = list(list(name =
+    # "Arial")), font_lang = ...) and a table in "Times New Roman" (0.9.0, with
+    # the default font's \adeff / \stshf* words since #1110)
+    (None, r"{\rtf1\ansi\ansicpg1252\deff0\deflang1033\adeff0\stshfdbch0\stshfloch0\stshfhich0\stshfbi0\uc1", 0),
+    ({"east_asian": "ja"}, r"{\rtf1\ansi\ansicpg1252\deff0\deflang1033\adeff0\stshfdbch0\stshfloch0\stshfhich0\stshfbi0\deflangfe1041\uc1", 0),
+    ({"latin": "ja"}, r"{\rtf1\ansi\ansicpg1252\deff0\deflang1041\adeff0\stshfdbch0\stshfloch0\stshfhich0\stshfbi0\uc1", 128),
     ({"complex": "ar", "east_asian": "zh-Hans", "latin": "en"},
-     r"{\rtf1\ansi\ansicpg1252\deff0\deflang1033\deflangfe2052\adeflang1025\uc1", 0),
+     r"{\rtf1\ansi\ansicpg1252\deff0\deflang1033\adeff0\stshfdbch0\stshfloch0\stshfhich0\stshfbi0\deflangfe2052\adeflang1025\uc1", 0),
 ])
 def test_font_lang_writes_rs_header(font_lang, head, charset):
     doc = rr.rtf_tables(

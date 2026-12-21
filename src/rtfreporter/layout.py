@@ -318,7 +318,7 @@ def rtf_layout(doc) -> RtfPages:
     from .document import RtfDocument
 
     if not isinstance(doc, RtfDocument):
-        raise TypeError("`doc` must be an RtfDocument.")
+        raise TypeError("`doc` must be an rtf_document object")
     explicit = {sec["from_page"] for sec in doc._sections if sec.get("explicit")}
     lay = _layout(doc._pages, explicit)
     return RtfPages(lay["pages"], lay["n_blocks"], _paper_desc(doc))

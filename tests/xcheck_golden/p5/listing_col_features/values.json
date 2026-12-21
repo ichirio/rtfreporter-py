@@ -1,0 +1,74 @@
+{
+  "usubjid_w8": "Unique\nSubject\nIdentifi\ner",
+  "carried": {
+    "USUBJID": ["01-701-1015", "01-701-1015", "01-701-1015", "01-701-1015", "01-701-1015", "01-701-1015", "01-701-1023", "01-701-1023"],
+    "AEDECOD": ["HYPERGLYCAEMIA", "", "UPPER", "RESPIRATORY", "TRACT INFECTION", "", "SKIN ULCER", ""],
+    "rec": [1, 1, 2, 2, 2, 2, 3, 3]
+  },
+  "carried_pages": [
+    {
+      "USUBJID": ["01-701-1015", "", "", "", "", "", "01-701-1023", ""],
+      ".sp1": ["", "", "", "", "", "", "", ""],
+      "AEDECOD": ["HYPERGLYCAEMIA", "", "UPPER", "RESPIRATORY", "TRACT INFECTION", "", "SKIN ULCER", ""]
+    }
+  ],
+  "no_wrap": [
+    {
+      "TRT": ["Placebo", "", "Xanomeline High Dose", "", "", ""],
+      ".sp1": ["", "", "", "", "", ""],
+      "SUBJ": ["S-1", "", "S-2", "", "S-3", ""],
+      ".sp2": ["", "", "", "", "", ""],
+      "TERM": ["A", "", "B", "", "C", ""]
+    }
+  ],
+  "no_blank": [
+    {
+      "TRT": ["Placebo", "Xanomeline High Dose", ""],
+      ".sp1": ["", "", ""],
+      "SUBJ": ["S-1", "S-2", ""],
+      ".sp2": ["", "", ""],
+      "TERM": ["A", "B", "C"]
+    }
+  ],
+  "continued": [
+    {
+      "TRT": ["Xanomeline", "High Dose"],
+      ".sp1": ["", ""],
+      "SUBJ": ["S-9", ""],
+      ".sp2": ["", ""],
+      "TERM": ["a long", "term"]
+    },
+    {
+      "TRT": ["", "", "", "", "", ""],
+      ".sp1": ["", "", "", "", "", ""],
+      "SUBJ": ["S-9", "", "", "", "", ""],
+      ".sp2": ["", "", "", "", "", ""],
+      "TERM": ["that", "wraps", "over", "several", "lines", ""]
+    }
+  ],
+  "first_rows": [
+    {
+      "SOC": ["Infections", "and", "disorders", "", ""],
+      ".sp1": ["", "", "", "", ""],
+      "TERM": ["a b", "c d", "e f", "g h", ""],
+      ".sp2": ["", "", "", "", ""],
+      "SUBJ": ["S1", "", "", "", ""]
+    },
+    {
+      "SOC": ["Infections", "and", "disorders", "", "", "", "", "", "", "", "", "", ""],
+      ".sp1": ["", "", "", "", "", "", "", "", "", "", "", "", ""],
+      "TERM": ["a b", "c d", "e f", "g h", "", "a b", "c d", "", "", "a", "", "", ""],
+      ".sp2": ["", "", "", "", "", "", "", "", "", "", "", "", ""],
+      "SUBJ": ["S2", "", "", "", "", "S3", "", "", "", "S4", "", "", ""]
+    }
+  ],
+  "own_collapse": [
+    {
+      "USUBJID": ["01-701-1015", "01-701-1015", "01-701-1015", "01-701-1015", "01-701-1015", "01-701-1015", "01-701-1023", "01-701-1023"],
+      ".sp1": ["", "", "", "", "", "", "", ""],
+      "AEDECOD": ["HYPERGLYCAEMIA", "", "UPPER", "RESPIRATORY", "TRACT INFECTION", "", "SKIN ULCER", ""]
+    }
+  ],
+  "immuno": "Immunohi\nstochemi\nstry",
+  "wrap_immuno": ["Immunohi", "stochemi", "stry"]
+}

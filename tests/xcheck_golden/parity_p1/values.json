@@ -1,0 +1,19 @@
+{
+  "count_paren": [" 3 ( 5.0)", "12 (50.0)", "", "12 (50.0)"],
+  "count_paren_bare": [" 3 (5.0)", "12      ", ""],
+  "right_align_num": [" 3", "12", ""],
+  "value_paren": ["  5.1 (1.2)", "10.25 (0.3)", ""],
+  "count_pct": ["  1 (10.0)", " 10 (50.0)", ""],
+  "round_num": [0, 2, 2, null],
+  "count_pct_perc": ["  1 (10.0)", " 10 (50.0)"],
+  "signif_fix": ["0.0", "12"],
+  "err_split": "'arg' should be one of “none”, “rows”, “group_safe”, “group_force”, “by_value”",
+  "err_split_bad": "'arg' should be one of “none”, “rows”, “group_safe”, “group_force”, “by_value”",
+  "err_group_by_bad": "'arg' should be one of “auto”, “indent”, “value”, “filled”",
+  "err_acp_bad": "`align_count_pct`: \"bogus\" is not a built-in cell format.  The built-ins are \"right_align\", \"count_paren\", \"count_paren_bare\", \"value_paren\", \"count_pct\" (the \"fmt_\" prefix is optional), or pass a function of your own.",
+  "err_acp_type": "`align_count_pct` must be TRUE / FALSE, the name of a built-in cell format, or a cell-format function.",
+  "err_sort_desc": "`sort_desc` must have length 1 or 1 (one per `sort_by`).",
+  "err_style_cols_color": "`style_cols(color = )` must be NULL or a 6-digit hex colour such as \"#7F7F7F\".",
+  "err_style_cols_flag": "`style_cols(bold = )` must be TRUE or FALSE.",
+  "err_style_zone_list": "`style_zone()` on a list expects every element to be an rtftable (as returned by as_rtftables()); element 2 is 'character'."
+}

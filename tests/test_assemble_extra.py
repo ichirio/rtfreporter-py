@@ -217,14 +217,14 @@ def test_spec_to_toc_from_spec(two_files):
 # -- spec csv I/O and spec_to_toc ---------------------------------------------
 
 
-def test_write_spec_requires_csv(two_files, tmp_path):
+def test_write_spec_requires_xlsx_or_csv(two_files, tmp_path):
     spec = _assemble_spec(files=list(two_files))
-    with pytest.raises(ValueError, match="end in .csv"):
+    with pytest.raises(ValueError, match="end in .xlsx or .csv"):
         _write_spec(spec, str(tmp_path / "spec.txt"))
 
 
-def test_read_spec_requires_csv():
-    with pytest.raises(ValueError, match="end in .csv"):
+def test_read_spec_requires_xlsx_or_csv():
+    with pytest.raises(ValueError, match="end in .xlsx or .csv"):
         _read_spec("spec.txt")
 
 

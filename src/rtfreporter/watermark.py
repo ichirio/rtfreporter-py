@@ -14,8 +14,11 @@ the text; ``\\shpbxpage`` / ``\\shpbypage`` anchor the offsets to the page.
 from __future__ import annotations
 
 import math
+import numbers
 import re
 from dataclasses import dataclass
+
+from ._fonts import watermark_family
 
 
 @dataclass(frozen=True)
@@ -26,13 +29,28 @@ class Watermark:
     font_size_half_points: int = 144
     color: str = "#C8C8C8"
     angle: float = -45.0
-    font: str | None = None
+    font: str | dict | None = None
     width_in: float = 6.0
     height_in: float = 2.0
 
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_watermark>)`` writes."""
+        from ._fonts import font_label
+
+        def num(v):
+            return f"{v:.15g}"
+
+        out = ["<rtf_watermark>", f"  text  : {self.text}",
+               f"  size  : {num(self.font_size_half_points / 2)} pt",
+               f"  color : {self.color}", f"  angle : {num(self.angle)} deg",
+               f"  box   : {num(self.width_in)} x {num(self.height_in)} in"]
+        if self.font is not None:
+            out.append(f"  font  : {font_label(self.font)}")
+        return "\n".join(out)
+
 
 def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8",
-                  angle: float = -45, font: str | None = None,
+                  angle: float = -45, font: str | dict | None = None,
                   width_in: float = 6, height_in: float = 2) -> Watermark:
     """A diagonal word drawn behind the page body (R ``rtf_watermark()``).
 
@@ -45,26 +63,35 @@ def rtf_watermark(text, font_size_half_points: int = 144, color: str = "#C8C8C8"
         font_size_half_points: Size in half-points (default 144 = 72 pt).
         color: ``"#RRGGBB"`` fill colour (default a light grey).
         angle: Rotation in degrees (default -45, bottom-left to top-right).
-        font: Font family; ``None`` uses the document's font.
+        font: Font family, or a dict of them per script slot
+            (``{"latin": ..., "east_asian": ...}``: Japanese text is drawn in
+            the ``east_asian`` one); ``None`` uses the document's font.
         width_in, height_in: The box the text is scaled into, in inches,
             centred on the page.
     """
+    if isinstance(text, (list, tuple)):
+        # R's vector: the first element (none -> required)
+        text = text[0] if text else None
     if text is None:
         raise ValueError('`text` is required; give the word to draw, e.g. "DRAFT".')
     text = "" if isinstance(text, float) and math.isnan(text) else str(text)
     if (isinstance(font_size_half_points, bool)
-            or not isinstance(font_size_half_points, (int, float))
+            or not isinstance(font_size_half_points, numbers.Real)
             or not font_size_half_points > 0):
         raise ValueError("`font_size_half_points` must be one positive number.")
     if not isinstance(color, str) or not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
         raise ValueError(f"`color` must be one \"#RRGGBB\" string; got '{color}'.")
-    if isinstance(angle, bool) or not isinstance(angle, (int, float)) or math.isnan(angle):
+    if isinstance(angle, bool) or not isinstance(angle, numbers.Real) or math.isnan(angle):
         raise ValueError("`angle` must be one number, in degrees.")
     for name, v in (("width_in", width_in), ("height_in", height_in)):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+        if isinstance(v, bool) or not isinstance(v, numbers.Real) or not v > 0:
             raise ValueError(f"`{name}` must be one positive number, in inches.")
-    if font is not None and not isinstance(font, str):
+    if font is not None and not isinstance(font, (str, dict)):
         raise ValueError("`font` must be None or one font-family name.")
+    if font is not None:
+        from ._fonts import check_font
+
+        font = check_font(font, "font")
     return Watermark(text=text, font_size_half_points=int(font_size_half_points),
                      color=color, angle=float(angle), font=font,
                      width_in=float(width_in), height_in=float(height_in))
@@ -123,7 +150,8 @@ def render_watermark_rtf(wm, page_w_twips: int, page_h_twips: int,
         + sp("rotation", int(round(wm.angle * 65536)))
         + sp("fGtext", 1)
         + sp("gtextUNICODE", _toc_escape(wm.text))
-        + sp("gtextFont", wm.font if wm.font is not None else default_font)
+        + sp("gtextFont", watermark_family(wm.font if wm.font is not None else default_font,
+                                           wm.text))
         + sp("gtextSize", wm.font_size_half_points * 10)
         + sp("fHidden", 0)
         + "}}"

@@ -10,34 +10,33 @@ one chosen for a different size, and an explicit height always wins.
 
 from __future__ import annotations
 
+import math
+import numbers
+
 from . import _commands as C
 from ._escape import resolve_markup
 
 
 def check_font_size(x, arg: str) -> int | None:
     """A single positive integer (half-points), or ``None``."""
+    from ._rtext import _is_whole
+
     if x is None:
         return None
-    try:
-        v = int(x)
-    except (TypeError, ValueError):
-        v = None
-    if v is None or isinstance(x, bool) or v <= 0:
+    if not _is_whole(x) or x < 1:          # R .is_whole_number(x, 1)
         raise ValueError(f"`{arg}` must be a single positive integer (half-points).")
-    return v
+    return int(x)
 
 
 def check_row_height(x, arg: str) -> int | None:
     """A single non-negative integer (twips), or ``None``."""
+    from ._rtext import _is_whole
+
     if x is None:
         return None
-    try:
-        v = int(x)
-    except (TypeError, ValueError):
-        v = None
-    if v is None or isinstance(x, bool) or v < 0:
+    if not _is_whole(x) or x < 0:          # R .is_whole_number(x, 0)
         raise ValueError(f"`{arg}` must be a single non-negative integer (twips) or None.")
-    return v
+    return int(x)
 
 
 def check_align(x, arg: str) -> str | None:
@@ -49,23 +48,19 @@ def check_align(x, arg: str) -> str | None:
 
 
 def check_font(x, arg: str):
-    """Per-element font family (R #293): one non-empty family name, or None."""
-    if x is None:
-        return None
-    if not isinstance(x, str) or not x:
-        raise ValueError(f"`{arg}` must be a single font family name.")
-    return x
+    """Per-element font (R #293): one family name, or a dict of them per
+    script slot (``{"latin": ..., "east_asian": ...}``), or None."""
+    from ._fonts import check_font as _check
+
+    return _check(x, arg)
 
 
 def f_cmd_for(font, font_index_map) -> str:
-    """The ``\\fN`` an element needs, or ``""`` for the document default (index 0),
+    """The font words an element needs, or ``""`` for the document default,
     so an element that asks for nothing emits nothing (R ``.f_cmd_for()``)."""
-    if not font or not font_index_map:
-        return ""
-    idx = font_index_map.get(font)
-    if not idx:
-        return ""
-    return f"\\f{int(idx)}"
+    from ._fonts import f_cmd_for as _f
+
+    return _f(font, font_index_map)
 
 
 def resolve_element_metrics(own_fs, own_rh, doc_fs, doc_rh) -> tuple[int, int]:
@@ -132,7 +127,10 @@ def check_block_width(w, arg: str):
                 f'`{arg}` must be "content", "page", a fraction in (0, 1], or twips.'
             )
         return w
-    if isinstance(w, bool) or not isinstance(w, (int, float)) or w <= 0:
+    # a fraction of the width in (0, 1], or a whole number of twips above 1
+    # (R: 1.5 and Inf are neither)
+    if isinstance(w, bool) or not isinstance(w, numbers.Real) or w <= 0 or \
+            not math.isfinite(w) or (w > 1 and w != int(w)):
         raise ValueError(
             f'`{arg}` must be "content", "page", a fraction in (0, 1], or twips.'
         )

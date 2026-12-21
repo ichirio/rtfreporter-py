@@ -76,7 +76,7 @@ def test_style_cols_accepts_both():
 
 
 def test_style_cols_unknown_field():
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         style_cols(rtftable({"A": [1]}), wiggle=True)
 
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
+from ._rtext import match_arg
 from ._run_tokens import RENDER_TOKENS
 from .adapters import _collapse_repeats, _resolve_indices
 from .table import (
@@ -76,13 +77,27 @@ def add_header_row(x, row, position: str = "top"):
         position: ``"top"`` (default) prepends above the existing header rows;
             ``"bottom"`` appends below.
     """
-    if position not in ("top", "bottom"):
-        raise ValueError('`position` must be "top" or "bottom".')
+    position = match_arg(position, ("top", "bottom"), "position")
 
     def one(tbl: RtfTable) -> RtfTable:
         new_rows = _normalize_col_header([row], tbl.ncols, tbl.column_names)
         out = tbl.copy()
-        out.col_header = new_rows + list(out.col_header) if position == "top" else list(out.col_header) + new_rows
+
+        def insert(hdr):
+            return new_rows + list(hdr) if position == "top" else list(hdr) + new_rows
+
+        if tbl.is_multi:
+            # every data frame takes the row; a table that had no header of
+            # its own had its column names (R)
+            out.col_header_list = [insert(h) for h in
+                                   (s.col_header for s in tbl.sections())]
+            base = (tbl.col_header if tbl.multi_header_set
+                    else _normalize_col_header(None, tbl.ncols, tbl.column_names))
+            out.col_header = insert(base)
+            out.multi_header_set = True
+        else:
+            out.col_header = insert(out.col_header)
+        out.col_header_given = True
         return out
 
     return _map_pages(x, one, "add_header_row")
@@ -121,14 +136,16 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
     Returns:
         An object of the same shape as ``x``.
     """
-    from .table import check_col_header_width
+    from .table import ColHeader, check_col_header_width
 
     if len(rows) == 0:
         header = None
     elif len(rows) == 1:
         header = rows[0]
     else:
-        header = list(rows)
+        # several rows are one header (R ``do.call(rtf_col_header, rows)``),
+        # which a table of several data frames gives every one of them
+        header = ColHeader(rows)
 
     if values is not None:
         pages = [x] if isinstance(x, RtfTable) else list(x)
@@ -137,6 +154,8 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
         for p, i in zip(pages, idx, strict=True):
             vals = {k: v for k, v in records[i].items() if k not in keys}
             h = _fill_header_tokens(header, vals, "set_col_header(values = )")
+            if isinstance(header, ColHeader) and h is not None:
+                h = ColHeader(h)
             filled.append(set_col_header(p, *([] if h is None else [h]), align=align))
         return filled[0] if isinstance(x, RtfTable) else filled
 
@@ -144,19 +163,71 @@ def set_col_header(x, *rows, align=None, values=None, by=None):
         out = tbl.copy()
         nc = out.ncols
         check_col_header_width(header, nc, "set_col_header")
-        out.col_header = _normalize_col_header(header, nc, out.column_names)
+        # a named patch on a labels row promoted to cells renames those cells
+        if out.is_multi:
+            # one header for every data frame, or one each (R)
+            from .table import _normalize_multi_col_header
+
+            out.col_header_list = _normalize_multi_col_header(header, out.section_names, nc)
+            out.col_header = out.sections()[0].col_header
+            out.multi_header_set = header is not None
+        else:
+            promoted = _patch_promoted_labels(header, out.col_header, out.column_names)
+            out.col_header = (promoted if promoted is not None
+                              else _normalize_col_header(header, nc, out.column_names))
+        out.col_header_given = header is not None
         if align is not None:
             a = [align] * nc if isinstance(align, str) else list(align)
             if len(a) != nc:
                 raise ValueError(
-                    f"`align` must have length 1 or {nc} (one per printed column)."
+                    f"`set_col_header(align=)` must have length 1 or {nc} (one per printed column)."
                 )
             if not all(v in _ALIGN for v in a):
-                raise ValueError('`align` values must be "left", "center", or "right".')
+                raise ValueError('`set_col_header(align=)` values must be "left", "center", or "right".')
             out.col_spec = [replace(out.col_spec[j], header_align=a[j]) for j in range(nc)]
         return out
 
     return _map_pages(x, one, "set_col_header")
+
+
+def _is_promoted_row(row) -> bool:
+    """A labels row promoted to cells (a gt column label with a border,
+    ``style_header(border=)``): every cell is ``promoted`` (R #1041)."""
+    return (getattr(row, "kind", None) == "spanning" and bool(row.spans)
+            and all(getattr(c, "promoted", False) for c in row.spans))
+
+
+def _patch_promoted_labels(header, hdr, names):
+    """A named row (a dict) given to set_col_header() is a patch.  When the
+    table's bottom header row is a promoted labels row, the patch is made on
+    its cells: each named column's cell takes the new label and keeps its
+    border, styling and span; the other cells keep their labels; two names
+    on one cell stop.  The result is the whole new header, that one row
+    (R ``.patch_promoted_labels()``).  ``None`` when this does not apply."""
+    from dataclasses import replace as dc_replace
+
+    from .table import HeaderRow, _named_label_row
+
+    if not isinstance(header, dict) or not header or not hdr:
+        return None
+    row = hdr[-1]
+    if not _is_promoted_row(row):
+        return None
+    _named_label_row(header, list(names))   # the plain row's checks (unknown name)
+    spans = list(row.spans)
+    hit: list[str | None] = [None] * len(spans)
+    for nm, lab in header.items():
+        j = list(names).index(nm)
+        k = next((i for i, c in enumerate(spans) if c.start <= j <= c.end), None)
+        if k is None:
+            continue
+        if hit[k] is not None:
+            raise ValueError(
+                f"col_header: the header cell over columns {spans[k].start}-{spans[k].end} "
+                f'is targeted twice -- name "{hit[k]}" and name "{nm}".')
+        hit[k] = nm
+        spans[k] = dc_replace(spans[k], label="" if lab is None else str(lab))
+    return [HeaderRow(kind="spanning", spans=spans)]
 
 
 # -- set_col_header(values=) / header_map() -----------------------------------
@@ -248,7 +319,9 @@ def _match_value_rows(pages, values, by):
               "matches on the page name instead.", file=sys.stderr)
 
     def key_of_page(p):
-        return " + ".join(str(_page_key(p, a)) for a in by)
+        # a missing key (an unnamed page) is "" on both sides, so a `values`
+        # row with a missing key matches it, as R's paste() of NA with NA
+        return " + ".join(_as_text(_page_key(p, a)) for a in by)
 
     want = [" + ".join(_as_text(r[a]) for a in by) for r in records]
     rowmap = {}
@@ -258,9 +331,9 @@ def _match_value_rows(pages, values, by):
     for i, p in enumerate(pages):
         k = key_of_page(p)
         if k not in rowmap:
+            shown = "unnamed" if p.name is None else f'"{p.name}"'
             raise ValueError(
-                f"`values` has no row for page {i} "
-                f"({'unnamed' if p.name is None else repr(p.name)}).\n"
+                f"`values` has no row for page {i} ({shown}).\n"
                 f"  looked for {' + '.join(by)} = \"{k}\"\n"
                 "  values has: " + " | ".join(dict.fromkeys(want))
             )
@@ -288,7 +361,11 @@ def header_map(x) -> list[dict]:
     pages = [x] if isinstance(x, RtfTable) else list(x)
     out = []
     for i, p in enumerate(pages):
-        for r, row in enumerate(p.col_header):
+        hdr = p.col_header or []
+        # a table given no col_header has no header cells to show (R)
+        if not p.col_header_given:
+            continue
+        for r, row in enumerate(hdr):
             cells = ([(k, k, k, lab) for k, lab in enumerate(row.labels or [])]
                      if row.kind == "labels"
                      else [(k, sp.start, sp.end, sp.label) for k, sp in enumerate(row.spans or [])])
@@ -316,9 +393,11 @@ def collapse_repeats(x, cols):
     """
 
     def one(tbl: RtfTable) -> RtfTable:
-        idx = _resolve_indices(cols, tbl.column_names)
+        idx = _resolve_indices(cols, tbl.column_names, "collapse_repeats")
         out = tbl.copy()
-        out.rows = _collapse_repeats(out.rows, idx)
+        # a table of several data frames collapses each on its own
+        out.rows = [r for sec in tbl.sections() for r in _collapse_repeats(
+            [list(r) for r in sec.rows], idx)]
         return out
 
     return _map_pages(x, one, "collapse_repeats")
@@ -327,37 +406,51 @@ def collapse_repeats(x, cols):
 # -- combine_sections() -------------------------------------------------------
 
 
-def combine_sections(**groups) -> list[RtfTable]:
-    """Flatten named tables/page-lists into one list ready for auto-sectioning.
+def combine_sections(*groups, **named) -> list[RtfTable]:
+    """Flatten tables / page lists into one list ready for auto-sectioning
+    (R ``combine_sections()``).
 
-    Mirrors R's ``combine_sections()``: each keyword argument's **name** is
-    placed on its group's **first** page (``.name``) and the remaining pages are
-    blanked (``None``), so one logical (possibly paginated) table renders as one
-    section.  Each value is an :class:`RtfTable` or a list of them (e.g. an
-    :func:`~rtfreporter.as_rtftables` result).
+    Each group is an :class:`RtfTable` or a list of them (e.g. an
+    :func:`~rtfreporter.as_rtftables` result).  A named group's **name** is
+    put on its **first** page (``.name``) and its other pages are left
+    unnamed, so one logical (possibly paginated) table renders as one
+    section; an unnamed group continues the section before it.
+
+    R's ``combine_sections(dm, "Adverse Events" = ae, ae2)`` mixes named and
+    unnamed groups in any order; here a dict names groups at any position::
+
+        combine_sections(dm, {"Adverse Events": ae}, ae2)
+
+    and keyword arguments are the short form when every group is named:
+    ``combine_sections(Demographics=dm, Labs=lb)`` (they come after the
+    positional groups).
 
     Returns:
         A single flat list of :class:`RtfTable` pages (copies).
     """
+    seq: list[tuple[str, object]] = []
+    for g in groups:
+        if isinstance(g, dict):
+            seq.extend((str(k), v) for k, v in g.items())
+        else:
+            seq.append(("", g))
+    seq.extend(named.items())
     out: list[RtfTable] = []
-    for label, g in groups.items():
+    for i, (label, g) in enumerate(seq, start=1):
         if isinstance(g, RtfTable):
             g = [g]
         if not isinstance(g, (list, tuple)):
-            raise TypeError(
-                f"`combine_sections()` argument '{label}' must be an RtfTable or a "
-                "list of RtfTables."
-            )
+            raise TypeError("Each argument to `combine_sections()` must be an RtfTable or a "
+                            "list of RtfTables.")
         if len(g) == 0:
             continue
         if not all(isinstance(p, RtfTable) for p in g):
-            raise TypeError(
-                f"`combine_sections()` argument '{label}' must contain only RtfTable "
-                "objects."
-            )
-        for i, p in enumerate(g):
+            where = f"'{label}'" if label else f"#{i}"
+            raise TypeError(f"`combine_sections()` argument {where} must contain only "
+                            "RtfTable objects.")
+        for k, p in enumerate(g):
             c = p.copy()
-            c.name = label if i == 0 else None
+            c.name = label if (k == 0 and label) else ""  # R: names(x) of ""
             out.append(c)
     return out
 
@@ -493,8 +586,7 @@ def rtf_header_source(x, level: str = "explicit", snippet: bool = True,
     Returns:
         The source, as one string (``print()`` it to see the line breaks).
     """
-    if level not in ("explicit", "default", "all"):
-        raise ValueError('`level` must be one of "explicit", "default", "all".')
+    level = match_arg(level, ("explicit", "default", "all"), "level")
     tbl = x[0] if isinstance(x, (list, tuple)) and x else x
     if not isinstance(tbl, RtfTable):
         raise TypeError("`rtf_header_source()` expects an RtfTable or a list of RtfTable "

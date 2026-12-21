@@ -44,7 +44,7 @@ OUT = ROOT / "docs" / "assets" / "rtf-examples"
 #: (page, heading of the section whose first code block is run, RTF it writes, picture)
 SHOTS = [
     ("docs/index.md", "Quickstart", "t_dm.rtf", "qs_dm.png"),
-    ("docs/getting-started.md", "From a data frame to RTF", "l_subj.rtf", "gs_listing.png"),
+    ("docs/getting-started.md", "From a data frame to RTF", "l_sae.rtf", "gs_listing.png"),
 ]
 
 

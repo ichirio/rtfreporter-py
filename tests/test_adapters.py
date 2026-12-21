@@ -58,7 +58,7 @@ def test_split_rows_multiple_cuts():
 def test_max_rows_is_the_fixed_page_size():
     """Use `max_rows` when you want equal-sized pages."""
     df = pd.DataFrame({"ID": list(range(10))})
-    pages = rr.as_rtftables(df, split="rows", max_rows=4)
+    pages = rr.as_rtftables(df, split="group_force", max_rows=4)
     assert [p.nrows for p in pages] == [4, 4, 2]
 
 
@@ -101,7 +101,7 @@ def test_drop_cols_hides_carrier():
 def test_collapse_repeats():
     df = pd.DataFrame({"grp": ["A", "A", "B"], "v": [1, 2, 3]})
     t = rr.as_rtftable(df, collapse_repeats="grp")
-    assert t.rows[1][0] == ""  # repeat blanked
+    assert t.rows[1][0] is None  # repeat blanked (R: NA)
     assert t.rows[0][0] == "A"
     assert t.rows[2][0] == "B"
 

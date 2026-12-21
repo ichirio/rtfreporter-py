@@ -62,7 +62,8 @@ def test_uncovered_column_gets_empty_cell():
         border="none",
     )
     rtf = render(t)
-    assert "\\ql\\li0\\ri0 \\cell" in rtf  # the filler empty cell
+    # the filler empty cell, aligned as its column's header (R)
+    assert "\\qc\\li0\\ri0 \\cell" in rtf
 
 
 def test_span_label_escaped():

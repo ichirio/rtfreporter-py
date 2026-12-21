@@ -2,6 +2,7 @@
 
 import pytest
 
+from helpers import render
 from rtfreporter import col_cell, rtftable
 from rtfreporter.borders import Border
 
@@ -26,14 +27,18 @@ def test_table_width_pct_over_100():
         rtftable({"A": [1]}, table_width_pct=150)
 
 
-def test_column_widths_length_mismatch():
-    with pytest.raises(ValueError):
-        rtftable({"A": [1], "B": [2]}, column_widths_twips=[100])
-
-
-def test_col_rel_width_length_mismatch():
-    with pytest.raises(ValueError):
-        rtftable({"A": [1], "B": [2]}, col_rel_width=[1])
+# R checks the widths when the table is written (.compute_cellx()), so a
+# table with a wrong length can be made, and corrected before it is written
+@pytest.mark.parametrize("arg, bad, good", [
+    ("column_widths_twips", [100], [1000, 2000]),
+    ("col_rel_width", [1], [1, 2]),
+])
+def test_width_length_checked_when_written(arg, bad, good):
+    t = rtftable({"A": [1], "B": [2]}, **{arg: bad})
+    with pytest.raises(ValueError, match=rf"^`{arg}` length \(1\) must match ncol \(2\)\.$"):
+        render(t)
+    setattr(t, arg, good)
+    assert "\\cellx" in render(t)
 
 
 def test_cell_styles_length_mismatch():

@@ -20,7 +20,7 @@ def _out(x):
     """What to compare: a document's or a table's RTF text, else the value."""
     if isinstance(x, rr.RtfDocument):
         return rr.generate_rtfreport(x)
-    if isinstance(x, rr.RtfTable) or (isinstance(x, list) and isinstance(x[0], rr.RtfTable)):
+    if isinstance(x, rr.RtfTable) or (isinstance(x, list) and x and isinstance(x[0], rr.RtfTable)):
         return rr.generate_rtfreport(rr.rtf_tables(rr.rtf_document(), x))
     if isinstance(x, RtfPages):
         return x.pages

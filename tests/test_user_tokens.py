@@ -84,23 +84,27 @@ def test_rtf_text_tokens_lists_every_token(no_tokens_option):
     rows = rr.rtf_text_tokens()
     assert [r["token"] for r in rows] == [
         "{PAGE}", "{TOTAL_PAGES}", "{AUTO_PAGE}", "{AUTO_TOTAL_PAGES}", "{BOOK_PAGE}",
-        "{PROGRAM}", "{PROGRAM_FULL}", "{PROGRAM_NAME}", "{PROGRAM_DIR}", "{DATETIME}"]
+        "{PROGRAM}", "{PROGRAM_FULL}", "{PROGRAM_NAME}", "{PROGRAM_DIR}", "{DATETIME}",
+        "{PAGE_HEADING}"]
     assert set(rows[0]) == {"token", "kind", "when", "description", "example"}
-    assert {r["kind"] for r in rows} == {"page", "run"}
-    assert {r["when"] for r in rows} == {"render", "viewer", "assemble"}
-    # every listed token is one the renderer knows
+    assert {r["kind"] for r in rows} == {"page", "run", "title"}
+    assert {r["when"] for r in rows} == {"render", "viewer", "assemble", "compose"}
+    # every token filled when the file is written is one the renderer knows
+    # ({PAGE_HEADING} is put in when the titles are composed)
     for r in rows:
-        assert r["token"][1:-1] in _run_tokens.RENDER_TOKENS
+        if r["when"] != "compose":
+            assert r["token"][1:-1] in _run_tokens.RENDER_TOKENS
 
 
 def test_rtf_text_tokens_every_listed_token_is_replaced(no_tokens_option):
     old = rr.rtfreporter_options(render_time="2026-10-04 10:05:00")
     try:
-        line = " ".join(r["token"] for r in rr.rtf_text_tokens())
+        rows = [r for r in rr.rtf_text_tokens() if r["when"] != "compose"]
+        line = " ".join(r["token"] for r in rows)
         rtf = _doc([{"l": line}]).generate_rtfreport(program="p/t.py")
     finally:
         rr.rtfreporter_options(**old)
-    for r in rr.rtf_text_tokens():
+    for r in rows:
         assert "\\" + r["token"][:-1] + "\\}" not in rtf, r["token"]
 
 
