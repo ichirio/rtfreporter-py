@@ -296,26 +296,68 @@ _LANG = ("\\lang", "\\langnp")
 
 
 def header_rtf(header_open: str, m: FontMap) -> str:
-    """The RTF header with what a slotted default adds (``\\adeff``, the
-    style-sheet defaults per class) and the document languages."""
-    extra = ""
-    if is_slotted(m.default):
-        r = resolve_slots(m.default)
+    """The RTF header with the default font's document words and the document
+    languages.  The five font words (``\\adeff`` and the style-sheet defaults
+    per class, ``\\stshfdbch`` / ``\\stshfloch`` / ``\\stshfhich`` /
+    ``\\stshfbi``) are written for every document, each the index of the font
+    the default gives that class: for a default of one family that is its own
+    index (0) in all five.  Without them Word takes its own East Asian default
+    for text that names no font, such as the final paragraph mark."""
+    # one key for a default of one family (every class), else one per slot
+    keys = font_spec_keys(m.default, m.charsets)
 
-        def i(s):
-            return m[font_entry_key(r[s], m.charsets[s])]
+    def i(s):
+        return m[keys[FONT_SLOTS.index(s) % len(keys)]]
 
-        extra = (f"\\adeff{i('complex')}\\stshfdbch{i('east_asian')}\\stshfloch{i('latin')}"
-                 f"\\stshfhich{i('hansi')}\\stshfbi{i('complex')}")
+    extra = (f"\\adeff{i('complex')}\\stshfdbch{i('east_asian')}\\stshfloch{i('latin')}"
+             f"\\stshfhich{i('hansi')}\\stshfbi{i('complex')}")
     if m.lcids["latin"] is not None:
         header_open = header_open.replace("\\deflang1033", f"\\deflang{m.lcids['latin']}", 1)
     if m.lcids["east_asian"] is not None:
         extra += f"\\deflangfe{m.lcids['east_asian']}"
     if m.lcids["complex"] is not None:
         extra += f"\\adeflang{m.lcids['complex']}"
-    if not extra:
-        return header_open
     return header_open.replace("\\uc1", extra + "\\uc1", 1)
+
+
+def _default_index(m: FontMap) -> dict:
+    """The font-table index of the family the document default gives each
+    slot: for a default of one family, its own index in all four."""
+    keys = font_spec_keys(m.default, m.charsets)
+    return {s: m[keys[k % len(keys)]] for k, s in enumerate(FONT_SLOTS)}
+
+
+_EA_LCID = {128: 1041, 134: 2052, 136: 1028, 129: 1042}
+
+
+def _ea_lcid(key, charsets: dict):
+    """The LCID of the East Asian language a font-table entry is written for:
+    the charset its name is written in, else that of a known East Asian
+    family given by its Latin name (MS Mincho); None for any other."""
+    if key is None:
+        return None
+    name, charset = split_font_key(key)
+    cs = font_name_rtf(name, charset, charsets.get("east_asian", 0) or 0)[0]
+    if cs not in _EA_LCID:
+        cs = next((v[0] for v in _CJK_KNOWN.values() if v[1] == name), 0)
+    return _EA_LCID.get(cs)
+
+
+def stylesheet_rtf(m: FontMap, fs_cmd: str) -> str:
+    """The RTF style sheet: one Normal style naming the document default's
+    fonts in Word's run form (complex, size, languages, then high-ANSI, East
+    Asian and last the latin font) and the document's size, so a paragraph
+    mark that names no font (the last one) takes them instead of Word's own
+    Normal.  ``\\langfe`` only when the East Asian font has a language."""
+    i = _default_index(m)
+    lang = m.lcids["latin"] if m.lcids["latin"] is not None else 1033
+    fe = m.lcids["east_asian"]
+    if fe is None:
+        key = next((k for k, v in m.items() if v == i["east_asian"]), None)
+        fe = _ea_lcid(key, m.charsets)
+    langfe = "" if fe is None else f"\\langfe{fe}"
+    return (f"{{\\stylesheet{{\\ql\\li0\\ri0\\af{i['complex']}{fs_cmd}\\lang{lang}{langfe}"
+            f"\\hich\\af{i['hansi']}\\dbch\\af{i['east_asian']}\\loch\\f{i['latin']} Normal;}}}}")
 
 
 def f_cmd_for(font, m) -> str:

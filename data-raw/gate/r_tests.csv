@@ -26,6 +26,7 @@ assemble-toc-layout,ported,test_assemble_toc_table.py,
 assemble-toc-title,ported,test_r_assemble_toc_title.py,
 auto-title,ported,test_r_auto_title.py,
 band-row-emphasis,ported,test_r_band_row_emphasis.py,
+band-wrap-message,r_difference,,"r-differences.md#r-features-newer-than-this-release (R 0.9.1's band-wrap message, #1207, comes with the next port)"
 blank-row-normalize,ported,test_r_blank_row_normalize.py,
 blank-rows-group-by,ported,test_blank_rows.py;test_group_modes.py,
 blank-rows,ported,test_blank_rows.py,
@@ -133,15 +134,24 @@ pipe-validation,ported,test_r_pipe_validation.py,
 pk-conc-example,ported,test_r_pk_conc_example.py,
 plan-append,out_of_scope,,table_plan
 plan-cell-border,out_of_scope,,table_plan
+plan-empty-all-zero,out_of_scope,,table_plan
+plan-empty-border-top,out_of_scope,,table_plan
 plan-empty-columns,out_of_scope,,table_plan
+plan-empty-pages,out_of_scope,,table_plan
+plan-empty-when-logical,out_of_scope,,table_plan
 plan-header-look,out_of_scope,,table_plan
+plan-levels-records,out_of_scope,,table_plan
 plan-null-defaults,out_of_scope,,table_plan
+plan-page-by-page-n,out_of_scope,,table_plan
 plan-preset-look,out_of_scope,,table_plan
 plan-site,out_of_scope,,table_plan
+plan-total-stat-groups,out_of_scope,,table_plan
 plan-total-two-cols,out_of_scope,,table_plan
 plan-validation-cells,out_of_scope,,table_plan
 plan-validation-pages,out_of_scope,,table_plan
 plan-validation,out_of_scope,,table_plan
+plan-zero-row-ard,out_of_scope,,ARD and table_plan
+plan-zero-rows-keys,out_of_scope,,table_plan
 plot,ported,test_r_plot.py,
 print-methods,ported,test_r_print_methods.py,
 promoted-header,ported,test_r_promoted_header.py,

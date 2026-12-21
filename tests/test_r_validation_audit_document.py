@@ -180,8 +180,8 @@ def test_a_slot_an_element_leaves_out_takes_the_document_defaults_family():
     # Times New Roman f0, MS Mincho f1, Arial f2
     assert "\\rtlch\\af2\\ltrch\\hich\\af2\\dbch\\af1\\loch\\f2 \\b TTL" in s
     assert "\\adeff0\\stshfdbch1\\stshfloch0\\stshfhich0\\stshfbi0" in s
-    # a document font with no slots writes none of them
-    assert "stshf" not in _rs(_one())
+    # a document font with no slots writes them too, each its own index (#1110)
+    assert "\\adeff0\\stshfdbch0\\stshfloch0\\stshfhich0\\stshfbi0" in _rs(_one())
 
 
 # R: FT-DC267 [FR-DC127 FR-DC128 FR-DC129 FR-DC130 FR-IX305]
