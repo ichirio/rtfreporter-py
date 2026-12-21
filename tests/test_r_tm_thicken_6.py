@@ -102,7 +102,9 @@ def test_font_table_slot_names():
     assert "{\\fonttbl{\\f0\\fnil\\fcharset0 Arial;}}" in one
     # the header's document defaults all name the one family (#1110)
     assert "\\adeff0\\stshfdbch0\\stshfloch0\\stshfhich0\\stshfbi0\\uc1" in one
-    assert "\\dbch" not in one
+    # (the style sheet's Normal style names it per slot, R #1224; no run does)
+    runs = "\n".join(x for x in one.split("\n") if not x.startswith("{\\stylesheet"))
+    assert "\\dbch" not in runs
     assert "\\ql\\li0\\ri0 1\\cell" in one
     latin = _render(rr.rtf_document(font_table=[{"name": {"latin": "Arial"}}]).rtf_tables(_tb()))
     assert "{\\fonttbl{\\f0\\fnil\\fcharset0 Arial;}}" in latin

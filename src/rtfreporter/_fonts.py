@@ -320,6 +320,46 @@ def header_rtf(header_open: str, m: FontMap) -> str:
     return header_open.replace("\\uc1", extra + "\\uc1", 1)
 
 
+def _default_index(m: FontMap) -> dict:
+    """The font-table index of the family the document default gives each
+    slot: for a default of one family, its own index in all four."""
+    keys = font_spec_keys(m.default, m.charsets)
+    return {s: m[keys[k % len(keys)]] for k, s in enumerate(FONT_SLOTS)}
+
+
+_EA_LCID = {128: 1041, 134: 2052, 136: 1028, 129: 1042}
+
+
+def _ea_lcid(key, charsets: dict):
+    """The LCID of the East Asian language a font-table entry is written for:
+    the charset its name is written in, else that of a known East Asian
+    family given by its Latin name (MS Mincho); None for any other."""
+    if key is None:
+        return None
+    name, charset = split_font_key(key)
+    cs = font_name_rtf(name, charset, charsets.get("east_asian", 0) or 0)[0]
+    if cs not in _EA_LCID:
+        cs = next((v[0] for v in _CJK_KNOWN.values() if v[1] == name), 0)
+    return _EA_LCID.get(cs)
+
+
+def stylesheet_rtf(m: FontMap, fs_cmd: str) -> str:
+    """The RTF style sheet: one Normal style naming the document default's
+    fonts in Word's run form (complex, size, languages, then high-ANSI, East
+    Asian and last the latin font) and the document's size, so a paragraph
+    mark that names no font (the last one) takes them instead of Word's own
+    Normal.  ``\\langfe`` only when the East Asian font has a language."""
+    i = _default_index(m)
+    lang = m.lcids["latin"] if m.lcids["latin"] is not None else 1033
+    fe = m.lcids["east_asian"]
+    if fe is None:
+        key = next((k for k, v in m.items() if v == i["east_asian"]), None)
+        fe = _ea_lcid(key, m.charsets)
+    langfe = "" if fe is None else f"\\langfe{fe}"
+    return (f"{{\\stylesheet{{\\ql\\li0\\ri0\\af{i['complex']}{fs_cmd}\\lang{lang}{langfe}"
+            f"\\hich\\af{i['hansi']}\\dbch\\af{i['east_asian']}\\loch\\f{i['latin']} Normal;}}}}")
+
+
 def f_cmd_for(font, m) -> str:
     """The font words an element needs: ``""`` for the document default in a
     document of single families (index 0), so an element that asks for

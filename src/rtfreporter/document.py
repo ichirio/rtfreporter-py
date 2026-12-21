@@ -1699,6 +1699,7 @@ def _generate(report: _Report) -> str:
         F.header_rtf(C.RTF_HEADER_OPEN, font_index_map),
         F.font_table_rtf(doc_fonts, font_index_map.charsets["east_asian"]),
         color_table_str,
+        F.stylesheet_rtf(font_index_map, f"\\fs{int(fmt.font_size_half_points)}"),
         C.PAGE_SETTINGS_TEMPLATE.format(
             width_twips=geo["width_twips"],
             height_twips=geo["height_twips"],

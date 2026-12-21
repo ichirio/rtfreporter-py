@@ -178,6 +178,47 @@ def test_one_family_default_writes_the_document_font_words(options):
                      "\\stshfloch0\\stshfhich0\\stshfbi0\\deflangfe1041\\uc1")
 
 
+def test_normal_style_names_the_default_fonts():
+    """FT-DC6809 [FR-DC393]: the style sheet's Normal style names the
+    document default's fonts, ending in the latin font (R #1224)."""
+    def lines(doc):
+        return p5_out(doc).split("\n")
+
+    def ss(ls):
+        return [x for x in ls if x.startswith("{\\stylesheet")][0]
+
+    pre = "{\\stylesheet{\\ql\\li0\\ri0"
+    # one latin font: its index in every slot, no \\langfe; right after the
+    # colour table
+    ls = lines(rr.rtf_document(font_table=[{"name": "Courier New"}]).rtf_tables(rr.rtftable(JA_DF)))
+    assert ss(ls) == pre + "\\af0\\fs18\\lang1033\\hich\\af0\\dbch\\af0\\loch\\f0 Normal;}}"
+    k = [n for n, x in enumerate(ls) if x.startswith("{\\colortbl")][0]
+    assert ls[k + 1].startswith("{\\stylesheet")
+    # the document's size
+    ls = lines(rr.rtf_document(font_table=[{"name": "Courier New"}],
+                               style=rr.rtf_style(font_size_half_points=20))
+               .rtf_tables(rr.rtftable(JA_DF)))
+    assert "\\af0\\fs20\\lang1033" in ss(ls)
+    # a latin and an East Asian font, tagged ja
+    ls = lines(rr.rtf_document(font_table=[{"name": JA}], font_lang={"east_asian": "ja"})
+               .rtf_tables(rr.rtftable(JA_DF)))
+    assert ss(ls) == (pre + "\\af0\\fs18\\lang1033\\langfe1041\\hich\\af0\\dbch\\af1"
+                      "\\loch\\f0 Normal;}}")
+    # without font_lang the family's own language (a known Japanese family)
+    ls = lines(rr.rtf_document(font_table=[{"name": JA}]).rtf_tables(rr.rtftable(JA_DF)))
+    assert "\\lang1033\\langfe1041\\hich\\af0\\dbch\\af1\\loch\\f0" in ss(ls)
+    # four slots
+    four = {"latin": "Arial", "east_asian": "MS Gothic", "complex": "Arial Unicode",
+            "hansi": "Calibri"}
+    ls = lines(rr.rtf_document(font_table=[{"name": four}]).rtf_tables(rr.rtftable(JA_DF)))
+    assert ss(ls) == (pre + "\\af3\\fs18\\lang1033\\langfe1041\\hich\\af1\\dbch\\af2"
+                      "\\loch\\f0 Normal;}}")
+    # a single Japanese font: that font in every slot, with \\langfe1041
+    ls = lines(rr.rtf_document(font_table=[{"name": "ＭＳ 明朝"}]).rtf_tables(rr.rtftable(JA_DF)))
+    assert ss(ls) == (pre + "\\af0\\fs18\\lang1033\\langfe1041\\hich\\af0\\dbch\\af0"
+                      "\\loch\\f0 Normal;}}")
+
+
 def test_options_set_the_slotted_default(options):
     options(font=JA, font_lang={"east_asian": "ja"})
     assert p5_out(rr.rtf_document().rtf_tables(rr.rtftable(JA_DF))) == p5_golden(N, "options")

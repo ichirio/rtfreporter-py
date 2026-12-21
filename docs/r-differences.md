@@ -178,6 +178,12 @@ embedded in the RTF differ.  Everything around the picture -- the page, the
 titles, the footnotes, the picture's size and placement -- is R's byte for
 byte; the parity tests compare figure reports with the picture data masked.
 
+## R features newer than this release
+
+R 0.9.1's band-wrap message (#1207: a page band line that may wrap on a full
+page is said once, with how much to lower `max_rows`) is not in 0.8.x; it
+comes with the next port.
+
 ## Everything else matches R
 
 The module-level functions (`rtf_document`, `rtf_tables`, `rtf_header`,
