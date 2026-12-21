@@ -1,5 +1,7 @@
 # rtfreporter <img src="https://ichirio.github.io/rtfreporter-py/assets/logo.svg" align="right" height="120" alt="rtfreporter logo — a clinical TFL page" />
 
+[![PyPI version](https://img.shields.io/pypi/v/rtfreporter.svg)](https://pypi.org/project/rtfreporter/)
+
 **A Python toolkit for clinical RTF Tables, Listings and Figures (TLFs).**
 
 Most data frames, table objects and plots become a paginated RTF report through
@@ -32,6 +34,9 @@ same arguments, same output.
 pip install rtfreporter          # core (no hard dependencies)
 pip install "rtfreporter[all]"   # + pandas, polars, great_tables
 ```
+
+The R package: [GitHub](https://github.com/ichirio/rtfreporter),
+[documentation](https://ichirio.github.io/rtfreporter/).
 
 ## Quickstart
 
