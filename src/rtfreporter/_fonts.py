@@ -296,25 +296,27 @@ _LANG = ("\\lang", "\\langnp")
 
 
 def header_rtf(header_open: str, m: FontMap) -> str:
-    """The RTF header with what a slotted default adds (``\\adeff``, the
-    style-sheet defaults per class) and the document languages."""
-    extra = ""
-    if is_slotted(m.default):
-        r = resolve_slots(m.default)
+    """The RTF header with the default font's document words and the document
+    languages.  The five font words (``\\adeff`` and the style-sheet defaults
+    per class, ``\\stshfdbch`` / ``\\stshfloch`` / ``\\stshfhich`` /
+    ``\\stshfbi``) are written for every document, each the index of the font
+    the default gives that class: for a default of one family that is its own
+    index (0) in all five.  Without them Word takes its own East Asian default
+    for text that names no font, such as the final paragraph mark."""
+    # one key for a default of one family (every class), else one per slot
+    keys = font_spec_keys(m.default, m.charsets)
 
-        def i(s):
-            return m[font_entry_key(r[s], m.charsets[s])]
+    def i(s):
+        return m[keys[FONT_SLOTS.index(s) % len(keys)]]
 
-        extra = (f"\\adeff{i('complex')}\\stshfdbch{i('east_asian')}\\stshfloch{i('latin')}"
-                 f"\\stshfhich{i('hansi')}\\stshfbi{i('complex')}")
+    extra = (f"\\adeff{i('complex')}\\stshfdbch{i('east_asian')}\\stshfloch{i('latin')}"
+             f"\\stshfhich{i('hansi')}\\stshfbi{i('complex')}")
     if m.lcids["latin"] is not None:
         header_open = header_open.replace("\\deflang1033", f"\\deflang{m.lcids['latin']}", 1)
     if m.lcids["east_asian"] is not None:
         extra += f"\\deflangfe{m.lcids['east_asian']}"
     if m.lcids["complex"] is not None:
         extra += f"\\adeflang{m.lcids['complex']}"
-    if not extra:
-        return header_open
     return header_open.replace("\\uc1", extra + "\\uc1", 1)
 
 

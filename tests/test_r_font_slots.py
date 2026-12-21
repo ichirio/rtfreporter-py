@@ -138,6 +138,46 @@ def test_document_as_r(id, doc):
     assert p5_out(doc()) == p5_golden(N, id)
 
 
+def _head(doc):
+    out = p5_out(doc)
+    return out.split("\n", 1)[0], out[out.index("{\\fonttbl"):].split("\n", 1)[0]
+
+
+def test_one_family_default_writes_the_document_font_words(options):
+    """FT-DC6806 [FR-DC390]: a document font without slots writes \\adeff and
+    the four \\stshf words with its own index; a slotted document's header is
+    unchanged (#1110)."""
+    head0 = ("{\\rtf1\\ansi\\ansicpg1252\\deff0\\deflang1033"
+             "\\adeff0\\stshfdbch0\\stshfloch0\\stshfhich0\\stshfbi0")
+    one = rr.rtf_document(font_table=[{"name": "Courier New"}]).rtf_tables(rr.rtftable(JA_DF))
+    first, tbl = _head(one)
+    assert tbl.startswith("{\\fonttbl{\\f0\\fnil\\fcharset0 Courier New;}}")
+    assert first == head0 + "\\uc1"
+    # a default from the font option is the same
+    options(font="Arial")
+    first, tbl = _head(rr.rtf_document().rtf_tables(rr.rtftable(JA_DF)))
+    assert tbl.startswith("{\\fonttbl{\\f0\\fnil\\fcharset0 Arial;}}")
+    assert first == head0 + "\\uc1"
+    options(font="Courier New")
+    # a second family an element asks for does not move the default's index
+    first, tbl = _head(rr.rtf_titles(one, ["T"], font="Arial"))
+    assert tbl.startswith("{\\fonttbl{\\f0\\fnil\\fcharset0 Courier New;}"
+                          "{\\f1\\fnil\\fcharset0 Arial;}}")
+    assert first == head0 + "\\uc1"
+    # the language words follow the font words, as in a slotted document
+    first, _ = _head(rr.rtf_config(one, font_lang={"east_asian": "ja", "complex": "ar"}))
+    assert first == head0 + "\\deflangfe1041\\adeflang1025\\uc1"
+    # a slotted default: the header it wrote before, byte for byte
+    four = {"latin": "Arial", "east_asian": "MS Gothic", "complex": "Arial", "hansi": "Calibri"}
+    first, _ = _head(rr.rtf_document(font_table=[{"name": four}]).rtf_tables(rr.rtftable(JA_DF)))
+    assert first == ("{\\rtf1\\ansi\\ansicpg1252\\deff0\\deflang1033\\adeff0\\stshfdbch2"
+                     "\\stshfloch0\\stshfhich1\\stshfbi0\\uc1")
+    first, _ = _head(rr.rtf_document(font_table=[{"name": JA}], font_lang={"east_asian": "ja"})
+                     .rtf_tables(rr.rtftable(JA_DF)))
+    assert first == ("{\\rtf1\\ansi\\ansicpg1252\\deff0\\deflang1033\\adeff0\\stshfdbch1"
+                     "\\stshfloch0\\stshfhich0\\stshfbi0\\deflangfe1041\\uc1")
+
+
 def test_options_set_the_slotted_default(options):
     options(font=JA, font_lang={"east_asian": "ja"})
     assert p5_out(rr.rtf_document().rtf_tables(rr.rtftable(JA_DF))) == p5_golden(N, "options")

@@ -41,7 +41,8 @@ def test_page_option_read_when_the_document_is_made(name, value, line):
 
 def test_font_lang_option_read_when_the_document_is_made():
     x = _made_with(font_lang={"east_asian": "ja"})
-    assert x[0] == "{\\rtf1\\ansi\\ansicpg1252\\deff0\\deflang1033\\deflangfe1041\\uc1"
+    assert x[0] == ("{\\rtf1\\ansi\\ansicpg1252\\deff0\\deflang1033"
+                    "\\adeff0\\stshfdbch0\\stshfloch0\\stshfhich0\\stshfbi0\\deflangfe1041\\uc1")
 
 
 def test_listing_width_with_no_page_takes_the_margin_options():

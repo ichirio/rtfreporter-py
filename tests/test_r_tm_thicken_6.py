@@ -100,7 +100,8 @@ def test_font_table_slot_names():
     assert "\\rtlch\\af0\\ltrch\\hich\\af1\\dbch\\af2\\loch\\f0 1\\cell" in cell[0]
     one = _render(rr.rtf_document(font_table=[{"name": "Arial"}]).rtf_tables(_tb()))
     assert "{\\fonttbl{\\f0\\fnil\\fcharset0 Arial;}}" in one
-    assert "\\adeff" not in one
+    # the header's document defaults all name the one family (#1110)
+    assert "\\adeff0\\stshfdbch0\\stshfloch0\\stshfhich0\\stshfbi0\\uc1" in one
     assert "\\dbch" not in one
     assert "\\ql\\li0\\ri0 1\\cell" in one
     latin = _render(rr.rtf_document(font_table=[{"name": {"latin": "Arial"}}]).rtf_tables(_tb()))
