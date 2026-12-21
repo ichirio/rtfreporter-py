@@ -28,6 +28,7 @@ import warnings
 from dataclasses import dataclass, field, replace
 
 from . import _commands as C
+from ._rtext import match_arg
 
 _HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -47,7 +48,7 @@ def _check_color(color: str | None) -> None:
         return
     if not isinstance(color, str) or not _HEX_RE.match(color):
         raise ValueError(
-            "`color` must be None or a 6-digit hex string (e.g. '#FF0000')."
+            '`color` must be None or a 6-digit hex color string (e.g. "#FF0000").'
         )
 
 
@@ -93,6 +94,17 @@ class BorderSide:
         if self.style != "none" and self.width < 1:
             raise ValueError("`width` must be a positive integer (twips).")
         _check_color(self.color)
+
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_border_line>)`` writes."""
+        col = f", color={self.color}" if self.color is not None else ""
+        return f"<rtf_border_line: {self.style}, {self.width} twips{col}>"
+
+    def plot(self, ax=None):
+        """A swatch of the line (R ``plot.rtf_border_line()``). Needs matplotlib; returns the Axes."""
+        from ._print import plot_border_side
+
+        return plot_border_side(self, ax=ax)
 
 
 def as_border_side(x, arg: str) -> BorderSide | None:
@@ -162,6 +174,26 @@ class Border:
     def is_empty(self) -> bool:
         return all(getattr(self, slot) is None for slot in BORDER_SLOTS)
 
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_border>)`` writes: inside_h / inside_v only
+        when set."""
+        out = ["<rtf_border>"]
+        for slot in BORDER_SLOTS:
+            v = getattr(self, slot)
+            if v is None:
+                if slot not in ("inside_h", "inside_v"):
+                    out.append(f"  {slot:<8s}: none")
+            else:
+                col = f", color={v.color}" if v.color is not None else ""
+                out.append(f"  {slot:<8s}: {v.style}, {v.width} twips{col}")
+        return "\n".join(out)
+
+    def plot(self, ax=None):
+        """Which edges carry a border (R ``plot.rtf_border()``). Needs matplotlib; returns the Axes."""
+        from ._print import plot_border
+
+        return plot_border(self, ax=ax)
+
 
 @dataclass(frozen=True)
 class TableBorder:
@@ -182,6 +214,41 @@ class TableBorder:
     outer: Border | None = None
     inside_h: BorderSide | None = None
     inside_v: BorderSide | None = None
+    #: the frame's own top / bottom edges, kept by expand_table_border() for
+    #: the renderer (R ``tb$frame``, #869): a leading / trailing blank row is
+    #: inside the frame and takes the edge the frame put on the first / last row
+    frame: Border | None = field(default=None, compare=False, repr=False)
+
+    def __str__(self) -> str:
+        """What R's ``print(<rtf_table_border>)`` writes."""
+        out = ["<rtf_table_border>"]
+        for zone in TABLE_BORDER_ZONES:
+            b = getattr(self, zone)
+            if b is None:
+                out.append(f"  {zone:<10s}: none")
+                continue
+            sides = []
+            for slot in BORDER_SLOTS:
+                v = getattr(b, slot)
+                sides.append("none" if v is None else f"{v.style}/{v.width}"
+                             + (f"/{v.color}" if v.color is not None else ""))
+            extra = (f" IH={sides[4]} IV={sides[5]}"
+                     if sides[4] != "none" or sides[5] != "none" else "")
+            out.append(f"  {zone:<10s}: T={sides[0]} B={sides[1]} L={sides[2]} "
+                       f"R={sides[3]}{extra}")
+        if self.outer is not None:
+            out.append("  outer     : <rtf_border>")
+        for nm in ("inside_h", "inside_v"):
+            v = getattr(self, nm)
+            if v is not None:
+                out.append(f"  {nm:<10s}: {v.style}, {v.width} twips")
+        return "\n".join(out)
+
+    def plot(self, ax=None):
+        """Which zone gives which border (R ``plot.rtf_table_border()``). Needs matplotlib; returns the Axes."""
+        from ._print import plot_table_border
+
+        return plot_table_border(self, ax=ax)
 
 
 # -- Constructors -------------------------------------------------------------
@@ -193,6 +260,7 @@ def rtf_border_line(style: str = "single", width: int = 15, color: str | None = 
     It describes one line, used for any edge (``rtf_border(top=...)``,
     ``inside_h=...``), hence the name (R ``rtf_border_line()``).
     """
+    style = match_arg(style, (*C.VALID_BORDER_STYLES, "none"), "style")
     return BorderSide(style, width, color)
 
 
@@ -236,7 +304,7 @@ def _rtf_border_tfl(style: str = "single", width: int = 15, color: str | None = 
     """The preset itself, for ``border="tfl"`` and ``rtf_table_style_tfl()``:
     a top rule on the topmost header row and a bottom rule on the bottommost
     header row, no data-area borders."""
-    s = BorderSide(style, width, color)
+    s = rtf_border_line(style, width, color)
     return _rtf_table_border(header=Border(top=s, bottom=s))
 
 
@@ -329,12 +397,40 @@ def normalize_table_border(spec) -> TableBorder | None:
     if isinstance(spec, str):
         if spec == "tfl":
             return _rtf_border_tfl()
-        raise ValueError(f"Unknown border preset {spec!r}; use 'tfl' or 'none'.")
+        raise ValueError(_BORDER_MSG)
     if isinstance(spec, TableBorder):
         return spec
     if isinstance(spec, Border):
         return _rtf_table_border(outer=spec, inside_h=spec.inside_h, inside_v=spec.inside_v)
-    raise TypeError("`border` must be 'tfl'/'none', a TableBorder, or a Border.")
+    if hasattr(spec, "border_header") and hasattr(spec, "border_last_row"):
+        # an rtf_table_style(): its border zones (R .style_to_table_border())
+        return spec.border
+    if isinstance(spec, dict):
+        return _plain_dict_to_table_border(spec)
+    raise TypeError(_BORDER_MSG)
+
+
+_BORDER_MSG = ('`border` must be "tfl", "none", None, a TableBorder, an '
+               "rtf_table_style(), an rtf_border(), or a dict of zones.")
+
+
+def _plain_dict_to_table_border(spec: dict) -> TableBorder:
+    """A plain dict of zones (R ``.plain_list_to_table_border()``):
+    ``{"header": {"top": "single", "bottom": "double", "width": 15}, ...}``.
+    Each zone names its sides' line styles (``"none"`` / ``""`` draws none)
+    and one ``width``; keys other than the five zones are ignored."""
+    zones = {}
+    for zone in TABLE_BORDER_ZONES:
+        z = spec.get(zone)
+        if not z:
+            continue
+        width = int(z.get("width") if z.get("width") is not None else 15)
+        sides = {side: rtf_border_line(z[side], width)
+                 for side in ("top", "bottom", "left", "right")
+                 if z.get(side) is not None and z[side] not in ("none", "")}
+        if sides:
+            zones[zone] = rtf_border(**sides)
+    return TableBorder(**zones)
 
 
 def expand_table_border(tb: TableBorder | None, has_header: bool = True) -> TableBorder | None:
@@ -394,7 +490,13 @@ def expand_table_border(tb: TableBorder | None, has_header: bool = True) -> Tabl
         base["header"] = merge_border(base["header"], Border(bottom=ih))
 
     zones = {z: merge_border(base[z], getattr(tb, z)) for z in TABLE_BORDER_ZONES}
-    return TableBorder(**zones)
+    # The frame's own top and bottom edges, kept for the renderer (R #869):
+    # only the edge the frame put there moves onto a leading / trailing blank
+    # row; one a zone set or erased on its own stays where it is.
+    frame = None
+    if outer is not None and (outer.top is not None or outer.bottom is not None):
+        frame = Border(top=outer.top, bottom=outer.bottom)
+    return TableBorder(**zones, frame=frame)
 
 
 def cell_edge_border(b: Border | None, j: int, n: int) -> Border | None:

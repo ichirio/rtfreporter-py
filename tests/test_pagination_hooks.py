@@ -44,10 +44,10 @@ def test_as_rtftables_split_none_one_page():
 
 
 def test_as_rtftables_split_rows():
-    """`split_rows` cuts once at position 2; `max_rows` would size pages."""
+    """`split_rows` are cut positions, not a page size (R)."""
     pages = rr.as_rtftables(_df(), split="rows", split_rows=2)
     assert [len(p.rows) for p in pages] == [2, 4]
-    sized = rr.as_rtftables(_df(), split="rows", max_rows=2)
+    sized = rr.as_rtftables(_df(), split="rows", split_rows=[2, 4])
     assert [len(p.rows) for p in sized] == [2, 2, 2]
 
 
@@ -63,7 +63,7 @@ def test_as_rtftables_split_group_force():
 
 
 def test_as_rtftables_split_unknown_strategy():
-    with pytest.raises(ValueError, match="Unknown split"):
+    with pytest.raises(ValueError, match="`split` should be one of"):
         rr.as_rtftables(_df(), split="nonsense")
 
 
@@ -205,7 +205,8 @@ def test_add_cont_label_custom_suffix_and_col():
     fr = rr.add_cont_label(
         Frame(["a", "b"], [[1, 2]]), "G", cont_label=" [more]", col=1
     )
-    assert fr.rows[0] == ["", "G [more]"]
+    # R: NA in a column that is not character (column a holds a number)
+    assert fr.rows[0] == [None, "G [more]"]
 
 
 def test_add_cont_label_requires_string_label():

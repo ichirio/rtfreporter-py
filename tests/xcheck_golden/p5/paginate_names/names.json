@@ -1,0 +1,8 @@
+{
+  "group_col": ["Wk1", "Wk2", "Wk4"],
+  "group_rows": [2, 3, 1],
+  "indent": ["Demographics", "Vital signs", "Lab values"],
+  "forced": ["Wk1...1", "Wk1...2", "Wk1...3", "Wk1...4"],
+  "forced_base": ["Wk1", "Wk1", "Wk1", "Wk1"],
+  "forced_rows": [3, 3, 2, 3]
+}

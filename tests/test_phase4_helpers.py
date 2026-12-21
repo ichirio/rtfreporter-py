@@ -115,9 +115,14 @@ def test_stub_cols_group_summary_empty_leaf():
     assert fr.rows[0] == ["Cardiac", "4"]  # summary folded onto label row
 
 
-def test_stub_cols_requires_two_vars():
-    with pytest.raises(ValueError, match="at least two"):
-        rr.stub_cols({"a": ["x"], "n": ["1"]}, vars=["a"])
+def test_stub_cols_one_var_is_the_column_itself():
+    # R: one column has nothing to fold
+    assert rr.stub_cols({"a": ["x"], "n": ["1"]}, vars=["a"]).rows == [["x", "1"]]
+
+
+def test_stub_cols_of_one_var_is_the_column_first():
+    fr = rr.stub_cols({"n": ["1"], "a": ["x"]}, vars=["a"])
+    assert fr.column_names == ["a", "n"] and fr.rows == [["x", "1"]]
 
 
 def test_stub_cols_feeds_rtftable():
@@ -209,14 +214,14 @@ def test_add_header_row_top_and_copy():
 def test_collapse_repeats_table():
     tbl = rr.rtftable({"grp": ["A", "A", "B"], "v": [1, 2, 3]})
     out = rr.collapse_repeats(tbl, ["grp"])
-    assert [r[0] for r in out.rows] == ["A", "", "B"]
+    assert [r[0] for r in out.rows] == ["A", None, "B"]  # R: NA
 
 
 def test_collapse_repeats_pages_independent():
     pages = rr.as_rtftables({"grp": ["A", "A", "A", "A"], "v": [1, 2, 3, 4]},
                             split="rows", split_rows=2)
     out = rr.collapse_repeats(pages, ["grp"])
-    assert [r[0] for r in out[0].rows] == ["A", ""]
+    assert [r[0] for r in out[0].rows] == ["A", None]
     assert out[1].rows[0][0] == "A"  # run restarts per page
 
 
@@ -227,7 +232,7 @@ def test_combine_sections_names_first_page():
     dm = rr.as_rtftables({"C": ["Age"], "V": ["75"]})
     ae = rr.as_rtftables({"C": ["a", "b", "c"], "V": [1, 2, 3]}, split="rows", split_rows=2)
     sec = rr.combine_sections(Demographics=dm, AdverseEvents=ae)
-    assert [t.name for t in sec] == ["Demographics", "AdverseEvents", None]
+    assert [t.name for t in sec] == ["Demographics", "AdverseEvents", ""]
 
 
 def test_combine_sections_rejects_non_table():

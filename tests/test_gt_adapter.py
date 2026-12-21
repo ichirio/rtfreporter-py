@@ -61,7 +61,7 @@ def test_resolve_meta_tokens_variants():
 
 
 def test_resolve_meta_tokens_rejects_unknown():
-    with pytest.raises(ValueError, match="Unknown gt read_meta token"):
+    with pytest.raises(ValueError, match="Unknown gt `read_meta` token"):
         resolve_meta_tokens(["nope"], GT_META_TOKENS, "gt")
 
 
@@ -155,10 +155,10 @@ def test_row_groups_as_indented_stub(base_df):
     t = GT(base_df, rowname_col="lbl", groupname_col="grp")
     tbl = rr.as_rtftable(t)
     stub = [r[0] for r in tbl.rows]
-    # Group label rows are un-indented; children indented by stub_indent (4).
-    assert stub == ["A", "    x", "    y", "B", "    z"]
-    # Group-label rows blank their non-stub cells.
-    assert tbl.rows[0][1:] == [None, None]
+    # Group label rows are un-indented; children by two no-break spaces (R).
+    assert stub == ["A", "\u00a0\u00a0x", "\u00a0\u00a0y", "B", "\u00a0\u00a0z"]
+    # Group-label rows blank their non-stub cells ("", as R; not missing).
+    assert tbl.rows[0][1:] == ["", ""]
 
 
 def test_row_groups_preserve_group_order():
@@ -166,7 +166,7 @@ def test_row_groups_preserve_group_order():
     t = GT(df, rowname_col="lbl", groupname_col="grp")
     tbl = rr.as_rtftable(t)
     stub = [r[0] for r in tbl.rows]
-    assert stub == ["B", "    w", "    y", "A", "    x"]
+    assert stub == ["B", "\u00a0\u00a0w", "\u00a0\u00a0y", "A", "\u00a0\u00a0x"]
 
 
 # -- tab_style: text ----------------------------------------------------------
@@ -340,7 +340,7 @@ def test_read_meta_false_clean_body_only(base_df):
     )
     tbl = rr.as_rtftable(t, read_meta=False)
     # Body still reshaped (groups -> indented stub), but no metadata channels.
-    assert [r[0] for r in tbl.rows] == ["A", "    x", "    y", "B", "    z"]
+    assert [r[0] for r in tbl.rows] == ["A", "\u00a0\u00a0x", "\u00a0\u00a0y", "B", "\u00a0\u00a0z"]
     assert tbl.titles is None
     assert tbl.cell_styles is None
     assert all(h.kind == "labels" for h in tbl.col_header)
@@ -428,3 +428,15 @@ def test_footnote_marks_off_without_token(base_df):
     tbl = rr.as_rtftable(t, read_meta=tokens)
     assert tbl.footnotes == ["a note"]
     assert tbl.rows[0][2] == "1"
+
+
+def test_grand_summary_rows_on_top_go_first():
+    # side="top": the grand summary is printed above the body, as great_tables
+    # prints it in its HTML (and R .gt_insert_summary_rows())
+    df = pd.DataFrame({"id": ["a", "b"], "x": [1, 2]})
+    t = (GT(df, rowname_col="id")
+         .tab_style(style=style.text(weight="bold"), locations=loc.body(columns="x", rows=[1]))
+         .grand_summary_rows(fns={"All": lambda d: d[["x"]].sum()}, side="top"))
+    tbl = rr.as_rtftable(t)
+    assert [r[0] for r in tbl.rows] == ["All", "a", "b"]
+    assert tbl.cell_styles[2]["bold"][1] is True  # the body styles move down too

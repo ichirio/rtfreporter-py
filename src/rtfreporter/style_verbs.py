@@ -11,9 +11,12 @@ replacing it, which is where layering happens (R #348).
 
 from __future__ import annotations
 
+import numbers
+import re
 import warnings
 from dataclasses import replace
 
+from ._rtext import as_list, check_col_ref, is_logical, is_vector
 from .borders import (
     TABLE_BORDER_ZONES,
     Border,
@@ -25,68 +28,203 @@ from .table import HeaderRow, RtfTable, SpanCell
 
 _BODY_FIELDS = ("align", "bold", "italic", "underline", "indent_twips", "color",
                 "background", "border")
-_HEADER_FIELDS = ("header_align", "header_bold", "header_italic", "header_background")
+_HEADER_FIELDS = ("header_align", "header_bold", "header_italic", "header_background",
+                  "header_color")
 
 
-def _col_indices(tbl: RtfTable, cols) -> list[int]:
+def _col_indices(tbl: RtfTable, cols, verb: str = "style_cols") -> list[int]:
+    """``cols`` (names / 0-based positions / None = all) as positions, with R's
+    messages (R ``.style_resolve_cols()``)."""
     if cols is None:
         return list(range(tbl.ncols))
-    if isinstance(cols, (str, int)):
-        cols = [cols]
+    cols = as_list(cols) if is_vector(cols) else [cols]
+    arg = f"{verb}(cols)"
     out = []
     for c in cols:
+        c = check_col_ref(c, tbl.ncols, f"`{arg}`")
         if isinstance(c, str):
             if c not in tbl.column_names:
-                raise ValueError(f"Unknown column name {c!r}.")
+                raise ValueError(f"`{arg}` column '{c}' not found in the table.")
             out.append(tbl.column_names.index(c))
         else:
-            idx = int(c)
-            if idx < 0 or idx >= tbl.ncols:
-                raise ValueError(f"Column index {idx} out of range.")
-            out.append(idx)
+            if c < 0 or c >= tbl.ncols:
+                raise ValueError(f"`{arg}` index {c} out of range (0..{tbl.ncols - 1}).")
+            out.append(c)
     return out
 
 
 def _check_border(b, verb: str) -> None:
     if b is not None and not isinstance(b, Border):
-        raise TypeError(f"`{verb}(border=)` must be None or an rtf_border() object.")
+        raise TypeError(f"`{verb}(border = )` must be an rtf_border() object.")
 
 
-def style_cols(x: RtfTable, cols=None, **fields) -> RtfTable:
-    """Return a copy with per-column *body* and/or *header* fields updated.
+def _map_pages(x, fun, verb: str, **kw):
+    """The list half of a style verb (R ``.style_map_pages()``): every element
+    must be a table, and the verb is mapped over the pages."""
+    for k, p in enumerate(x):
+        if not isinstance(p, RtfTable):
+            raise TypeError(
+                f"`{verb}()` on a list expects every element to be an rtftable (as "
+                f"returned by as_rtftables()); element {k + 1} is "
+                f"'{type(p).__name__}'.")
+    return [fun(p, **kw) for p in x]
+
+
+_HEX6 = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def _check_color(v, arg: str, verb: str) -> str:
+    """A text colour: one ``"#RRGGBB"`` (R ``.style_check_color()``)."""
+    if not isinstance(v, str) or not _HEX6.match(v):
+        raise ValueError(f'`{verb}({arg} = )` must be NULL or a 6-digit hex colour '
+                         'such as "#7F7F7F".')
+    return v
+
+
+def _fill_color(v, arg: str, verb: str):
+    """A fill colour (R ``.style_fill_color()``): an unknown one is not drawn
+    and warns; ``""`` and NaN are not drawn, silently.  Returns ``None`` when
+    nothing is to be set."""
+    if isinstance(v, float) and v != v:
+        return v
+    if isinstance(v, str) and v == "":
+        return v
+    if not isinstance(v, str) or not _HEX6.match(v):
+        shown = f'"{v}"' if isinstance(v, str) else "this value"
+        warnings.warn(f'`{verb}({arg} = )`: {shown} is not a 6-digit hex colour such '
+                      'as "#7F7F7F", so it is not drawn.', stacklevel=3)
+        return None
+    return v
+
+
+def style_cols(x, cols=None, align=None, bold=None, italic=None, underline=None,
+               indent_twips=None, color=None, background=None, border=None,
+               header_align=None, header_bold=None, header_italic=None,
+               header_background=None, header_color=None):
+    """Return a copy with per-column *body* and/or *header* styling updated
+    (R ``style_cols()``).
 
     Args:
-        x: The source table.
+        x: An :class:`RtfTable`, or a list of pages (each page is styled).
         cols: Column index/name, a list of them, or ``None`` for every column.
-        **fields: Any of the body fields (``align``, ``bold``, ``italic``,
-            ``underline``, ``indent_twips``, ``color``, ``background`` -- the
-            cell fill, ``border``) or header fields (``header_align``,
-            ``header_bold``, ``header_italic``, ``header_background``).  A
-            ``border`` merges side by side onto the column's existing one.
+        align: Body alignment, ``"left"``, ``"center"`` or ``"right"``.
+        bold, italic, underline: Body text decoration, ``True`` / ``False``.
+        indent_twips: Left indent (twips) of the column's body cells.
+        color: Body text colour, ``"#RRGGBB"``.
+        background: Body cell fill, ``"#RRGGBB"``.  Anything else is not drawn
+            and warns.
+        border: An :func:`~rtfreporter.rtf_border`, merged side by side onto
+            the column's existing one.
+        header_align, header_bold, header_italic: Header-label styling for the
+            selected columns.
+        header_background: Fill colour of the selected columns' **header**
+            cells, ``"#RRGGBB"``, kept apart from ``background``.
+        header_color: Text colour of the selected columns' **header** labels,
+            ``"#RRGGBB"``, kept apart from ``color``.
     """
-    unknown = set(fields) - set(_BODY_FIELDS) - set(_HEADER_FIELDS)
-    if unknown:
-        raise ValueError(f"Unknown style field(s): {sorted(unknown)}.")
-    _check_border(fields.get("border"), "style_cols")
+    kw = dict(cols=cols, align=align, bold=bold, italic=italic, underline=underline,
+              indent_twips=indent_twips, color=color, background=background,
+              border=border, header_align=header_align, header_bold=header_bold,
+              header_italic=header_italic, header_background=header_background,
+              header_color=header_color)
+    if isinstance(x, (list, tuple)):
+        return _map_pages(x, style_cols, "style_cols", **kw)
+    cols_idx = _col_indices(x, cols, "style_cols")
+    if align is not None:
+        _check_align(align, "style_cols")
+    if header_align is not None:
+        _check_align(header_align, "style_cols", "header_align")
+    if border is not None and not isinstance(border, Border):
+        raise TypeError("`style_cols(border = )` must be an rtf_border() object.")
+    for arg in ("bold", "italic", "underline", "header_bold", "header_italic"):
+        if kw[arg] is not None:
+            _check_flag(kw[arg], arg, "style_cols")
+    for arg in ("color", "header_color"):
+        if kw[arg] is not None:
+            _check_color(kw[arg], arg, "style_cols")
+    for arg in ("background", "header_background"):
+        if kw[arg] is not None:
+            kw[arg] = _fill_color(kw[arg], arg, "style_cols")
     out = x.copy()
-    for idx in _col_indices(x, cols):
-        new = {k: v for k, v in fields.items() if v is not None}
+    for idx in cols_idx:
+        new = {k: v for k, v in kw.items() if k != "cols" and v is not None}
+        if "indent_twips" in new:
+            new["indent_twips"] = int(new["indent_twips"])
         if "border" in new:
             new["border"] = merge_border(out.col_spec[idx].border, new["border"])
         out.col_spec[idx] = replace(out.col_spec[idx], **new)
+    if out.col_header:
+        out.col_header = _sync_promoted(out.col_header, cols_idx, header_align,
+                                        header_bold, header_italic)
+    if out.col_header_list is not None:
+        out.col_header_list = [_sync_promoted(h, cols_idx, header_align, header_bold,
+                                              header_italic) if h else h
+                               for h in out.col_header_list]
     return out
 
 
 def _check_flag(v, arg: str, verb: str):
-    if not isinstance(v, bool):
-        raise ValueError(f"`{verb}({arg}=)` must be True or False.")
-    return v
+    if not is_logical(v):
+        raise ValueError(f"`{verb}({arg} = )` must be TRUE or FALSE.")
+    return bool(v)
 
 
-def _check_align(a, verb: str):
+def _check_align(a, verb: str, arg: str = "align"):
     if a not in ("left", "center", "right"):
-        raise ValueError(f'`{verb}(align=)` must be "left", "center", or "right".')
+        raise ValueError(f'`{verb}({arg} = )` must be "left", "center", or "right".')
     return a
+
+
+def _body_frame(tbl: RtfTable):
+    """The table's body as a frame for a ``rows=`` function: a pandas
+    DataFrame when pandas is installed, else a dict of column lists."""
+    try:
+        import pandas as pd
+    except ImportError:  # pragma: no cover - depends on the install
+        return {c: [r[j] if j < len(r) else None for r in tbl.rows]
+                for j, c in enumerate(tbl.column_names)}
+    df = pd.DataFrame([list(r) for r in tbl.rows], columns=range(tbl.ncols))
+    df.columns = list(tbl.column_names)
+    return df
+
+
+def _frame_rows(tbl: RtfTable, fn, verb: str) -> list[int] | None:
+    """R's form of ``rows=``: a function called once with the whole body,
+    returning one bool per row (a missing value is not picked, as R's
+    ``NA``).  ``None`` when ``fn`` is not one -- it fails on the frame or
+    returns a single value -- so it is then called per row."""
+    n = tbl.nrows
+    try:
+        v = fn(_body_frame(tbl))
+    except Exception:
+        return None
+    if hasattr(v, "tolist") and not isinstance(v, (bool, str)):
+        v = v.tolist()
+    if not isinstance(v, (list, tuple)):
+        return None
+    if not all(x is None or isinstance(x, bool) or x != x for x in v):
+        return None
+    if len(v) != n:
+        raise ValueError(f"`{verb}(rows=)` predicate must return a list of bools of length "
+                         f"the number of body rows ({n}); got one of length {len(v)}.")
+    return [i for i, x in enumerate(v) if x is True]
+
+
+def _called_rows(tbl: RtfTable, fn, verb: str) -> list[int]:
+    """The rows a ``rows=`` function picks: called with the body, else with
+    each row as a dict."""
+    hit = _frame_rows(tbl, fn, verb)
+    if hit is not None:
+        return hit
+    out = []
+    for i, r in enumerate(tbl.rows):
+        v = fn(dict(zip(tbl.column_names, r, strict=False)))
+        if not isinstance(v, bool):
+            raise ValueError(f"`{verb}(rows=)` predicate must return True or False; "
+                             f"got {type(v).__name__}.")
+        if v:
+            out.append(i)
+    return out
 
 
 def _resolve_rows(tbl: RtfTable, rows, verb: str) -> list[int]:
@@ -97,22 +235,19 @@ def _resolve_rows(tbl: RtfTable, rows, verb: str) -> list[int]:
     if rows is None:
         return list(range(n))
     if callable(rows):
-        out = []
-        for i, r in enumerate(tbl.rows):
-            v = rows(dict(zip(tbl.column_names, r, strict=False)))
-            if not isinstance(v, bool):
-                raise ValueError(f"`{verb}(rows=)` predicate must return True or False; "
-                                 f"got {type(v).__name__}.")
-            if v:
-                out.append(i)
+        # a table of several data frames calls it with each (R)
+        out, off = [], 0
+        for sec in tbl.sections():
+            out += [off + i for i in _called_rows(sec, rows, verb)]
+            off += sec.nrows
         return out
-    seq = [rows] if isinstance(rows, (bool, int)) else list(rows)
-    if seq and all(isinstance(v, bool) for v in seq):
+    seq = as_list(rows) if is_vector(rows) else [rows]
+    if seq and all(is_logical(v) for v in seq):
         if len(seq) != n:
             raise ValueError(f"`{verb}(rows=)` list of bools must have length {n} "
                              f"(the number of body rows); got {len(seq)}.")
         return [i for i, v in enumerate(seq) if v]
-    if all(isinstance(v, int) and not isinstance(v, bool) for v in seq):
+    if all(isinstance(v, numbers.Integral) and not is_logical(v) for v in seq):
         if any(v < 0 or v >= n for v in seq):
             raise ValueError(f"`{verb}(rows=)` positions must be in 0..{n - 1}.")
         return [int(v) for v in seq]
@@ -131,10 +266,15 @@ def style_body(x, rows=None, cols=None, bold=None, italic=None, underline=None,
     Args:
         x: An :class:`RtfTable`, or a list of pages.
         rows: ``None`` (every body row), 0-based row positions, a list of bools
-            over the rows, or a predicate called with each row as a dict
-            ``{column: value}``, e.g. ``lambda r: r["Statistic"] == "Mean"``.
-            On a list of pages only ``None`` or a predicate: row positions are
-            ambiguous across pages.
+            over the rows, or a function.  A function is R's: called once
+            with the whole body (a pandas DataFrame; a dict of column lists
+            without pandas), it returns one bool per row, e.g.
+            ``lambda d: d["Statistic"] == "Mean"``.  When it fails on the
+            frame or returns a single bool, it is a predicate instead, called
+            with each row as a dict ``{column: value}`` --
+            ``lambda r: r["Statistic"].startswith("Mean")``.  On a list of
+            pages only ``None`` or a function: row positions are ambiguous
+            across pages.
         cols: Column index / name, a list of them, or ``None`` for every column.
         bold, italic, underline: Text decoration.
         indent_twips: Left indent added to the cell.
@@ -149,18 +289,22 @@ def style_body(x, rows=None, cols=None, bold=None, italic=None, underline=None,
     if isinstance(x, (list, tuple)):
         if rows is not None and not callable(rows):
             raise ValueError(
-                "`style_body()` on a page list cannot take row positions or bools -- "
-                "page-local row numbers are ambiguous across pages.  Use a predicate "
+                "`style_body()` on a page list cannot take integer/logical `rows` -- "
+                "page-local row numbers are ambiguous across pages. Use a predicate "
                 "function (evaluated per page), or style a single page directly.")
-        return [style_body(p, rows=rows, cols=cols, **kw) for p in x]
+        return _map_pages(x, style_body, "style_body", rows=rows, cols=cols, **kw)
     for arg in ("bold", "italic", "underline"):
         if kw[arg] is not None:
             _check_flag(kw[arg], arg, "style_body")
     if align is not None:
         _check_align(align, "style_body")
+    if color is not None:
+        _check_color(color, "color", "style_body")
+    if background is not None:
+        kw["background"] = _fill_color(background, "background", "style_body")
     _check_border(border, "style_body")
     rows_idx = _resolve_rows(x, rows, "style_body")
-    cols_idx = _col_indices(x, cols)
+    cols_idx = _col_indices(x, cols, "style_body")
     if not rows_idx:
         return x
 
@@ -277,8 +421,15 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
     kw = dict(row=row, cols=cols, label=label, border=border, align=align, bold=bold,
               italic=italic, underline=underline)
     if isinstance(x, (list, tuple)):
-        return [style_header(p, **kw) for p in x]
-    if not x.col_header:
+        return _map_pages(x, style_header, "style_header", **kw)
+    if x.is_multi and not x.multi_header_set:
+        # several data frames: each one's header (its column names when it
+        # has none), the first one's the table's (R #1195)
+        x = x.copy()
+        x.col_header_list = [sec.col_header for sec in x.sections()]
+        x.col_header = list(x.col_header_list[0])
+        x.multi_header_set = True
+    if not x.col_header or not x.ncols:
         raise ValueError("`style_header()`: this rtftable has no column header.")
     _check_border(border, "style_header")
     if align is not None:
@@ -286,14 +437,18 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
     for arg, v in (("bold", bold), ("italic", italic), ("underline", underline)):
         if v is not None:
             _check_flag(v, arg, "style_header")
+    if not x.ncols:
+        # no columns: no header to style (R)
+        raise ValueError("`style_header()`: this rtftable has no column header.")
     hdrs = list(x.col_header)
     idx = list(range(len(hdrs))) if row is None else (
         [row] if isinstance(row, int) else list(row))
     if any(not isinstance(i, int) or i < 0 or i >= len(hdrs) for i in idx):
         raise ValueError(f"`style_header(row=)` must be in 0..{len(hdrs) - 1} "
                          "(the header rows, top first).")
-    cols_idx = _col_indices(x, cols)
+    cols_idx = _col_indices(x, cols, "style_header")
     out = x.copy()
+    out.col_header_given = True   # R writes the header it styles onto the table
     n_label_rows = sum(1 for h in hdrs if h.kind == "labels")
     wrote_spec = False
     for ri in idx:
@@ -331,12 +486,18 @@ def style_header(x, row=None, cols=None, label=None, border=None, align=None,
                                            italic, underline)
     if wrote_spec:
         hdrs = _sync_promoted(hdrs, cols_idx, align, bold, italic)
+    if out.col_header_list is not None:
+        # every data frame whose header was the one restyled takes the new
+        # one, and the first always does (R)
+        out.col_header_list = [list(hdrs) if h == x.col_header else h
+                               for h in out.col_header_list]
+        out.col_header_list[0] = list(hdrs)
     out.col_header = hdrs
     return out
 
 
 def style_zone(
-    x: RtfTable,
+    x,
     header: Border | None = None,
     spanning: Border | None = None,
     body: Border | None = None,
@@ -356,11 +517,14 @@ def style_zone(
         "header": header, "spanning": spanning, "body": body,
         "first_row": first_row, "last_row": last_row,
     }
+    if isinstance(x, (list, tuple)):
+        return _map_pages(x, style_zone, "style_zone", **zones)
     zones = {z: b for z, b in zones.items() if b is not None}
     if not zones:
         return x
-    for b in zones.values():
-        _check_border(b, "style_zone")
+    for z, b in zones.items():
+        if not isinstance(b, Border):
+            raise TypeError(f"`style_zone({z} = )` must be an rtf_border() object.")
     warn_old_edge_reading(TableBorder(**zones), ncols=x.ncols, nrows=x.nrows)
     out = x.copy()
     base = out.border or TableBorder()
@@ -399,10 +563,10 @@ def set_decimal_split(x, cols=_COLS_MISSING, ratio=None, decimal_mark: str = "."
             too.
     """
     if isinstance(x, (list, tuple)):
-        return [set_decimal_split(p, cols=cols, ratio=ratio, decimal_mark=decimal_mark,
-                                  pad_chars=pad_chars, min_chars=min_chars,
-                                  max_chars=max_chars, include_compound=include_compound)
-                for p in x]
+        return _map_pages(x, set_decimal_split, "set_decimal_split", cols=cols, ratio=ratio,
+                          decimal_mark=decimal_mark, pad_chars=pad_chars,
+                          min_chars=min_chars, max_chars=max_chars,
+                          include_compound=include_compound)
     if cols is _COLS_MISSING:
         raise ValueError("`set_decimal_split()`: `cols` is required. To clear a previously "
                          "set split, pass `cols=None` explicitly.")
@@ -410,7 +574,7 @@ def set_decimal_split(x, cols=_COLS_MISSING, ratio=None, decimal_mark: str = "."
     if cols is None:
         out.decimal_split = None
         return out
-    cols_idx = _col_indices(x, cols)
+    cols_idx = _col_indices(x, cols, "set_decimal_split")
     if not isinstance(decimal_mark, str) or not decimal_mark:
         raise ValueError("`decimal_mark` must be a single non-empty string.")
     if ratio is not None:
@@ -424,14 +588,22 @@ def set_decimal_split(x, cols=_COLS_MISSING, ratio=None, decimal_mark: str = "."
     def widths(v, arg):
         if v is None:
             return None
-        v = [float(z) for z in v]
-        if len(v) != 2 or any(z < 0 for z in v):
+        try:
+            v = [float(z) for z in v]
+        except (TypeError, ValueError):
+            v = []
+        if len(v) != 2 or any(not z >= 0 for z in v):
             raise ValueError(f"`{arg}` must be two non-negative numbers "
                              "(integer half, decimal half).")
         return v
 
-    if max_chars is not None and not float(max_chars) > 0:
-        raise ValueError("`max_chars` must be a single positive number (or inf).")
+    if max_chars is not None:
+        try:
+            mc_ok = float(max_chars) > 0
+        except (TypeError, ValueError):
+            mc_ok = False
+        if not mc_ok:
+            raise ValueError("`max_chars` must be a single positive number (or inf).")
     out.decimal_split = {
         "cols": [int(c) for c in cols_idx], "ratio": ratio, "decimal_mark": decimal_mark,
         "pad_chars": widths(pad_chars, "pad_chars"), "min_chars": widths(min_chars, "min_chars"),

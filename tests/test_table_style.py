@@ -16,12 +16,12 @@ def test_rtf_table_style_border_property_assembles_zones():
 
 
 def test_rtf_table_style_bad_border_type():
-    with pytest.raises(TypeError, match="Border object"):
+    with pytest.raises(TypeError, match="rtf_border object"):
         rr.rtf_table_style(border_header="not a border")
 
 
 def test_rtf_table_style_bad_align_value():
-    with pytest.raises(ValueError, match="'left', 'center'"):
+    with pytest.raises(ValueError, match='"left", "center"'):
         rr.rtf_table_style(align="middle")
 
 

@@ -43,7 +43,7 @@ def test_add_header_row_page_containing_non_table_raises():
 
 
 def test_add_header_row_bad_position():
-    with pytest.raises(ValueError, match='"top" or "bottom"'):
+    with pytest.raises(ValueError, match='`position` should be one of'):
         rr.add_header_row(_tbl(), ["a", "b", "c", "d"], position="middle")
 
 
@@ -137,7 +137,7 @@ def test_rtf_header_source_round_trips_by_name():
                     for r in back.col_header] == [[(c.start, c.end, c.label, c.bold, c.border)
                                                     for c in r.spans or []]
                                                    for r in t.col_header]
-            assert back.col_header[0].spans[0].align == "right"
+            assert back.col_header[0].spans[1].align == "right"
         assert [c.header_align for c in back.col_spec] == ["left", "right", "right", "right"]
         assert back.border.header == t.border.header
     assert '"g 2": "High"' in src  # a non-identifier name is just a dict key

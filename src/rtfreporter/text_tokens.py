@@ -30,6 +30,9 @@ _BASE = [
     ("{DATETIME}", "run", "render",
      "Date and time the file was written; {DATETIME:<format>} for another format",
      "04OCT2026  10:05"),
+    ("{PAGE_HEADING}", "title", "compose",
+     "A title row of its own, whole: where the page's heading goes "
+     "(the rest of the title block is as written)", "Parameter: ALT (U/L)"),
 ]
 
 
@@ -47,6 +50,13 @@ def rtf_text_tokens(doc=None) -> list[dict]:
       :func:`~rtfreporter.assemble_rtf` joins files.
     * ``when="assemble"``: a slot left empty until
       :func:`~rtfreporter.assemble_rtf` fills it.
+    * ``when="compose"``: put in when the title is composed
+      (:func:`~rtfreporter.rtf_tables`, :func:`~rtfreporter.rtf_titles`), not
+      when the file is written.
+
+    ``{PAGE_HEADING}`` (``kind="title"``) is only a title row's whole text:
+    the row where the page's heading goes (``rtf_tables(auto_title=True)``);
+    it is not filled in a header, a footer or a column header.
 
     ``{DATETIME}`` also takes a format, ``{DATETIME:%Y-%m-%d}`` (strftime
     codes); ``example`` shows one.
@@ -62,7 +72,7 @@ def rtf_text_tokens(doc=None) -> list[dict]:
     Returns:
         A list of dicts (one per token, a table's rows) with the keys
         ``token`` (as written, with its braces), ``kind`` (``"page"``,
-        ``"run"`` or ``"own"``), ``when``, ``description`` and ``example``
+        ``"run"``, ``"title"`` or ``"own"``), ``when``, ``description`` and ``example``
         (what it might print, for a preview).
     """
     from ._run_tokens import _user_tokens

@@ -10,20 +10,26 @@ of ``R/generate_rtfreport.R``.
 
 from __future__ import annotations
 
+import copy
+import inspect
+import numbers
 import os
+import re
 from dataclasses import dataclass, replace
 from typing import Literal
 
 from . import _commands as C
 from . import render as R
 from ._escape import hf_column_tokens, resolve_markup
+from ._fonts import FONT_LANGS as _FONT_LANGS
+from ._rtext import as_list, is_vector
 from ._run_tokens import page_values_context
 from .element_style import element_style, resolve_block_width
 from .figure import Figure, rtfplot
 from .footnote_band import footnote_hf, footnote_rows
 from .header_footer import HeaderFooter, normalize_hf
 from .layout import _layout, _page_values_of, _segment_block_style, _segment_values
-from .page import Page
+from .page import Page, rtf_page
 from .rtf_style import (
     DocDefaults,
     RtfStyle,
@@ -39,39 +45,52 @@ from .table import RtfTable, rtftable
 _NOT_GIVEN = object()
 
 
-def _font_names(font_table) -> list[str] | None:
-    """A font table -- a list of family names, or of ``{"name": ...}`` dicts
-    as R writes it -- as a list of names, first = the document default."""
+def _font_names(font_table) -> list | None:
+    """A font table -- a list of fonts, each a family name, a dict of them per
+    script slot, or a ``{"name": ...}`` dict as R writes it -- as a list of
+    fonts, first = the document default (R ``.font_specs()``)."""
+    from ._fonts import FONT_SLOTS, check_font
+
     if font_table is None:
         return None
     if isinstance(font_table, str):
         font_table = [font_table]
+    if not font_table:
+        raise ValueError(
+            "`font_table` must be a non-empty list of fonts, each a list with a `name`: "
+            "a family name, or a named vector of them per script slot, e.g. "
+            '[{"name": "Arial"}].')
     names = []
     for f in font_table:
-        name = f.get("name") if isinstance(f, dict) else f
-        if not isinstance(name, str):
+        if isinstance(f, dict) and "name" in f and not set(f) & set(FONT_SLOTS):
+            f = f.get("name")
+        if not isinstance(f, (str, dict)):
             raise ValueError("`font_table` must be a list of font family names.")
-        if name:
-            names.append(name)
+        if f == "":
+            continue
+        names.append(check_font(f, "font_table"))
     return names or None
 
-
-#: The languages a font slot can be tagged with (R ``.FONT_LANGS``): the font
-#: table charset its fonts are declared with, and the Windows LCID of the
-#: language control words.
-_FONT_LANGS = {
-    "ja": (128, 1041),
-    "zh-Hans": (134, 2052),
-    "zh-Hant": (136, 1028),
-    "ko": (129, 1042),
-    "ar": (178, 1025),
-    "he": (177, 1037),
-    "en": (0, 1033),
-}
 
 #: The slots ``font_lang`` tags (R ``.FONT_SLOTS`` without ``hansi``, which
 #: takes the ``latin`` language).
 _FONT_LANG_SLOTS = ("latin", "east_asian", "complex")
+
+
+def _check_color_table(x) -> list[str] | None:
+    """``color_table``: "#RRGGBB" colours, a single one as a string (R
+    ``.check_color_table()``)."""
+    if x is None:
+        return None
+    if isinstance(x, str):
+        x = [x]
+    elif is_vector(x):
+        x = as_list(x)
+    if (not isinstance(x, list)
+            or not all(isinstance(c, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", c) for c in x)):
+        raise ValueError("`color_table` must be a character vector of 6-digit hex colours "
+                         'such as "#1F4E79".')
+    return list(x) or None
 
 
 def _check_font_lang(x, arg: str = "font_lang") -> dict[str, str] | None:
@@ -96,40 +115,25 @@ def _check_font_lang(x, arg: str = "font_lang") -> dict[str, str] | None:
     return {s: x[s] for s in _FONT_LANG_SLOTS if s in x}
 
 
-def _font_lang_header(font_lang: dict[str, str] | None) -> str:
-    r"""The RTF header with the document languages ``font_lang`` names (R
-    ``.font_header_rtf()`` for a document whose fonts name no slots):
-    ``\deflang`` takes the latin language, ``\deflangfe`` / ``\adeflang`` the
-    east_asian / complex ones.  An untagged document's header is unchanged."""
-    head = C.RTF_HEADER_OPEN
-    if not font_lang:
-        return head
-    if "latin" in font_lang:
-        lcid = _FONT_LANGS[font_lang["latin"]][1]
-        head = head.replace(r"\deflang1033", rf"\deflang{lcid}", 1)
-    extra = ""
-    if "east_asian" in font_lang:
-        extra += rf"\deflangfe{_FONT_LANGS[font_lang['east_asian']][1]}"
-    if "complex" in font_lang:
-        extra += rf"\adeflang{_FONT_LANGS[font_lang['complex']][1]}"
-    return head.replace(r"\uc1", extra + r"\uc1", 1) if extra else head
+def _collect_fonts(report) -> list:
+    """Every font an element asks for, in R's order (``.collect_report_fonts()``):
+    the title and footnote blocks', each page's first content's, the
+    sections' bands', then a page's later contents' (``page_break=False``)."""
+    def tf(ct):
+        return ct.font if isinstance(ct, RtfTable) else None
 
-
-def _collect_fonts(report) -> list[str]:
-    """Every family the document needs: the declared table first (its first
-    entry is the default), then any family an element asked for (R
-    ``.collect_fonts()`` / ``.collect_report_fonts()``)."""
-    declared = list(report.font_table) if report.font_table else [report.doc_defaults.font]
     wanted = [report.title_style.get("font"), report.footnote_style.get("font")]
     for page in report.pages:
-        for seg in page["segments"]:
-            ct = seg.get("content")
-            if isinstance(ct, RtfTable):
-                wanted.append(ct.font)
+        segs = page["segments"]
+        if segs:
+            wanted.append(tf(segs[0].get("content")))
     for sec in report.sections:
         for band in (sec.get("header"), sec.get("footer")):
             wanted.append(getattr(band, "font", None))
-    return list(dict.fromkeys(declared + [f for f in wanted if f]))
+    for page in report.pages:
+        for seg in page["segments"][1:]:
+            wanted.append(tf(seg.get("content")))
+    return [f for f in wanted if f]
 
 
 @dataclass
@@ -190,9 +194,15 @@ class RtfDocument:
         if file is not None and (not isinstance(file, str) or not file):
             raise ValueError("`file` must be a single string: the RTF file's path.")
 
-        self.page = page or Page()
+        # no page: the page options, read here, when the document is made (R);
+        # a dict: rtf_page() of its settings, as R's named list
+        if page is None:
+            page = rtf_page()
+        self.page = _as_page(page)
         #: The program ``{PROGRAM}`` names (R ``rtf_document(program=)``).
-        self.program = _check_program(program)
+        if program is not None and (not isinstance(program, str) or not program):
+            raise ValueError("`program` must be a single string: the program's path.")
+        self.program = program
         #: The program named when none is said or found (R #566).
         self.program_fallback = _check_program(program_fallback, "program_fallback")
         #: Tokens of one's own, ``{"STUDY": "ABC-123"}`` (R #564).
@@ -201,17 +211,29 @@ class RtfDocument:
         #: The watermark on every page (R ``rtf_document(watermark=)``).
         self.watermark = normalize_watermark(watermark)
         #: The declared fonts, first = the document default (R ``font_table``);
-        #: ``None`` declares the ``font`` option's family alone.
+        #: ``None`` declares the ``font`` option's family alone, read here,
+        #: when the document is made, as R reads it.
         self.font_table = _font_names(font_table)
+        if self.font_table is None:
+            # the font option is the default then: checked as R checks it
+            from ._fonts import check_font
+            from .config import _opt
+
+            check_font(_opt("font"), "rtfreporter_options(font)")
+            self.font_table = _font_names([_opt("font")])
         #: A language per font slot, ``{"east_asian": "ja"}`` (R ``font_lang``);
-        #: ``None`` takes the ``font_lang`` option.
-        self.font_lang = _check_font_lang(font_lang)
+        #: ``None`` takes the ``font_lang`` option, read here (as R reads it)
+        #: and again at render while it is still ``None``.
+        from .config import _opt
+
+        self.font_lang = _check_font_lang(font_lang if font_lang is not None
+                                          else _opt("font_lang"))
         #: The RTF file :func:`generate_rtfreport` writes when it is given no
         #: ``file_path`` (R ``rtf_document(file=)``).
         self.file = file
         #: The document's :func:`~rtfreporter.rtf_style`, or ``None``.
         self.style = check_style_arg(style, "rtf_document")
-        self.color_table = list(color_table) if color_table else None
+        self.color_table = _check_color_table(color_table)
         self._sections: list[dict] = []
         self._pages: list[dict] = []
         #: Block-level style for the title / footnote blocks (R #292 / #296):
@@ -232,6 +254,14 @@ class RtfDocument:
                              label="rtf_document"))
 
     __str__ = __repr__
+
+    def plot(self, max_pages: int = 12):
+        """Page thumbnails: the bands, title, content and footnote of each
+        page (R ``plot.rtf_document()``).  Needs matplotlib; returns the
+        matplotlib Figure."""
+        from ._print import plot_document
+
+        return plot_document(self, max_pages=max_pages)
 
     # -- copy-on-modify ------------------------------------------------------
 
@@ -280,6 +310,12 @@ class RtfDocument:
             from_page: 1-based first page of the section.  ``None`` uses the
                 next page to be added.
         """
+        # a band is an rtf_header() / rtf_footer(), its rows (a list, a dict
+        # or the text) or None (R .check_secinfo())
+        for k, v in (("header", header), ("footer", footer)):
+            if v is not None and not isinstance(v, (HeaderFooter, list, tuple, dict, str)):
+                raise TypeError(f"`{k}` must be an rtf_{k}() or None, not a "
+                                f"{type(v).__name__}.")
         new = self._copy()
         # a section given its page is explicit: it wins that page over an
         # auto section (R #548); one with no page is the running header the
@@ -360,7 +396,7 @@ class RtfDocument:
         import os
 
         if os.path.exists(path) and not overwrite:
-            raise FileExistsError(f"{path!r} already exists. Set overwrite=True.")
+            raise FileExistsError("`file_path` already exists and `overwrite = False`.")
         rtf = self._to_rtf(program=program, program_fallback=program_fallback)
         with open(path, "w", encoding="ascii", newline="\n") as fh:
             fh.write(rtf)
@@ -421,19 +457,37 @@ class RtfDocument:
         """
         sections = [dict(sec) for sec in self._sections]
         base = _auto_section_base(self)
+        # an auto section's footer is the running header's section's (R:
+        # default_sec$footer)
+        default = next((sec for sec in reversed(self._sections) if not sec.get("explicit")),
+                       None)
+        base_footer = default.get("footer") if default else None
+        added = False
         for p in layout_pages:
             auto = p.get("auto_section")
             if auto is None or p["number"] in explicit:
                 continue
             header = _auto_section_header(base, auto["label"], auto["label_align"])
-            footer = None
+            footer = base_footer
             for sec in [sec for sec in sections if sec["from_page"] == p["number"]]:
                 # the running header's own section, with no page of its own to
                 # show on, goes; an inherited footer stays
                 sections.remove(sec)
                 footer = footer or sec.get("footer")
-            sections.append({"header": header, "footer": footer,
-                             "from_page": p["number"], "explicit": False})
+            sec_new = {"header": header, "footer": footer,
+                       "from_page": p["number"], "explicit": False, "auto": True}
+            # and its watermark (R: default_sec$watermark)
+            if default is not None and "watermark" in default:
+                sec_new["watermark"] = default["watermark"]
+            sections.append(sec_new)
+            added = True
+        if added:
+            # R keeps the running header (its "_default" section) only as the
+            # template of the auto sections: once there is one, the running
+            # header is no section of its own, and the first section starts
+            # on page 1 (.resolve_sections()) -- so pages before the first
+            # heading show that heading's band
+            sections = [sec for sec in sections if sec.get("explicit") or sec.get("auto")]
         return sections
 
     def _report(self) -> _Report:
@@ -468,13 +522,53 @@ class RtfDocument:
         )
 
 
+def _as_page(page):
+    """``page`` as a :class:`Page`: R's ``rtf_document(page = )`` takes an
+    ``rtf_page()`` or a named list of its settings (a dict here); a setting
+    left out takes its option, as ``rtf_page()`` gives it."""
+    if page is None or isinstance(page, Page):
+        return page
+    if isinstance(page, dict):
+        # R's named list reads the page.orientation option when the document
+        # is written, and checks it there (.resolve_page_geometry()): the
+        # option's value is kept as it is and checked by Page.geometry()
+        lazy = not any(k in page for k in ("orientation", "width_in", "height_in"))
+        try:
+            pg = rtf_page(**({**page, "orientation": None} if lazy else page))
+        except TypeError:
+            known = inspect.signature(rtf_page).parameters
+            bad = [k for k in page if k not in known]
+            if not bad:   # every setting is known: a TypeError of a value, as it is
+                raise
+            raise ValueError(f"`page` has a setting rtf_page() does not know: "
+                             f"{', '.join(map(str, bad))}.") from None
+        if lazy:
+            from .config import _UNSET, _resolve
+
+            pg.orientation = _resolve(_UNSET, "page.orientation")
+        return pg
+    hint = (f'  For a paper size write page=rtf_page(paper_size="{page}").'
+            if isinstance(page, str) else "")
+    # what it is, in R's words (R .describe_page_arg())
+    if isinstance(page, str):
+        what = f'the string "{page}"'
+    elif is_vector(page):
+        what = "an unnamed list"
+    elif isinstance(page, numbers.Real) and not isinstance(page, bool):
+        what = "a numeric"
+    else:
+        what = f"a {type(page).__name__}"
+    raise ValueError('`page` must be an rtf_page() object or a dict of its settings '
+                     f'(e.g. {{"paper_size": "A4"}}), not {what}.{hint}')
+
+
 # -- functional layer ---------------------------------------------------------
 
 
 def rtf_document(
     font_table=None,
     color_table: list[str] | None = None,
-    page: Page | None = None,
+    page: Page | dict | None = None,
     watermark=None,
     program: str | None = None,
     tokens=None,
@@ -514,6 +608,10 @@ def rtf_document(
             (``program``, the option) and none is found: the last resort,
             e.g. the program a report is to be written to.  Said in a message
             when used.
+        page: The page, an :func:`~rtfreporter.rtf_page` or a dict of its
+            settings (R's named list, ``{"paper_size": "letter",
+            "orientation": "landscape"}``): a setting left out takes its
+            option.  ``None`` (default): every setting from the options.
         watermark: A diagonal word behind the page body on every page: an
             :func:`~rtfreporter.rtf_watermark`, or a bare string
             (``"DRAFT"``) for the defaults.  A section can override it
@@ -680,6 +778,8 @@ def _cut_table(tbl: RtfTable, k: int) -> list[RtfTable]:
     """Rows 1..k and k+1..n of a table: the same columns, headers, widths and
     styles; the body rows, their cell styles and the blank rows divided (a
     blank row at the cut is dropped).  R ``.rtftable_cut()``."""
+    if tbl.is_multi:
+        raise ValueError("only a table of one data frame is cut.")
     n = len(tbl.rows)
     if k < 1 or k >= n:
         raise ValueError("the cut is within the rows: 1 to n - 1.")
@@ -723,7 +823,7 @@ def _check_blocks_args(page_break, space_before, n_new: int, fn: str) -> list[bo
     if (not pb or not all(isinstance(v, bool) for v in pb) or len(pb) not in (1, n_new)):
         raise ValueError(f"{fn}(): `page_break` is True or False, one for every "
                          f"page or one each ({n_new}).")
-    if (isinstance(space_before, bool) or not isinstance(space_before, (int, float))
+    if (isinstance(space_before, bool) or not isinstance(space_before, numbers.Real)
             or space_before != space_before or space_before < 0
             or space_before != round(space_before)):
         raise ValueError(f"{fn}(): `space_before` is a whole number of empty "
@@ -785,9 +885,19 @@ def rtf_tables(
     Args:
         doc: The :class:`RtfDocument` to add to.
         tables: A single table input (an :class:`~rtfreporter.RtfTable`, dict of
-            columns, or DataFrame) or a list/tuple of them (one page each).
-        titles, footnotes: A parallel list (one per table) or a single block
-            applied to every table.
+            columns, DataFrame, or great_tables ``GT``) or a list/tuple of
+            them (one page each).  A list of ``GT`` objects is R's
+            ``gt_group``: the pages of one table, a member each.  A
+            dict whose values are tables (or lists of pages, or DataFrames) is
+            R's named list, ``{"A": t1, "B": t2}``: a value of one page is
+            named by its key, which ``auto_title`` / ``auto_section`` print;
+            one of several pages keeps its pages' own names.
+        titles: A parallel list (one per table) or a single block applied to
+            every table.  A title row whose whole text is ``"{PAGE_HEADING}"`` is where
+            ``auto_title`` puts the page's name (the row keeps its own align,
+            bold, ...); a page with no name loses the row.
+        footnotes: As ``titles``: a parallel list (one per table) or a single
+            block applied to every table.
         auto_section: When ``True``, a section opens where the page **name
             changes**; its header is the running header plus a row carrying the
             name.  A page name is a heading, so a run of pages sharing one (the
@@ -863,12 +973,38 @@ def rtf_tables(
         group = [1] * len(items)
         in_group = list(range(1, len(items) + 1))
     else:
-        items = [t if isinstance(t, RtfTable) else rtftable(t) for t in _as_table_list(tables)]
+        # a great_tables GT is its pages (as_rtftables()), and a list of GT
+        # objects is R's gt_group: the pages of one table (R .rtf_content())
+        from .gt_adapter import is_gt
+
+        one_table = (isinstance(tables, (list, tuple)) and bool(tables)
+                     and all(is_gt(t) for t in tables)) or is_gt(tables)
+        if _is_named_contents(tables):
+            items = _named_contents(tables)
+        elif one_table:
+            from .adapters import as_rtftables
+
+            items = as_rtftables(list(tables) if isinstance(tables, tuple) else tables)
+        else:
+            items = []
+            listed = isinstance(tables, (list, tuple)) and not (
+                tables and isinstance(tables[0], dict))
+            for i, t in enumerate(_as_table_list(tables), start=1):
+                if is_gt(t):
+                    from .adapters import as_rtftables
+
+                    items.extend(as_rtftables(t))
+                else:
+                    # an element's error names it (R .rtf_content.list())
+                    items.append(_as_content(t, i if listed else None))
         # An item that is a later page of its table (as_rtftables() marked it)
         # goes on the table before it; any other begins a table of its own.
         group, in_group = [], []
         for it in items:
-            pi = it.page_index if it.page_index is not None and it.page_index > 1 else 1
+            pi = getattr(it, "page_index", None)
+            pi = pi if pi is not None and pi > 1 else 1
+            if one_table and group:
+                pi = in_group[-1] + 1
             if group and pi > 1:
                 group.append(group[-1])
                 in_group.append(in_group[-1] + 1)
@@ -876,8 +1012,8 @@ def rtf_tables(
                 group.append((group[-1] if group else 0) + 1)
                 in_group.append(pi)
     n = len(items)
-    tlist = _broadcast_blocks(titles, n) or [None] * n
-    flist = _broadcast_blocks(footnotes, n) or [None] * n
+    tlist = _broadcast_blocks(titles, n, name="titles") or [None] * n
+    flist = _broadcast_blocks(footnotes, n, name="footnotes") or [None] * n
     # auto_section: the heading a page opens a section with, where the page
     # NAME CHANGES -- a page name is a heading, so consecutive pages that carry
     # the same one are one section of several pages (R #433); an unnamed page
@@ -893,15 +1029,23 @@ def rtf_tables(
                 open_label = str(label)
                 sections[i] = {"label": open_label, "align": section_label_align}
     for i, tbl in enumerate(items):
+        _title_check_marker(tlist[i] if tlist[i] is not None
+                            else getattr(tbl, "titles", None), "rtf_tables()")
+    for i, tbl in enumerate(items):
         # auto_title: the page name as the LAST row of its title block, after
-        # the titles given or carried by the table.
+        # the titles given or carried by the table -- or at the block's
+        # {PAGE_HEADING} row, where it has one.
         label = getattr(tbl, "name", None)
         title = tlist[i]
         if auto_title and label:
             if title is None:
                 title = getattr(tbl, "titles", None)
-            rows = [] if title is None else ([title] if isinstance(title, str) else list(title))
-            tlist[i] = rows + [{"text": str(label), "align": title_label_align}]
+            tlist[i] = _title_place_heading(
+                title, {"text": str(label), "align": title_label_align, "heading": True},
+                "rtf_tables()")
+    # a {PAGE_HEADING} row no heading took (auto_title off, an unnamed
+    # page) is dropped: it never prints
+    tlist = [_title_drop_marker(t) for t in tlist]
     # cont_title: a line under the title of a table's later pages, which
     # rtf_layout() adds -- those of first_rows and of the table's own
     # pagination alike
@@ -972,11 +1116,19 @@ def rtf_figures(
                                    ("render_format", render_format)) if v is not None}
     if not isinstance(doc, RtfDocument):
         raise TypeError("`doc` must be an RtfDocument.")
-    if not isinstance(figures, (list, tuple)):
+    single = not isinstance(figures, (list, tuple))
+    if single:
         figures = [figures]
     n = len(figures)
-    tlist = _broadcast_blocks(titles, n) or [None] * n
-    flist = _broadcast_blocks(footnotes, n) or [None] * n
+    tlist = _broadcast_blocks(titles, n, name="titles", unit="figure") or [None] * n
+    flist = _broadcast_blocks(footnotes, n, name="footnotes", unit="figure") or [None] * n
+    # A table (a dict of columns, a data frame, an rtftable ...) is not a
+    # figure: it goes in rtf_tables() (R rtf_figures()).
+    for i, fig in enumerate(figures):
+        if isinstance(fig, (dict, RtfTable)) or (hasattr(fig, "columns")
+                                                  and hasattr(fig, "shape")):
+            raise ValueError(f"Item {i + 1}: a '{type(fig).__name__}' is not a figure; "
+                             "a table goes in rtf_tables().")
     objs = []
     for i, fig in enumerate(figures):
         if not isinstance(fig, Figure):
@@ -985,7 +1137,13 @@ def rtf_figures(
                 drawn = not isinstance(fig, (str, os.PathLike))
                 fig = rtfplot(fig, **fig_kwargs, **(draw_args if drawn else {}))
             except (ValueError, TypeError, OSError) as e:
-                raise type(e)(f"figures[{i}]: {e}") from e
+                if single and (fig is None or isinstance(fig, (numbers.Real, bytes))):
+                    # R: one value that is no figure (a drawing function, a
+                    # path or a plot object is one, and its error names it)
+                    raise ValueError(
+                        "`figures` must be a figure or a list of file paths, plot "
+                        "objects or rtfplot() objects") from e
+                raise type(e)(f"Item {i + 1}: {e}") from e
         objs.append(fig)
     # Each figure a block of its own
     return _add_blocks(doc, objs, tlist, flist, list(range(1, n + 1)), [1] * n,
@@ -999,13 +1157,14 @@ def rtf_titles(
     font_size_half_points: int | None = None,
     row_height_twips: int | None = None,
     markup=None,
-    font: str | None = None,
+    font: str | dict | None = None,
     align: str | None = None,
     border=None,
 ) -> RtfDocument:
     """Assign per-page titles (mirrors R ``rtf_titles()``).
 
-    ``titles`` is a list of one block per page, or a single block common to all.
+    ``titles`` is a list of one block per page, or a single block common to
+    all; a string is a one-line block for every page (R's character vector).
 
     Args:
         font_size_half_points, row_height_twips, markup, align: Style for the
@@ -1014,7 +1173,9 @@ def rtf_titles(
             the height from that size; an explicit height always wins.
             ``align`` sets the block's default row alignment; a per-row
             ``align`` still beats it.
-        font: Font family for the block; declared in the font table as needed.
+        font: Font family for the block, or a dict of them per script slot
+            (``{"latin": ..., "east_asian": ...}``); declared in the font
+            table as needed.
         border: ``None`` (default) for no rule, or an
             :class:`~rtfreporter.Border` for the title block as a whole:
             ``top`` above the first row, ``bottom`` below the last,
@@ -1029,8 +1190,22 @@ def rtf_titles(
         raise TypeError("`doc` must be an RtfDocument.")
     n = len(doc._pages)
     if n == 0:
-        raise ValueError("Cannot set titles before any content has been added.")
-    blocks = _broadcast_blocks(titles, n, require_list=True)
+        raise ValueError(
+            "Cannot set titles before any content has been added.  Call rtf_titles() "
+            "after rtf_tables() / rtf_figures(): it sets the titles of the pages already "
+            "added (one block per page, or one for all).  Or pass `titles =` to "
+            "rtf_tables() / rtf_figures().")
+    blocks = list(_broadcast_blocks(titles, n, require_list=True, name="titles"))
+    # a page's heading (auto_title's row) stays, under the titles given --
+    # at the block's {PAGE_HEADING} row, where it has one; a page with none
+    # loses that row
+    for i in range(n):
+        _title_check_marker(blocks[i])
+        old = doc._pages[i].get("title")
+        kept = [r for r in _block_rows(old) if isinstance(r, dict) and r.get("heading")]
+        for r in kept:
+            blocks[i] = _title_place_heading(blocks[i], r)
+        blocks[i] = _title_drop_marker(blocks[i])
     st = element_style(font_size_half_points, row_height_twips, markup, align,
                        verb="rtf_titles", font=font)
     if border is not None:
@@ -1049,7 +1224,7 @@ def rtf_footnotes(
     font_size_half_points: int | None = None,
     row_height_twips: int | None = None,
     markup=None,
-    font: str | None = None,
+    font: str | dict | None = None,
     align: str | None = None,
     border=None,
 ) -> RtfDocument:
@@ -1061,7 +1236,8 @@ def rtf_footnotes(
     positioned left / centre / right -- the same row model
     :func:`~rtfreporter.rtf_footer` uses.  A bare string lands in whichever
     slot ``align`` selects.  ``None`` per element suppresses the footnote for
-    that page.
+    that page.  A string on its own is a one-line block for every page (R's
+    character vector): ``rtf_footnotes(doc, "Percentages use N.")``.
 
     Args:
         border: ``None`` (default) for **no rule** -- unlike the page footer,
@@ -1071,7 +1247,9 @@ def rtf_footnotes(
             last row, e.g. ``border=rtf_border(top=True)``.
         font_size_half_points, row_height_twips, markup, align: Style for the
             block, overriding the document default (see :func:`rtf_titles`).
-        font: Font family for the block; declared in the font table as needed.
+        font: Font family for the block, or a dict of them per script slot
+            (``{"latin": ..., "east_asian": ...}``); declared in the font
+            table as needed.
     """
     from .borders import Border
 
@@ -1079,8 +1257,12 @@ def rtf_footnotes(
         raise TypeError("`doc` must be an RtfDocument.")
     n = len(doc._pages)
     if n == 0:
-        raise ValueError("Cannot set footnotes before any content has been added.")
-    blocks = _broadcast_blocks(footnotes, n, require_list=True)
+        raise ValueError(
+            "Cannot set footnotes before any content has been added.  Call rtf_footnotes() "
+            "after rtf_tables() / rtf_figures(): it sets the footnotes of the pages already "
+            "added (one block per page, or one for all).  Or pass `footnotes =` to "
+            "rtf_tables() / rtf_figures().")
+    blocks = _broadcast_blocks(footnotes, n, require_list=True, name="footnotes")
     st = element_style(
         font_size_half_points, row_height_twips, markup, align, verb="rtf_footnotes",
         font=font,
@@ -1108,7 +1290,9 @@ def rtf_section(
         doc: The :class:`RtfDocument`.
         page: 1-based first *page number* of the section (``None`` = the next
             page to be added).  Page numbers are 1-based (they are page numbers,
-            not zero-based indices).
+            not zero-based indices).  A list starts several sections at once
+            (R's page vector): ``header`` / ``footer`` / ``watermark`` are then
+            a list with one per page, or one value for every section.
         header, footer: Bands built with :func:`~rtfreporter.rtf_header` /
             :func:`~rtfreporter.rtf_footer`.  ``None`` inherits the previous
             section's band.
@@ -1118,8 +1302,40 @@ def rtf_section(
     """
     if not isinstance(doc, RtfDocument):
         raise TypeError("`doc` must be an RtfDocument.")
+    if isinstance(page, (list, tuple)):
+        # several sections at once (R's page vector with a secinfo list): a
+        # band list has one band per page; a single band goes on each
+        n = len(page)
+
+        def each(v, nm):
+            # (a string is one band, or one watermark, for every page named,
+            # as in R)
+            if isinstance(v, (list, tuple)):
+                if len(v) != n:
+                    raise ValueError(f"Length of page ({n}) must match length of {nm} "
+                                     f"({len(v)}).")
+                return list(v)
+            return [v] * n
+
+        hs, fs, ws = each(header, "header"), each(footer, "footer"), each(watermark, "watermark")
+        for p, h, f, w in zip(page, hs, fs, ws, strict=True):
+            doc = doc._add_section(header=h, footer=f, from_page=p, watermark=w)
+        return doc
     return doc._add_section(header=header, footer=footer, from_page=page,
                            watermark=watermark)
+
+
+def _resolve_text_block_format(x, default):
+    """A title / footnote format: "text" or "table"; ``None`` the default
+    (R ``.resolve_text_block_format()``)."""
+    if x is None:
+        return default
+    x = str(x)
+    if x not in ("text", "table"):
+        raise ValueError(
+            f'`title_format` / `footnote_format` must be "text" or "table"; got \'{x}\'.'
+        )
+    return x
 
 
 def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = None,
@@ -1210,6 +1426,70 @@ def generate_rtfreport(doc: RtfDocument | None = None, file_path: str | None = N
                     program_fallback=program_fallback)
 
 
+def _as_content(t, item: int | None):
+    """One item of ``rtf_tables()``'s list as a page (R ``.rtf_content()``):
+    a table as it is, data through :func:`rtftable`, anything else a figure
+    (a file path or a plot object), drawn by :func:`rtfplot`."""
+    from .figure import Figure, rtfplot
+    from .pagination import Frame
+
+    if isinstance(t, (RtfTable, Figure)):
+        return t
+    # a Frame (set_blank_rows(), a split's page) is data, as rtftable() takes it
+    if isinstance(t, (dict, list, tuple, Frame)) or any(
+            hasattr(t, a) for a in ("columns", "to_frame", "collect_schema")):
+        return rtftable(t)
+    try:
+        return rtfplot(t)
+    except (ValueError, TypeError, OSError) as e:
+        if item is None:  # one item, not a list: R names none
+            raise
+        raise type(e)(f"Item {item}: {e}") from e
+
+
+def _is_figure(v) -> bool:
+    from .figure import Figure
+
+    # a str is a column value too, so only an image file's name is a figure
+    return (isinstance(v, (Figure, os.PathLike)) or hasattr(v, "savefig")
+            or isinstance(v, str) and v.lower().endswith((".png", ".jpg", ".jpeg")))
+
+
+def _is_content(v) -> bool:
+    """A page, or what one is made from, as a value of a named contents dict
+    -- never a column of values (a dict of columns is one table, but a dict
+    of such dicts is named pages, as R's list(A = df1, B = df2))."""
+    from .pagination import Frame
+    from .table import _is_frame_like
+
+    if isinstance(v, (RtfTable, Frame)) or _is_frame_like(v) or _is_figure(v):
+        return True
+    return isinstance(v, (list, tuple)) and bool(v) and all(isinstance(p, RtfTable) for p in v)
+
+
+def _is_named_contents(tables) -> bool:
+    """R's named list of pages, ``list(A = t1, B = t2)``: a dict whose values
+    are tables (or lists of pages, or data frames), not columns."""
+    return isinstance(tables, dict) and bool(tables) and all(
+        _is_content(v) for v in tables.values())
+
+
+def _named_contents(tables: dict) -> list:
+    """The pages of a named contents dict.  A value of one page is named by
+    its key (``""``: no name); a value of several keeps its pages' own names
+    (R ``.rtf_content.list()``)."""
+    out = []
+    for key, v in tables.items():
+        pages = list(v) if isinstance(v, (list, tuple)) else [v]
+        pages = [_as_content(p, len(out) + 1) for p in pages]
+        if len(pages) == 1:
+            p = pages[0].copy() if isinstance(pages[0], RtfTable) else copy.copy(pages[0])
+            p.name = str(key) if key not in (None, "") else None
+            pages = [p]
+        out.extend(pages)
+    return out
+
+
 def _as_table_list(tables) -> list:
     """A single table input -> ``[table]``; a list/tuple of tables -> as-is."""
     if isinstance(tables, RtfTable):
@@ -1217,19 +1497,103 @@ def _as_table_list(tables) -> list:
     if isinstance(tables, dict):
         return [tables]
     if isinstance(tables, (list, tuple)):
-        # A list of row-dicts is a single table; a list of frames/tables is many.
-        if tables and isinstance(tables[0], dict):
+        # A list of row-dicts (dicts of scalars) is a single table; a list of
+        # frames/tables -- a dict of columns is a frame -- is many.
+        from .table import _is_frame_like
+
+        if tables and isinstance(tables[0], dict) and not _is_frame_like(tables[0]):
             return [tables]
         return list(tables)
     return [tables]
 
 
-def _broadcast_blocks(blocks, n: int, require_list: bool = False):
-    """Normalise a ``titles`` / ``footnotes`` argument to length ``n`` or ``None``."""
-    if blocks is None:
+# -- the {PAGE_HEADING} title row (R .title_check_marker() and friends) ------
+
+#: The row of a title block that says where the page's heading goes: its
+#: whole text is this.  Not a render-time token: the heading is put there
+#: when the document is composed.
+PAGE_HEADING_TOKEN = "{PAGE_HEADING}"
+
+
+def _block_rows(block) -> list:
+    if block is None:
+        return []
+    if isinstance(block, (str, dict)):
+        return [block]
+    return list(block)
+
+
+def _title_row_text(r):
+    if isinstance(r, dict):
+        r = r.get("text")
+    return r if isinstance(r, str) else None
+
+
+def _title_check_marker(block, where: str = "rtf_titles()") -> list[int]:
+    """The rows of a block that are the marker; an error for a marker that is
+    not its row's whole text, and for two in one block (R's messages)."""
+    rows = _block_rows(block)
+    hit = []
+    for k, r in enumerate(rows):
+        txt = _title_row_text(r)
+        if txt is None or PAGE_HEADING_TOKEN not in txt:
+            continue
+        if txt == PAGE_HEADING_TOKEN:
+            hit.append(k)
+        else:
+            shown = txt.replace("\n", "\\n")
+            raise ValueError(
+                f"{where}: `{PAGE_HEADING_TOKEN}` is a title row of its own, the place of "
+                "the page's heading: it cannot share a row with other text, nor sit in a "
+                f'multi-line string (row {k + 1} is "{shown}").')
+    if len(hit) > 1:
+        raise ValueError(f"{where}: `{PAGE_HEADING_TOKEN}` is in {len(hit)} rows of one "
+                         "title block: give it once, where the page's heading goes.")
+    return hit
+
+
+def _title_place_heading(block, row: dict, where: str = "rtf_titles()"):
+    """``block`` with the page's heading ``row`` at its marker row (which
+    keeps its own align, bold, ...), else as its last row."""
+    k = _title_check_marker(block, where)
+    rows = _block_rows(block)
+    if not k:
+        return rows + [row]
+    mk = rows[k[0]]
+    mk = dict(mk) if isinstance(mk, dict) else {"align": row.get("align")}
+    if mk.get("align") is None:
+        mk["align"] = row.get("align")
+    mk["text"] = row["text"]
+    mk["heading"] = True
+    rows[k[0]] = mk
+    return rows
+
+
+def _title_drop_marker(block):
+    """``block`` without its marker row: no heading took it, so it never prints."""
+    k = _title_check_marker(block)
+    if not k:
+        return block
+    rows = _block_rows(block)
+    del rows[k[0]]
+    return rows
+
+
+def _broadcast_blocks(blocks, n: int, require_list: bool = False,
+                      name: str = "titles", unit: str = "page"):
+    """Normalise a ``titles`` / ``footnotes`` argument to length ``n`` or
+    ``None`` (R ``.rtf_block_texts()``; ``require_list``: rtf_titles() /
+    rtf_footnotes(), whose messages count the document's pages)."""
+    if blocks is None and not require_list:
         return None
-    if require_list and not isinstance(blocks, (list, tuple)):
-        raise TypeError("`titles`/`footnotes` must be a list (one block per page).")
+    if isinstance(blocks, str):
+        # one line: one block common to every page (R's character vector, #594)
+        return [blocks] * n
+    if not isinstance(blocks, (list, tuple, dict)) or (require_list and isinstance(blocks, dict)):
+        if require_list:
+            raise TypeError(f"`{name}` must be a list (one block per page) or a string "
+                            "(one block for every page).")
+        raise TypeError(f"`{name}` must be a list (or None).")
     if isinstance(blocks, (list, tuple)):
         if len(blocks) == n:
             return list(blocks)
@@ -1238,9 +1602,16 @@ def _broadcast_blocks(blocks, n: int, require_list: bool = False):
         if not require_list and all(isinstance(b, (str, dict)) for b in blocks):
             # A single block expressed as a list of rows, common to all pages.
             return [blocks] * n
+        if require_list:
+            raise ValueError(
+                f"`{name}` has {len(blocks)} blocks but the document has {n} "
+                f"page{'' if n == 1 else 's'}: give one block per page, or one block "
+                "(a list of length 1) for every page.")
+        one = "one block (a list of length 1)" if unit == "page" else "one block"
         raise ValueError(
-            f"Expected {n} blocks (one per page) or 1 (common to all); got {len(blocks)}."
-        )
+            f"`{name}` has {len(blocks)} blocks but there {'is' if n == 1 else 'are'} "
+            f"{n} {unit}{'' if n == 1 else 's'}: give one block per {unit}, or {one} "
+            f"for every {unit}.")
     return [blocks] * n
 
 
@@ -1284,7 +1655,20 @@ def _resolve_sections(report: _Report) -> list[dict]:
 
 def _generate(report: _Report) -> str:
     geo = report.page.geometry()
+    from .page import check_page_writable
+    check_page_writable(geo)
     fmt = report.doc_defaults
+    # per-element widths (#291): the style's, else the option's; None keeps
+    # each block's default, "content" (R)
+    from .config import _opt as _get_opt
+    from .element_style import check_block_width
+
+    doc_title_width = check_block_width(
+        fmt.title_width if fmt.title_width is not None else _get_opt("title_width"),
+        "title_width")
+    doc_footnote_width = check_block_width(
+        fmt.footnote_width if fmt.footnote_width is not None else _get_opt("footnote_width"),
+        "footnote_width")
     writable = geo["width_twips"] - geo["margin_left_twips"] - geo["margin_right_twips"]
     header_dist = geo["header_dist_twips"]
     footer_dist = geo["footer_dist_twips"]
@@ -1294,26 +1678,28 @@ def _generate(report: _Report) -> str:
     color_table_str = R.build_color_table_rtf(doc_colors)
     color_index_map = R.build_color_index_map(doc_colors)
 
-    # Fonts: the declared table plus any an element asked for (R #293).
-    doc_fonts = _collect_fonts(report)
-    font_index_map = {name: i for i, name in enumerate(doc_fonts)}
-
-    # font_lang (R 0.9.0): the document languages in the header, and the latin
-    # language's charset on every font entry (no font here names a slot).
+    # Fonts (R #293, fonts per script slot): the declared table plus any an
+    # element asked for, each entry a family under its slot's charset
+    # (font_lang); the map carries the run words a default names.
+    from . import _fonts as F
     from .config import _opt
 
     font_lang = _check_font_lang(
         report.font_lang if report.font_lang is not None else _opt("font_lang"))
-    charset = _FONT_LANGS[font_lang["latin"]][0] if font_lang and "latin" in font_lang else 0
+    specs = list(report.font_table) if report.font_table else [report.doc_defaults.font]
+    doc_fonts = F.collect_fonts(specs, _collect_fonts(report), font_lang)
+    font_index_map = F.font_map(doc_fonts, specs[0], font_lang)
+    # the document's font, the watermark's when it names none (R primary_font)
+    primary_font = specs[0]
+    if isinstance(primary_font, dict) and "name" in primary_font:
+        primary_font = primary_font["name"]
 
     orientation_cmd = r"\landscape" if geo["orientation"] == "landscape" else ""
     lines: list[str] = [
-        _font_lang_header(font_lang),
-        "{\\fonttbl" + "".join(
-            f"{{\\f{i}\\fnil\\fcharset{charset} {_esc(name)};}}"
-            for i, name in enumerate(doc_fonts)
-        ) + "}",
+        F.header_rtf(C.RTF_HEADER_OPEN, font_index_map),
+        F.font_table_rtf(doc_fonts, font_index_map.charsets["east_asian"]),
         color_table_str,
+        F.stylesheet_rtf(font_index_map, f"\\fs{int(fmt.font_size_half_points)}"),
         C.PAGE_SETTINGS_TEMPLATE.format(
             width_twips=geo["width_twips"],
             height_twips=geo["height_twips"],
@@ -1337,8 +1723,8 @@ def _generate(report: _Report) -> str:
     doc_pad_t = fmt.cell_padding_top_twips if fmt.cell_padding_top_twips is not None else 0
     doc_pad_b = fmt.cell_padding_bottom_twips if fmt.cell_padding_bottom_twips is not None else 0
     doc_markup = resolve_markup(fmt.markup)
-    title_format = fmt.title_format
-    footnote_format = fmt.footnote_format
+    title_format = _resolve_text_block_format(fmt.title_format, "text")
+    footnote_format = _resolve_text_block_format(fmt.footnote_format, "text")
 
     resolved = _resolve_sections(report)
     prev_header = None
@@ -1359,7 +1745,7 @@ def _generate(report: _Report) -> str:
 
         watermark_rtf = render_watermark_rtf(
             rs["watermark"] if "watermark" in rs else report.watermark,
-            geo["width_twips"], geo["height_twips"], default_font=fmt.font)
+            geo["width_twips"], geo["height_twips"], default_font=primary_font)
 
         # A page's values for the {<column>} tokens its bands name: a band that
         # names one is written for each page, as a static {PAGE} is (R
@@ -1407,7 +1793,7 @@ def _generate(report: _Report) -> str:
             # font is said at the band's start: a reader may not carry \deff
             # into a header or footer (LibreOffice draws one in its own default
             # font); a band's own font still comes after, on its cells.
-            band_f = "\\f0"
+            band_f = getattr(font_index_map, "default_cmd", "") or "\\f0"
             if header_rtf or watermark_rtf:
                 lines.append(C.HEADER_WRAPPER.format(
                     content=watermark_rtf + band_f + fs_cmd + "".join(header_rtf)))
@@ -1448,8 +1834,8 @@ def _generate(report: _Report) -> str:
                     title_st = _segment_block_style(report.title_style, seg.get("title_border"))
                     footnote_st = _segment_block_style(report.footnote_style,
                                                        seg.get("footnote_border"))
-                    title_w = resolve_block_width(fmt.title_width, content_w, writable)
-                    footnote_w = resolve_block_width(fmt.footnote_width, content_w, writable)
+                    title_w = resolve_block_width(doc_title_width, content_w, writable)
+                    footnote_w = resolve_block_width(doc_footnote_width, content_w, writable)
 
                     # Title.
                     if title_format == "text":
@@ -1495,7 +1881,7 @@ def _generate(report: _Report) -> str:
                             font_half_points=fhp, doc_row_height=doc_row_height,
                             doc_pad_l=doc_pad_l, doc_pad_r=doc_pad_r, doc_markup=doc_markup,
                             font_index_map=font_index_map,
-                            doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b)
+                            doc_pad_t=doc_pad_t, doc_pad_b=doc_pad_b, table_align=calign)
                         # An INDEPENDENT table: RTF merges consecutive \trowd runs that
                         # no paragraph separates, so without this the footnote would
                         # still be the body table wearing different \cellx values --

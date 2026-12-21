@@ -8,6 +8,13 @@ while a figure has a size of its own and has to be told what to do about it.
 This article is about that: getting a plot into the document, deciding how big
 it is on the page, and knowing what the file underneath is.
 
+The figures below are written with the study's running header and footer:
+the study and the page number, then the output's number, title and
+population at the top; its footnotes, then the program's full path and the
+run date and time at the bottom. They are written with rtfreporter's own
+functions, `rtf_document().rtf_section(header=rtf_header(...),
+footer=rtf_footer(...))`, then `rtf_figures()`.
+
 ## A plot object goes straight in
 
 `rtf_figures()` takes the plot itself. There is no file to write first:
@@ -15,23 +22,44 @@ it is on the page, and knowing what the file underneath is.
 ```python
 import matplotlib.pyplot as plt
 import numpy as np
-from rtfreporter import rtf_document, rtf_figures
+from rtfreporter import rtf_document, rtf_footer, rtf_header
 
+# invented summary statistics: the change from baseline is 0 at week 0
 rng = np.random.default_rng(20260909)
 weeks = np.arange(13)
 fig, ax = plt.subplots()
-ax.plot(weeks, np.linspace(0, 6, 13) + rng.normal(0, 0.2, 13), label="Placebo")
-ax.plot(weeks, np.linspace(0, 11, 13) + rng.normal(0, 0.2, 13), label="Drug")
+for k, (arm, slope) in enumerate([("Placebo", 0.5), ("Drug", 0.9)]):
+    mean = slope * weeks + np.where(weeks == 0, 0, rng.normal(0, 0.2, 13))
+    se = np.where(weeks == 0, 0, 0.4 + 0.05 * weeks)
+    x = weeks + (k - 0.5) * 0.2        # the arms side by side at each week
+    ax.errorbar(x, mean, yerr=se, marker="o", markersize=3, linewidth=1,
+                capsize=3, label=arm)
+ax.set_xticks(weeks)
 ax.set_xlabel("Study week")
-ax.set_ylabel("Mean change from baseline")
-ax.legend(frameon=False)
+ax.set_ylabel("Mean (SE) change from baseline\nin symptom score")
+ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2)
+fig.tight_layout()
 
-doc = rtf_figures(
-    rtf_document(), [fig],
-    titles=[["Figure 14.2.1", "Mean Change from Baseline by Week", "Full Analysis Set"]],
-    footnotes=[["Error bars omitted for clarity."]],
+doc = (
+    rtf_document(program="/studies/XYZ-001/programs/tfl/f_change.py",
+                 tokens={"STUDY": "XYZ-001"})
+    .rtf_section(
+        header=rtf_header([
+            {"l": "Ichirio Pharma", "r": "DRAFT"},
+            {"l": "Protocol: {STUDY}", "r": "Page {PAGE} of {TOTAL_PAGES}"},
+            {"c": ""},
+            {"c": "Figure 14.2.1"},
+            {"c": "Mean (SE) Change from Baseline in Symptom Score by Week"},
+            {"c": "<Full Analysis Set>"}]),
+        footer=rtf_footer([
+            {"l": "SE = standard error; the bars are the mean +/- 1 SE."},
+            {"l": "{PROGRAM_FULL}    Generated on: {DATETIME}"}]))
+    .rtf_figures([fig])               # one figure page
 )
 ```
+
+With the plot read from a PNG file instead of drawn, this page is R's, byte
+for byte, apart from the run date (`tests/test_samples_vs_r.py`).
 
 `rtfplot()` is the same thing one step lower down, for when one figure in a
 list of several needs settings of its own:
@@ -159,11 +187,12 @@ A drawn object has no such doubt -- the package drew it, so it carries the
 **PNG and JPEG only.** RTF's picture keywords include `\emfblip`,
 `\wmetafile`, `\dibitmap` and `\macpict`; `rtfreporter` emits `\pngblip` and
 `\jpegblip`, and refuses the rest rather than embedding something a viewer may
-not render:
+not render. As in R, the type is the file's extension (`.png`, `.jpg`, `.jpeg`,
+in any case):
 
 ```python
 >>> rtfplot("figure.svg")
-ValueError: 'figure.svg' is not a PNG or JPEG image.
+ValueError: rtfplot supports PNG and JPEG files only.
 ```
 
 For a clinical deliverable that is the right pair: PNG for anything with text

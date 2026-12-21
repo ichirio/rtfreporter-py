@@ -9,6 +9,7 @@ is ASCII-safe via ``\\uNNNN?`` escapes.
 
 from __future__ import annotations
 
+import math
 import warnings
 from dataclasses import replace
 
@@ -32,7 +33,7 @@ from .borders import (
 from .default_widths import default_cellx_widths
 from .element_style import f_cmd_for, fs_cmd_for, resolve_block_width, resolve_element_metrics
 from .figure import Figure
-from .header_footer import HeaderFooter, normalize_hf
+from .header_footer import HeaderFooter, check_hf_color, normalize_hf
 from .table import HeaderRow, RtfTable, SpanCell
 
 _ALIGN_CMD = {"left": r"\ql", "right": r"\qr", "center": r"\qc"}
@@ -84,11 +85,21 @@ def compute_cellx(ncols: int, writable: int, tbl: RtfTable) -> list[int]:
 
     Priority: ``column_widths_twips`` > ``col_rel_width`` > the default
     (:func:`~rtfreporter.default_col_widths`)."""
+    from ._rtext import _is_number, _is_whole, as_list, is_vector
+
+    def given(w):
+        return as_list(w) if is_vector(w) else [w]
+
+    # the widths are checked here, when the table is written (R .compute_cellx())
     if tbl.column_widths_twips is not None:
-        widths = [int(w) for w in tbl.column_widths_twips]
+        widths = given(tbl.column_widths_twips)
         if len(widths) != ncols:
-            raise ValueError("`column_widths_twips` length must match column count.")
-        return _cumsum(widths)
+            raise ValueError(f"`column_widths_twips` length ({len(widths)}) "
+                             f"must match ncol ({ncols}).")
+        if not all(_is_whole(w) and w > 0 for w in widths):
+            raise ValueError("`column_widths_twips` values must be positive whole numbers "
+                             "(twips).")
+        return _cumsum([int(w) for w in widths])
 
     if tbl.table_width_twips is not None:
         total = int(tbl.table_width_twips)
@@ -98,9 +109,12 @@ def compute_cellx(ncols: int, writable: int, tbl: RtfTable) -> list[int]:
         total = int(writable)
 
     if tbl.col_rel_width is not None:
-        rel = [float(w) for w in tbl.col_rel_width]
-        if any(w <= 0 for w in rel):
+        rel = given(tbl.col_rel_width)
+        if len(rel) != ncols:
+            raise ValueError(f"`col_rel_width` length ({len(rel)}) must match ncol ({ncols}).")
+        if not all(_is_number(w) and math.isfinite(w) and w > 0 for w in rel):
             raise ValueError("`col_rel_width` values must be positive.")
+        rel = [float(w) for w in rel]
         s = sum(rel)
         widths = [int(round(total * w / s)) for w in rel]
         widths[-1] = total - sum(widths[:-1])
@@ -330,6 +344,10 @@ def _render_spanning_row(
         if k > 0:
             end = spans[k - 1].end
             bc = build_border_commands(cell_border(k, cell_idx=ci), color_index_map)
+            # A label-row cell promoted by style_header(border = / underline = )
+            # keeps its column's header fill, as the label row had it (R #872).
+            if getattr(spans[k - 1], "promoted", False) and j < len(col_spec):
+                bc += cell_shading_cmd(col_spec[j].header_background, color_index_map)
             cell_defs.append(f"{bc}{valign_cmd}\\cellx{cellx[end]}")
             j = end + 1
         else:
@@ -361,6 +379,12 @@ def _render_spanning_row(
                 label = f"\\i {label}\\i0 "
             if sp.bold:
                 label = f"\\b {label}\\b0 "
+            # A promoted label-row cell keeps its column's header text colour,
+            # as the label row had it.
+            hc = (col_spec[j].header_color
+                  if getattr(sp, "promoted", False) and j < len(col_spec) else None)
+            if hc and color_index_map and color_index_map.get(hc) is not None:
+                label = f"\\cf{int(color_index_map[hc])} {label}\\cf1 "
             align_cmd = _ALIGN_CMD.get(span_align(sp), r"\qc")
             cell_contents.append(f"{align_cmd}\\li{pad_l}\\ri{pad_r}{fs_cmd} {label}\\cell")
             j = sp.end + 1
@@ -402,9 +426,14 @@ def _render_header_row(
         raw = labels[j] if j < len(labels) else ""
         text = format_cell_text(raw, markup)
         align = spec.header_align or "center"
+        # the column's header text colour (style_cols(header_color = )); none
+        # given, no colour command
+        color_idx = (color_index_map.get(spec.header_color)
+                     if spec.header_color and color_index_map else None)
         cell_contents.append(
             build_cell_content(text, align, spec.header_bold, spec.header_italic,
-                               False, 0, pad_l, pad_r, fs_cmd=fs_cmd)
+                               False, 0, pad_l, pad_r, color_idx=color_idx,
+                               fs_cmd=fs_cmd)
         )
     return build_row(cell_defs, cell_contents, row_height, table_align)
 
@@ -514,7 +543,7 @@ def _data_cell_content(spec, raw, j, row_cell_styles, pad_l, pad_r, markup,
                        color_index_map, fs_cmd, force_align=None) -> str:
     """One body cell's content: the column's spec, overridden per cell by the
     row's ``cell_styles`` (R ``.data_cell_content()``)."""
-    text = format_cell_text("" if raw is None else str(raw), markup)
+    text = format_cell_text(raw, markup)
     align = spec.align or "left"
     bold = spec.bold
     italic = spec.italic
@@ -587,7 +616,8 @@ def render_rtftable(
     doc_pad_b=0,
 ) -> list[str]:
     """Render an :class:`RtfTable` to a list of RTF row strings."""
-    border = expand_table_border(tbl.border, has_header=bool(tbl.col_header))
+    first_hdr = tbl.col_header_list[0] if tbl.is_multi else tbl.col_header
+    border = expand_table_border(tbl.border, has_header=first_hdr is None or bool(first_hdr))
     col_spec = tbl.col_spec
     eff_markup = tbl.markup if tbl.markup is not None else resolve_markup(doc_markup)
     pad_l = tbl.cell_padding_left_twips if tbl.cell_padding_left_twips is not None else doc_pad_l
@@ -626,17 +656,27 @@ def render_rtftable(
 
     dsplit = decimal_split_plan(tbl, cellx, col_spec, eff_markup)
 
-    return _render_section(
-        tbl, cellx, border, col_spec, hdr_h, data_h, blank_h,
-        set(tbl.blank_rows), pad_l, pad_r, valign_cmd, tbl.table_align,
-        color_index_map, eff_markup, fs_cmd, dsplit=dsplit,
-    )
+    # A table of several data frames writes one table each, under the shared
+    # geometry, borders and decimal split; the cell styles and the split's
+    # rows run on across them (R's multi-DF loop).
+    lines: list[str] = []
+    offset = 0
+    for sec in tbl.sections():
+        # AFTER_LAST of several data frames (-1): after each one's last row
+        blank_set = {sec.nrows if b == -1 else b for b in tbl.blank_rows}
+        lines += _render_section(
+            sec, cellx, border, col_spec, hdr_h, data_h, blank_h,
+            blank_set, pad_l, pad_r, valign_cmd, tbl.table_align,
+            color_index_map, eff_markup, fs_cmd, dsplit=dsplit, row_offset=offset,
+        )
+        offset += sec.nrows
+    return lines
 
 
 def _render_section(
     tbl, cellx, border, col_spec, hdr_h, data_h, blank_h, blank_set,
     pad_l, pad_r, valign_cmd, table_align, color_index_map, markup, fs_cmd="",
-    dsplit=None,
+    dsplit=None, row_offset=0,
 ) -> list[str]:
     ncols = len(cellx)
     lines: list[str] = []
@@ -655,12 +695,14 @@ def _render_section(
                 nb = _header_row_boundaries(
                     _header_row_coverage(header_rows[idx + 1], ncols)
                 )
+                # border = "none" (no border at all) draws no group
+                # underline either (R #870)
                 gbs = None
                 if hdr_border and hdr_border.bottom:
                     gbs = hdr_border.bottom
                 elif span_border and span_border.bottom:
                     gbs = span_border.bottom
-                else:
+                elif border is not None:
                     gbs = BorderSide()
             else:
                 nb = []
@@ -682,12 +724,44 @@ def _render_section(
 
     align_cmd = _TABLE_ALIGN_CMD.get(table_align, "")
 
-    def blank_row_rtf() -> str:
-        total_w = cellx[ncols - 1]
-        return (
-            f"\\trowd\\trgaph0\\trleft0\\trrh{blank_h}{align_cmd}"
-            f"\\clvertalb\\cellx{total_w} \\cell\\row"
-        )
+    # A blank row is a body row (R #869): inside a frame it carries the body
+    # zone's left / right edges, its inside_v (then it is written one empty
+    # cell per column) and inside_h as its bottom.  A leading blank row of a
+    # table with no header row takes the frame's top edge off the first data
+    # row, a trailing one the frame's bottom edge off the last data row --
+    # only the edge the frame put there (TableBorder.frame).
+    nrows = tbl.nrows
+    frame = border.frame if border else None
+    body_zone = border.body if border else None
+    lead_blank = 0 in blank_set
+    trail_blank = nrows > 0 and nrows in blank_set
+    move_top = (lead_blank and frame is not None and frame.top is not None
+                and border.first_row is not None and border.first_row.top == frame.top)
+    move_bottom = (trail_blank and frame is not None and frame.bottom is not None
+                   and border.last_row is not None and border.last_row.bottom == frame.bottom)
+
+    def has_line(side) -> bool:
+        return side is not None and side.style != "none"
+
+    def blank_row_rtf(where: str = "inside") -> str:
+        bz = body_zone or Border()
+        if where == "trail":
+            bottom = frame.bottom if move_bottom else None
+        else:
+            bottom = bz.inside_h
+        b = Border(left=bz.left, right=bz.right, inside_v=bz.inside_v,
+                   top=frame.top if where == "lead" and move_top else None, bottom=bottom)
+        if not any(has_line(getattr(b, k)) for k in ("top", "bottom", "left", "right",
+                                                     "inside_v")):
+            # no rule touches it: the bare full-width spacer, as always
+            return (
+                f"\\trowd\\trgaph0\\trleft0\\trrh{blank_h}{align_cmd}"
+                f"\\clvertalb\\cellx{cellx[ncols - 1]} \\cell\\row"
+            )
+        cx = list(cellx) if has_line(b.inside_v) else [cellx[ncols - 1]]
+        defs = build_cell_defs(cx, b, "\\clvertalb", color_index_map)
+        return (f"\\trowd\\trgaph0\\trleft0\\trrh{blank_h}{align_cmd}"
+                + "".join(defs) + " \\cell" * len(cx) + "\\row")
 
     detect_blank = "detect" in tbl.blank_row_normalize
     collapse_blank = "collapse" in tbl.blank_row_normalize
@@ -698,19 +772,18 @@ def _render_section(
     out: list[str] = []
     state = {"prev_blank": False}
 
-    def add_blank():
+    def add_blank(where="inside"):
         if collapse_blank and state["prev_blank"]:
             return
-        out.append(blank_row_rtf())
+        out.append(blank_row_rtf(where))
         state["prev_blank"] = True
 
     def add_data(txt):
         out.append(txt)
         state["prev_blank"] = False
 
-    nrows = tbl.nrows
     if 0 in blank_set:
-        add_blank()
+        add_blank("lead")
 
     for i in range(nrows):
         row = tbl.rows[i]
@@ -722,6 +795,12 @@ def _render_section(
                 row_border = _effective_row_border(row_border, border.first_row)
             if i == nrows - 1 and border and border.last_row:
                 row_border = _effective_row_border(row_border, border.last_row)
+            # the frame's edge moved onto a leading / trailing blank row (R
+            # #869): this row meets the blank one at an inside boundary
+            if i == 0 and move_top:
+                row_border = replace(row_border, top=None)
+            if i == nrows - 1 and move_bottom:
+                row_border = replace(row_border, bottom=body_zone.inside_h if body_zone else None)
             rcs = None
             if tbl.cell_styles and i < len(tbl.cell_styles):
                 rcs = tbl.cell_styles[i]
@@ -735,7 +814,7 @@ def _render_section(
             else:
                 from .decimal_split import split_cell_styles, split_row
 
-                drow = split_row(dsplit, row, i)
+                drow = split_row(dsplit, row, i + row_offset)
                 add_data(
                     _render_data_row(
                         drow[0], dsplit["cellx"], row_border, data_h, pad_l, pad_r,
@@ -745,7 +824,7 @@ def _render_section(
                     )
                 )
         if (i + 1) in blank_set:
-            add_blank()
+            add_blank("trail" if i + 1 == nrows else "inside")
 
     return lines + out
 
@@ -789,8 +868,11 @@ def render_header_footer(
     font_index_map=None,
     doc_pad_t=0,
     doc_pad_b=0,
+    table_align: str = "left",
 ) -> list[str]:
-    """Render a header/footer band to a list of RTF row strings."""
+    """Render a header/footer band to a list of RTF row strings.  A footnote
+    block sits under its content: ``table_align`` places it as the content
+    is placed across the page (R #968); a page band stays at the margin."""
     if hf is None or not hf.rows:
         return []
     rows = hf.rows
@@ -806,7 +888,8 @@ def render_header_footer(
     # Width: the absolute `width_twips` wins (the legacy form), then the shared
     # `width` vocabulary, then the writable width.  A header/footer band has no
     # table body above it, so "content" resolves to the writable width too.
-    if hf.width_twips is not None:
+    # `width_twips = 0` is "not set" (a band of no width cannot be read), as R
+    if hf.width_twips is not None and int(hf.width_twips) > 0:
         width = int(hf.width_twips)
     elif hf.width is not None:
         width = resolve_block_width(hf.width, writable, writable, default="page")
@@ -828,25 +911,35 @@ def render_header_footer(
         _first_not_none(hf.cell_padding_top_twips, doc_pad_t, 0),
         _first_not_none(hf.cell_padding_bottom_twips, doc_pad_b, 0),
     )
-    # the band's text colour (R #42)
-    color_idx = (color_index_map.get(hf.color.upper())
-                 if hf.color and color_index_map is not None else None)
 
     # The band's border is the whole zone's, resolved over the rows written
     # (after drop_empty_rows): top above the first, bottom below the last,
     # inside_h between rows, left / right / inside_v on each row's cells
     # (R .block_row_borders()).
-    row_borders = _block_row_borders(hf.border, [None] * len(rows))
+    # A row given as a dict with ``columns`` may carry its own border, whose
+    # sides win, and its own height, colour and emphasis.
+    from .header_footer import is_styled_row, row_cells
+
+    row_borders = _block_row_borders(
+        hf.border, [r.get("border") if is_styled_row(r) else None for r in rows])
 
     out_rows = []
     for row_idx, row in enumerate(rows):
-        cols_display, aligns = _hf_row_columns(row)
+        styled = is_styled_row(row)
+        row_rh = row.get("row_height_twips") if styled else None
+        row_rh_str = (rh_str if row_rh is None
+                      else C.ROW_HEIGHT_TEMPLATE.format(row_height_twips=int(row_rh)))
+        row_color = (row.get("color") if styled else None) or hf.color
+        color_idx = (color_index_map.get(row_color.upper())
+                     if row_color and color_index_map is not None else None)
+        emph = [bool(styled and row.get(f)) for f in ("bold", "italic", "underline")]
+        cols_display, aligns = _hf_row_columns(row_cells(row))
         n_cols = len(cols_display)
         cell_w = width // n_cols
         cellx = _cumsum([cell_w] * n_cols)
         # the last cell ends at the band's edge, whatever the division leaves
         cellx[-1] = int(width)
-        parts = [C.ROW_START, rh_str]
+        parts = [C.ROW_START, row_rh_str, _TABLE_ALIGN_CMD.get(table_align, "")]
         for j, cx in enumerate(cellx):
             border_cmds = build_border_commands(
                 cell_edge_border(row_borders[row_idx], j, n_cols), color_index_map)
@@ -858,6 +951,14 @@ def render_header_footer(
             at = _ALIGN_CMD.get(aligns[i], r"\ql")
             txt = render_tokens(cols_display[i], current_page=current_page,
                                 total_pages=total_pages, markup=hf_markup)
+            # decorations inside-out, as a title cell's
+            if txt:
+                if emph[2]:
+                    txt = f"\\ul {txt}\\ulnone "
+                if emph[1]:
+                    txt = f"\\i {txt}\\i0 "
+                if emph[0]:
+                    txt = f"\\b {txt}\\b0 "
             if color_idx is not None and txt:
                 txt = f"\\cf{int(color_idx)} {txt}\\cf1 "
             parts.append(f"{at}\\li{int(pad_l)}\\ri{int(pad_r)}{hf_fs} {txt}\\cell")
@@ -906,12 +1007,21 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
         block = [block]
     if len(block) == 0:
         return []
+    if not is_footer:
+        # a {PAGE_HEADING} row no heading took on the way here (a figure's
+        # titles, a report built by hand): it never prints (R)
+        block = [r for r in block
+                 if (r.get("text") if isinstance(r, dict) else r) != "{PAGE_HEADING}"]
+    from .element_style import check_row_height
+
+    fn = "rtf_footnotes" if is_footer else "rtf_titles"
     out = []
-    for r in block:
+    for i, r in enumerate(block, start=1):
         if r is None or isinstance(r, str):
             txt = "" if r is None else r
             rec = {"text": txt, "align": def_align, "bold": def_bold,
-                   "italic": False, "underline": False, "color": None, "border": None}
+                   "italic": False, "underline": False, "color": None, "border": None,
+                   "row_height_twips": None}
         elif isinstance(r, dict):
             rec = {
                 "text": r.get("text", ""),
@@ -919,14 +1029,22 @@ def _normalize_text_block(block, is_footer: bool, align: str | None = None) -> l
                 "bold": def_bold if r.get("bold") is None else bool(r.get("bold")),
                 "italic": bool(r.get("italic", False)),
                 "underline": bool(r.get("underline", False)),
-                "color": r.get("color"),
+                "color": check_hf_color(r.get("color"), "color"),
                 "border": r.get("border"),
+                # the row's own height, over the block's (R #125)
+                "row_height_twips": check_row_height(
+                    r.get("row_height_twips"), f"{fn}()` row {i}'s `row_height_twips"),
             }
             if rec["border"] is not None and not isinstance(rec["border"], Border):
                 raise ValueError("A title/footnote row `border` must be a Border or None.")
         else:
             raise ValueError("Each title/footnote row must be a string or dict.")
-        rec["blank"] = not str(rec["text"])
+        # a None row is R's NA row: written as an empty run of the row's style
+        # (an empty bold title), where "" is an empty paragraph (R)
+        na = r is None or (isinstance(r, dict) and r.get("text", "") is None)
+        if na:
+            rec["text"] = ""
+        rec["blank"] = not na and not str(rec["text"])
         out.append(rec)
     if is_footer and out and out[0]["border"] is None:
         out[0]["border"] = Border(top=BorderSide(style="single", width=15))
@@ -1011,7 +1129,8 @@ def render_text_block_table(
             content = build_cell_content(txt, rec["align"], rec["bold"], rec["italic"],
                                          rec["underline"], 0, pad_l, pad_r, color_idx,
                                          fs_cmd=fs_cmd)
-        out.append(build_row([cell_def], [content], full_h, table_align))
+        rh = rec["row_height_twips"] if rec["row_height_twips"] is not None else full_h
+        out.append(build_row([cell_def], [content], rh, table_align))
     return out
 
 
@@ -1078,21 +1197,39 @@ def build_color_index_map(hex_colors: list[str]) -> dict:
 
 
 def collect_report_colors(report) -> list[str]:
+    from .header_footer import is_styled_row
+
     cols: list[str] = []
     if report.color_table:
         cols.extend(report.color_table)
     for sec in report.sections:
         for hf in (normalize_hf(sec.get("header")), normalize_hf(sec.get("footer"))):
-            if hf and hf.color:
-                cols.append(hf.color)  # the band's text colour, before its border's
-            if hf and hf.border:
+            if not hf:
+                continue
+            # the text colours (the band's, its rows'), then the band's border
+            # colours, then its rows' own borders' (R .hf_colors())
+            styled = [r for r in hf.rows if is_styled_row(r)]
+            cols.extend(c for c in [hf.color, *(r.get("color") for r in styled)] if c)
+            if hf.border:
                 cols.extend(collect_border_colors(hf.border))
+            for r in styled:
+                if r.get("border") is not None:
+                    cols.extend(collect_border_colors(r["border"]))
+    # each page's first content, title and footnote; then, last, a page's
+    # later segments (R: the table stays the one it was unless they add one)
+    def seg_colors(seg):
+        ct = seg.get("content")
+        if isinstance(ct, RtfTable):
+            cols.extend(_table_colors(ct))
+        cols.extend(text_block_colors(seg.get("title"), is_footer=False))
+        cols.extend(text_block_colors(seg.get("footnote"), is_footer=True))
+
     for page in report.pages:
-        for seg in page["segments"]:
-            ct = seg.get("content")
-            if isinstance(ct, RtfTable):
-                cols.extend(_table_colors(ct))
-            cols.extend(text_block_colors(seg.get("title"), is_footer=False))
+        if page["segments"]:
+            seg_colors(page["segments"][0])
+    for page in report.pages:
+        for seg in page["segments"][1:]:
+            seg_colors(seg)
     ti_border = (getattr(report, "title_style", None) or {}).get("border")
     if ti_border is not None:
         cols.extend(collect_border_colors(ti_border))
@@ -1121,6 +1258,7 @@ def _table_colors(tbl: RtfTable) -> list[str]:
     out.extend(s.color for s in tbl.col_spec if s.color)
     out.extend(s.background for s in tbl.col_spec if s.background)
     out.extend(s.header_background for s in tbl.col_spec if s.header_background)
+    out.extend(s.header_color for s in tbl.col_spec if s.header_color)
     for s in tbl.col_spec:
         out.extend(collect_border_colors(s.border))
     for hdr in tbl.col_header:

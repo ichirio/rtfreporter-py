@@ -17,10 +17,13 @@ does not, and vice versa.
 | Setting | DM | AE | PK | LB |
 |---|:-:|:-:|:-:|:-:|
 | `stub=stub_spec(...)` (hierarchy) | -- | yes | yes | -- |
-| `group_col` / `group_by` | yes | yes | yes | yes |
-| `blank_rows` | -- | yes | yes | yes |
+| `group_col` / `group_by` | yes | yes | yes | -- |
+| `blank_rows` | -- | yes | yes | -- |
 | `split` / `max_rows` | yes | yes | yes | -- |
+| `page_by` (a page per value) | -- | -- | -- | yes |
 | `drop_cols` (hidden carrier) | -- | -- | -- | yes |
+| `cell_format` (n, % aligned) | -- | yes | -- | yes |
+| `set_col_header()` (N=xx) | -- | yes | -- | yes |
 | `set_decimal_split()` | -- | -- | yes | -- |
 | `paginate_cols()` (too wide) | -- | -- | yes | -- |
 | `fmt_*()` before building | -- | yes | yes | yes |
@@ -32,8 +35,9 @@ All four start from:
 
 ```python
 from rtfreporter import (
-    as_rtftables, generate_rtfreport, paginate_cols, rtf_document, rtf_page,
-    rtf_tables, set_decimal_split, stub_spec,
+    as_rtftables, col_cell, generate_rtfreport, paginate_cols, rtf_border,
+    rtf_document, rtf_footnotes, rtf_header, rtf_page, rtf_section,
+    rtf_tables, set_col_header, set_decimal_split, stub_spec,
 )
 ```
 
@@ -66,6 +70,9 @@ generate_rtfreport(dm_doc, "t-14-1-1.rtf", overwrite=True)
 ## 2. AE -- adverse events
 
 The SOC / PT hierarchy folded into one indented stub column.
+`cell_format="count_paren_bare"` lines the counts and the percentages up in
+columns (a bare `"0"` on the count's digit), each arm's header carries its
+`N=xx`, and the footnote block's top border draws the rule under the table.
 
 ```python
 ae = {
@@ -75,20 +82,28 @@ ae = {
     "Drug B": ["2 (3.4%)", "0", "6 (10.3%)", "3 (5.2%)", "5 (8.6%)"],
 }
 
+big_n = {"Drug A": 60, "Drug B": 58}           # treated subjects per arm
+ae_hdr = {arm: f"{arm}\nN={n}\nn (%)" for arm, n in big_n.items()}  # these columns
+
+ae_pages = as_rtftables(ae,
+                        stub=stub_spec(["SOC", "PT"]),  # the hierarchy DM does not have
+                        group_by="indent",              # groups are found by indentation
+                        blank_rows="between_groups",
+                        split="group_safe",
+                        max_rows=20,
+                        cell_format="count_paren_bare", # n and (%) in columns
+                        border="tfl")
+ae_pages = set_col_header(ae_pages, ae_hdr)    # "Drug A" / "N=60" / "n (%)"
+
 ae_doc = rtf_tables(
     rtf_document(page=rtf_page(orientation="landscape")),
-    as_rtftables(ae,
-                 stub=stub_spec(["SOC", "PT"]),  # the hierarchy DM does not have
-                 group_by="indent",              # groups are found by indentation
-                 blank_rows="between_groups",
-                 split="group_safe",
-                 max_rows=20,
-                 border="tfl"),
+    ae_pages,
     titles=[["Table 14.3.1",
              "Adverse Events by System Organ Class and Preferred Term",
              "<Safety Analysis Set>"]],
-    footnotes=[["Percentages use the number of treated subjects."]],
 )
+ae_doc = rtf_footnotes(ae_doc, "Percentages use the number of treated subjects (N).",
+                       border=rtf_border(top=True))  # the rule under the table
 generate_rtfreport(ae_doc, "t-14-3-1.rtf", overwrite=True)
 ```
 
@@ -131,29 +146,85 @@ kept on it.
 
 ## 4. LB -- laboratory shift
 
-Grouped by a column that is never printed.
+One parameter per page: baseline category down, post-baseline category
+across, by arm. The parameter is a column that is never printed -- the
+"carrier" idiom. Name it in `page_by` **and** in `drop_cols`: the first gives
+each parameter its own page, the second keeps it off the table. The page
+header writes the parameter's name with `{PARAM}`, the page's value of that
+column. Each arm's `N=xx` heads a "Worst Post-baseline" row over its Low /
+Normal / High, then a Total column; a Total row closes the table. The cells
+are n (%), lined up by `cell_format="count_paren_bare"` on the count columns.
+The denominator is the subjects in the arm with a baseline and at least one
+post-baseline value of the parameter -- the Total row's Total, which can be
+smaller than N -- and a footnote says so.
 
 ```python
-lb = {
-    "PARAMCD": ["ALT"] * 3 + ["AST"] * 3,          # carrier: groups, not printed
-    "Baseline": ["Normal", "Grade 1", "Grade 2"] * 2,
-    "Normal": ["40", "5", "1", "38", "6", "2"],
-    "Grade 1": ["8", "12", "3", "9", "11", "4"],
-    "Grade 2": ["1", "4", "7", "2", "3", "6"],
+# Counts: baseline Low / Normal / High down, worst post-baseline Low / Normal
+# / High across, for the subjects with a baseline and at least one
+# post-baseline value of the parameter (fewer than N where some lack one).
+lb_counts = {
+    "Alanine Aminotransferase (U/L)": {
+        "A": [3, 2, 0,  1, 43, 3,  0, 2, 4],     # 58 of N=60
+        "B": [2, 1, 0,  2, 42, 2,  0, 3, 4]},    # 56 of N=58
+    "Aspartate Aminotransferase (U/L)": {
+        "A": [2, 3, 0,  0, 47, 2,  0, 1, 5],     # 60 of N=60
+        "B": [4, 0, 0,  1, 42, 3,  0, 2, 5]},    # 57 of N=58
 }
+big_n = {"A": 60, "B": 58}
+cats = ["Low", "Normal", "High", "Total"]
 
-lb_doc = rtf_tables(
-    rtf_document(page=rtf_page(orientation="landscape")),
-    as_rtftables(lb,
-                 group_col="PARAMCD",    # group by it ...
-                 drop_cols="PARAMCD",    # ... but never print it
-                 blank_rows="between_groups",
-                 border="tfl"),
-    titles=[["Table 14.4.1", "Shift from Baseline in Laboratory Grade",
-             "<Safety Analysis Set>"]],
+
+def shift_cells(x):
+    """n (%) with a Total row and column; the denominator is the table's total."""
+    m = [x[0:3], x[3:6], x[6:9]]
+    m = [r + [sum(r)] for r in m]
+    m.append([sum(col) for col in zip(*m)])
+    total = m[3][3]
+    return [["0" if v == 0 else f"{v} ({100 * v / total:.1f}%)" for v in r] for r in m]
+
+
+lb = {"PARAM": [], "Baseline": []} | {f"{a}_{c}": [] for a in "AB" for c in cats}
+for param, arms in lb_counts.items():
+    cells = {a: shift_cells(arms[a]) for a in "AB"}
+    for i, base in enumerate(cats):
+        lb["PARAM"].append(param)                # carrier: makes the pages,
+        lb["Baseline"].append(base)              # not printed
+        for a in "AB":
+            for j, c in enumerate(cats):
+                lb[f"{a}_{c}"].append(cells[a][i][j])
+
+lb_pages = as_rtftables(lb,
+                        page_by="PARAM",      # a page per parameter ...
+                        drop_cols="PARAM",    # ... but never print it
+                        # PARAM and Baseline as they are; n (%) in columns
+                        cell_format=[None, None] + ["count_paren_bare"] * 8,
+                        border="tfl")
+lb_pages = set_col_header(                    # rows top first
+    lb_pages,
+    [col_cell(("A_Low", "A_Total"), f"Drug A\nN={big_n['A']}"),
+     col_cell(("B_Low", "B_Total"), f"Drug B\nN={big_n['B']}")],
+    [col_cell(("A_Low", "A_High"), "Worst Post-baseline"),
+     col_cell(("B_Low", "B_High"), "Worst Post-baseline")],
+    ["Baseline"] + cats + cats,
 )
-generate_rtfreport(lb_doc, "t-14-4-1.rtf", overwrite=True)
+
+lb_doc = rtf_document(page=rtf_page(orientation="landscape"))
+lb_doc = rtf_section(lb_doc, header=rtf_header(rows=[
+    {"l": "Parameter: {PARAM}"}]))           # the page's PARAM value
+lb_doc = rtf_tables(lb_doc, lb_pages,
+                    titles=[["Table 14.3.4.1",
+                             "Shift from Baseline to Worst Post-baseline Category",
+                             "<Safety Analysis Set>"]])
+lb_doc = rtf_footnotes(lb_doc, [[                # one block, on every page
+    "Low / Normal / High: the site's reference range categories.",
+    "Percentages use the subjects in the arm with a baseline and at "
+    "least one post-baseline value (the Total row's Total)."]],
+    border=rtf_border(top=True))
+generate_rtfreport(lb_doc, "t-14-3-4-1.rtf", overwrite=True)
 ```
+
+`col_cell()` takes the first and last column of a spanner, by name or by
+0-based position.
 
 ## Where next
 

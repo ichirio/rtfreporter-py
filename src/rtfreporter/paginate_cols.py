@@ -18,9 +18,11 @@ table width by ``share(page) / share(reference)`` -- page 1's share under
 
 from __future__ import annotations
 
+import numbers
 import warnings
 from dataclasses import replace
 
+from ._rtext import as_list, is_vector
 from .default_widths import default_table_weights
 from .table import HeaderRow, RtfTable, _normalize_col_header, _resolve_col
 
@@ -63,10 +65,13 @@ def _page_row_keys(pages):
 
 
 def _indices(refs, names, arg) -> list[int]:
-    if isinstance(refs, (str, int)):
-        refs = [refs]
+    from ._rtext import check_col_ref
+
+    refs = as_list(refs) if is_vector(refs) else [refs]
     out = []
     for ref in refs:
+        # a name or a whole position: not True, not 1.5 (R .resolve_col_indices())
+        check_col_ref(ref, len(names), f"`{arg}`")
         try:
             out.append(_resolve_col(ref, names))
         except ValueError as exc:
@@ -103,9 +108,17 @@ def _resolve_blocks(at, cols, by, names, carry) -> list[list[int]]:
             raise ValueError("`cut_by` must be a list of column blocks (names or positions).")
         blocks = [sorted(set(_indices(b, names, "paginate_cols(cut_by)"))) for b in cols]
     else:
-        if at is None or (isinstance(at, (list, tuple)) and not at):
+        at = as_list(at) if is_vector(at) else at
+        if at is None or (isinstance(at, list) and not at):
             raise ValueError("One of `at` (the columns to cut before), `cut_by` or `every` "
                              "is required.")
+        from ._rtext import check_col_ref
+
+        for a in (at if isinstance(at, list) else [at]):
+            check_col_ref(a, n0, "`paginate_cols(at)`")
+            if isinstance(a, int) and not isinstance(a, bool) and not 0 <= a < n0:
+                # R's message, its positions 0-based
+                raise ValueError(f"`paginate_cols(at)` index {a} out of range (0..{n0 - 1}).")
         idx = sorted(set(_indices(at, names, "paginate_cols(at)")))
         if any(i < 1 for i in idx):
             raise ValueError("`at` must name columns 1..ncol-1 (0-based) -- there is "
@@ -176,6 +189,10 @@ def _keep_cols(tbl: RtfTable, keep, scale) -> RtfTable:
     t.column_names = [tbl.column_names[j] for j in keep]
     t.rows = [[r[j] if j < len(r) else None for j in keep] for r in tbl.rows]
     t.col_header = _reindex_header(tbl.col_header, keep)
+    if tbl.col_header_list is not None:
+        t.col_header_list = [None if h is None else _reindex_header(h, keep)
+                             for h in tbl.col_header_list]
+        t.section_names = [[nm[j] for j in keep] for nm in tbl.section_names]
     t.col_spec = [tbl.col_spec[j] for j in keep]
     if tbl.col_rel_width is not None and len(tbl.col_rel_width) == n0:
         t.col_rel_width = [tbl.col_rel_width[j] for j in keep]
@@ -225,13 +242,13 @@ def _two_level_header(names, sep, carry_pos):
 def _every_at(first: RtfTable, every, keep) -> list[int] | None:
     """The columns to cut before, every ``every`` columns a block does not
     keep (R ``.every_at()``); ``None`` for a table no wider than one block."""
-    if isinstance(every, bool) or not isinstance(every, (int, float)) \
+    if isinstance(every, bool) or not isinstance(every, numbers.Real) \
             or every != int(every) or every < 1:
         raise ValueError("`every` is a positive number of columns.")
     k = int(every)
     names = first.column_names
     car = keep if keep is not None else (first.row_title or [0])
-    ci = set(_indices(car, names, "paginate_cols(keep)"))
+    ci = set(_indices(car, names, "paginate_cols(carry)"))
     rest = [j for j in range(len(names)) if j not in ci]
     if len(rest) <= k:
         return None
@@ -283,7 +300,7 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
             by = cut_by
     carry = keep
     if not isinstance(fit, bool):
-        raise ValueError("`paginate_cols(fit=)` is True (page 1's scale on every block) or "
+        raise ValueError("`paginate_cols(fit = )` is True (page 1's scale on every block) or "
                          "False (each column keeps its width).")
     if not isinstance(allow_span_break, bool):
         raise ValueError("`paginate_cols(allow_span_break=)` is True or False.")
@@ -305,25 +322,26 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
         return []
     bad = [i for i, p in enumerate(pages) if not isinstance(p, RtfTable)]
     if bad:
-        raise TypeError("`paginate_cols()` on a list expects every element to be an RtfTable "
-                        f"(as returned by as_rtftables()); element {bad[0]} is "
+        # R's message, its element counted from 1 as the style verbs' is
+        raise TypeError("`paginate_cols()` on a list expects every element to be an rtftable "
+                        f"(as returned by as_rtftables()); element {bad[0] + 1} is "
                         f"'{type(pages[bad[0]]).__name__}'.")
     names = pages[0].column_names
     n0 = len(names)
     for i, p in enumerate(pages):
         if p.ncols != n0:
             raise ValueError(f"`paginate_cols()` needs every page to have the same columns; "
-                             f"page 0 has {n0} and page {i} has {p.ncols}.")
+                             f"page 1 has {n0} and page {i + 1} has {p.ncols}.")
 
     carry_idx = (sorted(set(pages[0].row_title or [0])) if carry is None
-                 else sorted(set(_indices(carry, names, "paginate_cols(keep)"))))
+                 else sorted(set(_indices(carry, names, "paginate_cols(carry)"))))
     blocks = _resolve_blocks(at, cols, by, names, set(carry_idx))
 
     hdr_names = isinstance(col_header, str) and col_header == "names"
     if hdr_names:
         if not isinstance(by, str):
-            raise ValueError('`col_header="names"` needs `cut_by` to be the separator in the '
-                             'column names (e.g. cut_by="____").')
+            raise ValueError('`col_header = "names"` needs `cut_by` to be the separator in the '
+                             'column names (e.g. cut_by = "____").')
     elif col_header is not None:
         from .table import check_col_header_width
 
@@ -337,6 +355,10 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
                 if row.kind != "spanning":
                     continue
                 for sp in row.spans:
+                    # a cell with no label -- the empty filler under the columns
+                    # no spanner covers -- has nothing a cut could break (R #824)
+                    if sp.label is None or not str(sp.label).strip():
+                        continue
                     hit = [b for b in bounds if sp.start < b <= sp.end]
                     if hit:
                         raise ValueError(
@@ -379,5 +401,8 @@ def paginate_cols(x, at=None, cut_by=None, every=None, keep=None, col_header=Non
             page = set_col_header(page, cells, bot)
         elif col_header is not None:
             page.col_header = _reindex_header(col_header, keeps[bi])
+            if page.col_header_list is not None:
+                # every data frame of the table takes the override
+                page.col_header_list = [list(page.col_header) for _ in page.col_header_list]
         out.append(page)
     return out

@@ -177,10 +177,14 @@ def default_table_weights(tbl) -> list[float] | None:
     n = tbl.ncols
     if not n:
         return None
+    # a table of several data frames: the first one's rows, and its header
+    # only when one was set on the table after it was built (R)
+    hdr_rows = [] if tbl.is_multi and not tbl.multi_header_set else tbl.col_header
+    tbl = tbl.sections()[0]
     columns = [[r[j] if j < len(r) else None for r in tbl.rows] for j in range(n)]
     # the last label row; a table that gave no header has the column names
     # there, which is what R falls back to
-    labels = [h.labels for h in tbl.col_header if h.kind == "labels" and h.labels is not None]
+    labels = [h.labels for h in hdr_rows if h.kind == "labels" and h.labels is not None]
     hdr = labels[-1] if labels else None
     try:
         return default_col_weights(columns, tbl.row_title, hdr, list(tbl.column_names), width=120)

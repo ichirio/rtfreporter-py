@@ -6,21 +6,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-The version is **0.5.0.dev0**.
+The version is **0.8.1.dev0**.
 
 ### Added
-
-- R's piped verbs are also methods of the same name (#64), listed in
-  docs/r-differences.md as case (2): `RtfDocument.rtf_titles()`, `rtf_footnotes()`,
-  `rtf_tables()`, `rtf_figures()`, `rtf_section()`, `rtf_layout()`, `rtf_config()`,
-  `rtf_text_tokens()`, `generate_rtfreport()`, and `RtfTable.set_col_header()`,
-  `add_header_row()`, `collapse_repeats()`, `paginate_cols()`, `set_decimal_split()`,
-  `style_body()`, `style_cols()`, `style_header()`, `style_zone()`, `header_map()`,
-  `rtf_columns()`, `rtf_header_source()`.  `x.verb(...)` is `verb(x, ...)`, so
-  `rtf_document().rtf_tables(t).rtf_titles([...])` chains as R's `|>` does.
-- `generate_rtfreport(doc)` with no file (no `file_path` and no
-  `rtf_document(file=)`) returns the RTF text instead of raising, as R 0.9.1 does
-  (rtfreporter#1174).  The cross-check now compares this text with R's files.
 
 - `ard()` takes `denominator=` (the population frame, e.g. ADSL), `subject=` and
   `header_n=` (default `True`).  The header N (BIGN) is counted from the population,
@@ -39,6 +27,49 @@ The version is **0.5.0.dev0**.
   the column specification `COLUMNS`, `Ard.schema` and the `ArdLike` protocol.  The
   table entry points read an `Ard` through `to_records()`, `columns` and `levels`
   (the private `_as_read()` hook is gone); output and values are unchanged (#51).
+- `ard()`, the `Summary` operation and the `Ard` container: build the analysis results
+  data (ARD) that R rtfreporter's plan engine reads, from a pandas / polars
+  frame, a dict or a list of records.  This release has the summary operation
+  (`N`, `mean`, `sd`, `median`, `p25`, `p75`, `min`, `max`); the columns and
+  `stat_name` values are cards', and the header-N rows (the `by` variable's
+  `n` / `N` / `p` and `..ard_total_n..`) are always added.  Quartiles are R's
+  `quantile(type = 2)`; `sd` is `n - 1` and missing below two values.  An
+  `Ard` converts to records, a dict of columns or pandas, and is accepted by
+  the table entry points.  See [ARD builders](docs/ard.md).
+- `data-raw/ard_oracle/ard_oracle_r.R` and `tests/test_ard_vs_r.py`: the R
+  (cards 0.9.0) oracle for these values.
+- The `Count` operation of `ard()`: `n`, `N` and `p` per level of categorical
+  variables (`cards::ard_tabulate()`), `values=` to output chosen levels
+  (`ard_tabulate_value()`), and `denominator=` `"column"` (default), `"row"`,
+  `"cell"` or a data frame.  Levels follow `levels=`, a pandas Categorical /
+  polars Enum order, `False` / `True` for a `bool` column, then the observed
+  values; a declared level with no rows has `n = 0`; a missing value is not a
+  level and not in `N`.  `Count` and `Summary` can share one `operations` list.
+- `Ard.levels`: the level definitions, a read-only `{column: (level, ...)}` for each
+  counted variable and the `by` variable, with unobserved levels, in the order the
+  rows use.  `to_pandas()` keeps it in `df.attrs["ard_levels"]`; cells stay plain values.
+  Compared with R in the oracle (11 new cases).
+
+## [0.8.0] — 2026-12-21
+
+The first release on PyPI.  The ARD builders (`ard()`, `ard_bind()`, `Ard`,
+`Summary`, `Count`) stay in the repository but are not in this release: they
+are to become a package of their own.
+
+### Added
+
+- R's piped verbs are also methods of the same name (#64), listed in
+  docs/r-differences.md as case (2): `RtfDocument.rtf_titles()`, `rtf_footnotes()`,
+  `rtf_tables()`, `rtf_figures()`, `rtf_section()`, `rtf_layout()`, `rtf_config()`,
+  `rtf_text_tokens()`, `generate_rtfreport()`, and `RtfTable.set_col_header()`,
+  `add_header_row()`, `collapse_repeats()`, `paginate_cols()`, `set_decimal_split()`,
+  `style_body()`, `style_cols()`, `style_header()`, `style_zone()`, `header_map()`,
+  `rtf_columns()`, `rtf_header_source()`.  `x.verb(...)` is `verb(x, ...)`, so
+  `rtf_document().rtf_tables(t).rtf_titles([...])` chains as R's `|>` does.
+- `generate_rtfreport(doc)` with no file (no `file_path` and no
+  `rtf_document(file=)`) returns the RTF text instead of raising, as R 0.9.1 does
+  (rtfreporter#1174).  The cross-check now compares this text with R's files.
+
 - `assemble_rtf()` follows R 0.9.0's table of contents (#20).  `toc_style=`
   (default the option `toc_style`) sets the size and boldness of the title,
   headings and entries, the blank line below the title (`gap`) and the indent
@@ -74,28 +105,6 @@ The version is **0.5.0.dev0**.
   bool (`TypeError`); with `pct_unit="fraction"` a `pct` above 1 warns once per
   session that it will print 100 times too large.  `tests/test_count_pct_vs_r.py`
   compares the rounding and width branches with R's output.
-- `ard()`, the `Summary` operation and the `Ard` container: build the analysis results
-  data (ARD) that R rtfreporter's plan engine reads, from a pandas / polars
-  frame, a dict or a list of records.  This release has the summary operation
-  (`N`, `mean`, `sd`, `median`, `p25`, `p75`, `min`, `max`); the columns and
-  `stat_name` values are cards', and the header-N rows (the `by` variable's
-  `n` / `N` / `p` and `..ard_total_n..`) are always added.  Quartiles are R's
-  `quantile(type = 2)`; `sd` is `n - 1` and missing below two values.  An
-  `Ard` converts to records, a dict of columns or pandas, and is accepted by
-  the table entry points.  See [ARD builders](docs/ard.md).
-- `data-raw/ard_oracle/ard_oracle_r.R` and `tests/test_ard_vs_r.py`: the R
-  (cards 0.9.0) oracle for these values.
-- The `Count` operation of `ard()`: `n`, `N` and `p` per level of categorical
-  variables (`cards::ard_tabulate()`), `values=` to output chosen levels
-  (`ard_tabulate_value()`), and `denominator=` `"column"` (default), `"row"`,
-  `"cell"` or a data frame.  Levels follow `levels=`, a pandas Categorical /
-  polars Enum order, `False` / `True` for a `bool` column, then the observed
-  values; a declared level with no rows has `n = 0`; a missing value is not a
-  level and not in `N`.  `Count` and `Summary` can share one `operations` list.
-- `Ard.levels`: the level definitions, a read-only `{column: (level, ...)}` for each
-  counted variable and the `by` variable, with unobserved levels, in the order the
-  rows use.  `to_pandas()` keeps it in `df.attrs["ard_levels"]`; cells stay plain values.
-  Compared with R in the oracle (11 new cases).
 - `assemble_rtf()` orders file names with R's `.natural_key` (a run of digits after its
   length, leading zeros dropped), so long digit runs sort as in R (#48).  New golden:
   `tests/xcheck_golden/assemble/natural_order.txt`.

@@ -101,13 +101,13 @@ def test_by_change_group_by_indent():
     nbsp = chr(0xA0)
     rows = [["SOC1"], [nbsp + "PT a"], [nbsp + "PT b"], ["SOC2"], [nbsp + "PT c"]]
     spec = rr.blank_rows_by_change(
-        0, group_by="indent", include_before_first=False, include_after_last=False
+        "Event", group_by="indent", include_before_first=False, include_after_last=False
     )
     assert spec.positions(["Event"], rows) == {3}
 
 
 def test_by_change_group_by_needs_a_single_column():
-    spec = rr.blank_rows_by_change([0, 1], group_by="indent")
+    spec = rr.blank_rows_by_change(["a", "b"], group_by="indent")
     with pytest.raises(ValueError, match="exactly one column"):
         spec.positions(["a", "b"], [["x", "y"]])
 

@@ -7,6 +7,7 @@ its embedded DPI.
 
 from __future__ import annotations
 
+import numbers
 import os
 import struct
 import tempfile
@@ -17,9 +18,12 @@ _DEFAULT_DPI = 96
 _UNSET: float = object()  # type: ignore[assignment]
 
 
-def _read_png_dims(raw: bytes) -> tuple[int, int]:
-    if len(raw) < 24 or raw[:8] != b"\x89PNG\r\n\x1a\n":
-        raise ValueError("Not a valid PNG file.")
+def _read_png_dims(raw: bytes, path: str = "") -> tuple[int, int]:
+    # R .read_png_dims(): the messages are R's
+    if len(raw) < 24:
+        raise ValueError("File too short to be a valid PNG.")
+    if raw[:8] != b"\x89PNG\r\n\x1a\n" or raw[12:16] != b"IHDR":
+        raise ValueError(f"Not a PNG file (no PNG signature): {path}")
     width, height = struct.unpack(">II", raw[16:24])
     return width, height
 
@@ -60,7 +64,7 @@ def _read_jpeg_dims(raw: bytes) -> tuple[int, int]:
             i += seg_len + 2
         else:
             i += 1
-    raise ValueError("Could not locate the JPEG SOF marker.")
+    raise ValueError("Could not locate SOF marker to read JPEG dimensions.")
 
 
 def _read_jpeg_density(raw: bytes):
@@ -116,20 +120,33 @@ class Figure:
         with open(self.path, "rb") as fh:
             raw = fh.read()
         self._raw = raw
-        if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        # The type is the file's extension, as in R (rtfplot.R); R's EMF
+        # files are not embedded here (docs/r-differences.md).
+        ext = os.path.splitext(self.path)[1][1:].lower()
+        if ext not in ("png", "jpg", "jpeg"):
+            raise ValueError("rtfplot supports PNG and JPEG files only.")
+        if ext == "png":
             self.img_type = "png"
-            self.img_width, self.img_height = _read_png_dims(raw)
+            self.img_width, self.img_height = _read_png_dims(raw, self.path)
             density = _read_png_density(raw)
-        elif raw[:2] == b"\xff\xd8":
+        else:
             self.img_type = "jpeg"
             self.img_width, self.img_height = _read_jpeg_dims(raw)
             density = _read_jpeg_density(raw)
-        else:
-            raise ValueError(f"{self.path!r} is not a PNG or JPEG image.")
         if density is not None:
             self.dpi_x, self.dpi_y = density
         if self.align not in ("left", "center", "right"):
-            raise ValueError('`align` must be "left", "center", or "right".')
+            raise ValueError("`align` must be 'left', 'center', or 'right'.")
+        for nm in ("width_twips", "height_twips"):
+            v = getattr(self, nm)
+            if v is None:
+                continue
+            if (isinstance(v, bool) or not isinstance(v, numbers.Real) or v != v
+                    or v <= 0):
+                raise ValueError(
+                    f"`{nm}` must be None or a single positive number of twips.")
+            # (R as.integer(): a fraction is cut, 1500.6 -> 1500)
+            setattr(self, nm, int(v))
 
     def display_twips(self) -> dict:
         """Resolve the display size (twips), honouring explicit width/height."""
@@ -156,6 +173,32 @@ class Figure:
             h = native_h
         return {"w": w, "h": h, "native_w": native_w, "native_h": native_h}
 
+    def __str__(self) -> str:
+        """What ``print()`` shows (R ``print.rtfplot()``): the image type and
+        file, the native size and resolution, the display size and the
+        alignment."""
+        import os
+
+        from .config import _opt
+
+        disp = self.display_twips()
+        if self.dpi_x and self.dpi_x > 0:
+            dpi = f"{round(self.dpi_x):g} x {round(self.dpi_y or self.dpi_x):g} dpi"
+        else:
+            fallback = float(_opt("figure.default_dpi") or _DEFAULT_DPI)
+            dpi = f"dpi unknown, assuming {fallback:g}"
+
+        def tw(t):
+            return f"{t / 1440:.2f} in ({t} twips)"
+
+        return "\n".join([
+            f"<rtfplot> {self.img_type.upper()}: {os.path.basename(self.path)}",
+            f"  Native size:  {self.img_width} x {self.img_height} px  ({dpi})",
+            f"  Display:      {tw(disp['w'])} wide x {tw(disp['h'])}",
+            f"  Align:        {self.align}"])
+
+    __repr__ = __str__
+
 
 # -- Drawing an in-memory plot ----------------------------------------------
 #
@@ -176,6 +219,9 @@ class Figure:
 def _rtfplot_is_object(x) -> bool:
     if isinstance(x, (str, os.PathLike)):
         return False
+    if isinstance(x, (list, tuple)) and all(isinstance(v, (str, os.PathLike)) for v in x):
+        # R: a character vector of other than one element names no class
+        raise ValueError("A figure is one file path, or one plot object.")
     if x is None or isinstance(x, (bool, int, float, bytes, list, tuple)):
         got = "None" if x is None else f"a {type(x).__name__}"
         raise ValueError(f"A figure is one file path, or one plot object; got {got}.")
@@ -184,7 +230,7 @@ def _rtfplot_is_object(x) -> bool:
 
 def _rtfplot_render(x, width, height, dpi) -> str:
     for nm, v in (("render_width", width), ("render_height", height), ("render_dpi", dpi)):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not v > 0:
+        if isinstance(v, bool) or not isinstance(v, numbers.Real) or not v > 0:
             raise ValueError(f"`{nm}` must be a single positive number.")
     mod = type(x).__module__.split(".")[0]
     if mod in ("altair", "plotly"):
@@ -316,5 +362,11 @@ def rtfplot(
             "`render_format` say how to draw a plot object; a file already has a "
             "size and a resolution."
         )
+    if not os.path.isfile(x):
+        raise FileNotFoundError(f"Image file not found: {os.fspath(x)}")
+    # R rtfplot(): the file's extension says what it is; any other is refused
+    # (R also reads .emf, which Python does not yet).
+    if os.path.splitext(os.fspath(x))[1].lower() not in (".png", ".jpg", ".jpeg"):
+        raise ValueError("rtfplot supports PNG and JPEG files only.")
     return Figure(path=os.fspath(x), width_twips=width_twips, height_twips=height_twips,
                   align=align)

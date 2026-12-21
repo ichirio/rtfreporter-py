@@ -18,6 +18,12 @@ NBSP = " "
 def test_fmt_right_align_all_empty_returns_unchanged():
     # No cell has non-whitespace content, so nothing is padded.
     assert rr.fmt_right_align(["", "  ", None]) == ["", "  ", ""]
+    # R test-coverage-pre-cran.R: "fmt_right_align() returns empty and
+    # all-blank input unchanged" -- empty in, empty out; all missing with
+    # na = "" is all ""; one value has nothing to align against
+    assert rr.fmt_right_align([]) == []
+    assert rr.fmt_right_align([None, None], na="") == ["", ""]
+    assert rr.fmt_right_align(["12"]) == ["12"]
 
 
 def test_fmt_right_align_pads_with_nbsp():

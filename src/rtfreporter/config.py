@@ -28,8 +28,16 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     "page.margin_bottom_in": 0.75,
     "page.margin_left_in": 0.75,
     "page.margin_right_in": 0.75,
+    # the header / footer band distance from the page edge; None = from the
+    # margin (R: rtfreporter.page.header_dist_in / .footer_dist_in)
+    "page.header_dist_in": None,
+    "page.footer_dist_in": None,
     "font": "Courier New",
     "font_size_half_points": 18,
+    # A language per font slot for every document (R: rtfreporter.font_lang),
+    # a dict such as {"east_asian": "ja"}; a document's rtf_document(font_lang=)
+    # wins.
+    "font_lang": None,
     "row_height_twips": None,
     "cell_padding_left_twips": None,
     "cell_padding_right_twips": None,
@@ -38,29 +46,32 @@ _FACTORY_DEFAULTS: dict[str, Any] = {
     "markup": "script",
     "title_format": "text",
     "footnote_format": "table",
+    # the title / footnote block width when rtf_style() gives none: "content",
+    # "page", a fraction or twips; None = "content" (R: rtfreporter.title_width)
+    "title_width": None,
+    "footnote_width": None,
     "figure.default_dpi": 96,
     # One rounding rule for the whole package (R #476): "r" = half to even,
     # "sas" = half away from zero with SAS's fuzz.  See round_num().
     "rounding": "r",
-    # The run tokens (R: rtfreporter.program / .render_time /
-    # .datetime_format): the program {PROGRAM} names when none is given (the
-    # running script is looked for after it), a
-    # fixed time for {DATETIME} (a datetime or an ISO string; None = now), and
-    # {DATETIME}'s default format.
-    "program": None,
-    "render_time": None,
-    "datetime_format": "%d%b%Y  %H:%M",
-    # Tokens of one's own for a session (R: rtfreporter.tokens), a dict such
-    # as {"STUDY": "ABC-123"}; a document's rtf_document(tokens=) wins.
-    "tokens": None,
     # The text styles of assemble_rtf()'s table of contents (R:
     # rtfreporter.toc_style): a dict of title / heading / entry / gap, each
     # {"size": , "bold": }, and indent; None = the built-in values.
     "toc_style": None,
-    # A language per font slot for every document (R: rtfreporter.font_lang),
-    # a dict such as {"east_asian": "ja"}; a document's rtf_document(font_lang=)
-    # wins.
-    "font_lang": None,
+    # The run tokens (R: rtfreporter.program / .datetime_format /
+    # .render_time): the program {PROGRAM} names when none is given (the
+    # running script is looked for after it), a
+    # fixed time for {DATETIME} (a datetime or an ISO string; None = now), and
+    # {DATETIME}'s default format.
+    "program": None,
+    "datetime_format": "%d%b%Y  %H:%M",
+    "render_time": None,
+    # Tokens of one's own for a session (R: rtfreporter.tokens), a dict such
+    # as {"STUDY": "ABC-123"}; a document's rtf_document(tokens=) wins.
+    "tokens": None,
+    # print(RtfTable) draws its rules with ASCII "-" instead of box-drawing
+    # characters (R: rtfreporter.print_ascii)
+    "print_ascii": False,
 }
 
 # Session overrides.  Empty by default; set via ``rtfreporter_options(**kw)``.
@@ -94,7 +105,8 @@ def rtfreporter_options(**overrides: Any) -> dict[str, Any]:
     Called with keyword ``overrides`` (option name -> value), sets those session
     options and returns a dict of their **previous** resolved values (so the old
     state can be restored), mirroring base R's ``options()``.  Unknown option
-    names raise :class:`KeyError`.
+    names raise :class:`KeyError`.  ``None`` unsets an option (R's ``options(x = NULL)``):
+    its factory value is in force again.
 
     Args:
         **overrides: Option name/value pairs to set (see the module's factory
@@ -110,7 +122,13 @@ def rtfreporter_options(**overrides: Any) -> dict[str, Any]:
     if unknown:
         raise KeyError(f"Unknown rtfreporter option(s): {sorted(unknown)}.")
     prior = {name: _opt(name) for name in overrides}
-    _OPTIONS.update(overrides)
+    for name, value in overrides.items():
+        # None unsets the option, as R's options(x = NULL): the factory value
+        # is in force again
+        if value is None:
+            _OPTIONS.pop(name, None)
+        else:
+            _OPTIONS[name] = value
     return prior
 
 

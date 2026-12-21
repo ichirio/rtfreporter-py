@@ -144,7 +144,7 @@ def test_normalize_table_border_tfl_preset():
 
 
 def test_normalize_table_border_unknown_preset_raises():
-    with pytest.raises(ValueError, match="Unknown border preset"):
+    with pytest.raises(ValueError, match="`border` must be \"tfl\""):
         normalize_table_border("fancy")
 
 

@@ -21,9 +21,11 @@ it a table of its own, which is what having a width of its own requires.
 
 from __future__ import annotations
 
-from .header_footer import HeaderFooter
+from .element_style import check_row_height
+from .header_footer import HeaderFooter, check_hf_row_border, check_hf_row_emphasis
 
 _SLOT = {"left": "l", "center": "c", "right": "r"}
+_ROW_LIST_KEYS = ("columns", "row_height_twips", "border", "bold", "italic", "underline")
 _OLD_STYLE_KEYS = ("text", "bold", "italic", "underline", "color", "border", "align")
 
 
@@ -40,9 +42,36 @@ def footnote_rows(block, align: str = "left", format: str = "table") -> list:
     slot = _SLOT.get(align, "l")
 
     out = []
-    for r in rows:
+    for i, r in enumerate(rows, start=1):
         if r is None:
             r = ""
+        if isinstance(r, dict) and "columns" in r:
+            # the page footer's row form, {"columns": , "row_height_twips": ,
+            # "border": , "bold": , ...}: the row's own height, border and
+            # emphasis over the block's; its columns are read as a bare row
+            bad = [k for k in r if k not in _ROW_LIST_KEYS]
+            if bad:
+                raise ValueError(
+                    f"`rtf_footnotes()` row {i}: a row given as a dict takes columns=, "
+                    "row_height_twips=, border=, bold=, italic= and underline=; got "
+                    + ", ".join(f"'{k}'" for k in bad) + ".")
+            h = check_row_height(r.get("row_height_twips"),
+                                 f"rtf_footnotes()` row {i}'s `row_height_twips")
+            b = check_hf_row_border(r.get("border"), "rtf_footnotes", i)
+            check_hf_row_emphasis(r, "rtf_footnotes", i)
+            emph = {k: r[k] for k in ("bold", "italic", "underline") if k in r}
+            cols = footnote_rows([r["columns"]], align, format)[0]
+            if format == "text":
+                # the paragraph form reads a title-style row for its emphasis
+                out.append({"text": cols, **emph} if emph else cols)
+                continue
+            row = {"columns": cols, **emph}
+            if h is not None:
+                row["row_height_twips"] = h
+            if b is not None:
+                row["border"] = b
+            out.append(row)
+            continue
         if isinstance(r, dict):
             if any(k in r for k in _OLD_STYLE_KEYS) or not r:
                 raise ValueError(

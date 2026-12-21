@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rtfreporter"
-version = "0.5.0.dev0"
+version = "0.8.1.dev0"
 description = "Clinical RTF Reporting Toolkit for Tables, Listings and Figures (Python port)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -52,12 +52,14 @@ pandas = ["pandas"]
 polars = ["polars"]
 gt = ["great_tables"]
 plot = ["matplotlib"]
-all = ["pandas", "polars", "great_tables", "matplotlib"]
+xlsx = ["openpyxl"]
+all = ["pandas", "polars", "great_tables", "matplotlib", "openpyxl"]
 dev = [
     "pandas",
     "polars",
     "great_tables",
     "matplotlib",
+    "openpyxl",
     "pytest",
     "pytest-cov",
     "ruff",
@@ -80,16 +82,15 @@ packages = ["src/rtfreporter"]
 "src/rtfreporter/py.typed" = "rtfreporter/py.typed"
 
 [tool.hatch.build.targets.sdist]
-# Anchored with "/": a bare "README.md" also took data-raw/ and examples/ READMEs.
 include = [
-    "/src/rtfreporter",
-    "/tests",
-    "/docs",
-    "/README.md",
-    "/CHANGELOG.md",
-    "/LICENSE",
-    "/pyproject.toml",
-    "/mkdocs.yml",
+    "src/rtfreporter",
+    "tests",
+    "docs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "pyproject.toml",
+    "mkdocs.yml",
 ]
 
 [tool.ruff]
