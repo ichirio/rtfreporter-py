@@ -18,6 +18,7 @@ import re
 from pathlib import Path
 
 import pytest
+from os_paths import linux_paths
 
 import rtfreporter as rr
 
@@ -38,7 +39,7 @@ def _golden(name):
 
 
 def _read(path):
-    return Path(path).read_text(encoding="ascii").replace("\r\n", "\n")
+    return linux_paths(Path(path).read_text(encoding="ascii").replace("\r\n", "\n"))
 
 
 def _blocks(page, section):

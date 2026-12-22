@@ -170,7 +170,7 @@ def test_ft_as3005_no_toc_no_cover_is_the_plain_concatenation(tmp_path):
     out = str(tmp_path / "out.rtf")
     rr.assemble_rtf([f1, f2], out, toc=None, cover=None)
     with open(out, "rb") as fh:
-        got = fh.read()
+        got = fh.read().replace(b"\r\n", b"\n")  # the system's line ends
     assert got == ("\n".join(["{\\rtf1\\ansi", "PRE-A", "\\sectd", "BODY-A", "\\sect",
                               "\\sectd", "BODY-B", "}"]) + "\n").encode()
     txt = got.decode()
@@ -734,7 +734,7 @@ def test_ft_as3032_upper_case_png_and_jfif_density(tmp_path):
     import shutil
 
     f = _png(tmp_path, "a.png", 400, 300, res=100)
-    up = str(tmp_path / "A.PNG")
+    up = str(tmp_path / "UP.PNG")  # not A.PNG: a.png itself where case is ignored
     shutil.copy(f, up)
     rp = rr.rtfplot(up)
     assert rp.img_type == "png"
