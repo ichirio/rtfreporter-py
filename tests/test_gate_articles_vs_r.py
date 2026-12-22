@@ -21,6 +21,7 @@ import re
 import pytest
 
 from gate_articles import GOLD, article_module, keep
+from os_paths import linux_paths
 
 CASES = sorted((d.name, f.stem) for d in GOLD.iterdir() if d.is_dir()
                for f in d.glob("*.rtf"))
@@ -46,7 +47,7 @@ def test_article_report_matches_r(article, report):
         pytest.skip("an input the article's reports are built from, not a report")
     assert report in mod.REPORTS, f"{article}/{report}: R writes it, Python builds no such report"
     want = (GOLD / article / f"{report}.rtf").read_bytes().decode("ascii").replace("\r\n", "\n")
-    got = as_text(mod.REPORTS[report]())
+    got = linux_paths(as_text(mod.REPORTS[report]()))
     if report in getattr(mod, "FIGURES", set()):
         got, want = mask_pict(got), mask_pict(want)
     accepted = getattr(mod, "ACCEPTED", {}).get(report)

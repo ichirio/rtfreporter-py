@@ -18,6 +18,7 @@ import os
 import pytest
 
 import rtfreporter as rr
+from os_paths import linux_paths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -209,7 +210,7 @@ def test_matches_r_byte_for_byte(case):
     golden_path = os.path.join(GOLDEN_DIR, case["id"] + ".rtf")
     with open(golden_path, encoding="ascii") as fh:
         expected = _normalise(fh.read())
-    actual = _normalise(render_case(case))
+    actual = linux_paths(_normalise(render_case(case)))
 
     assert actual == expected, (
         f"RTF differs from the R package for case {case['id']!r}.\n"

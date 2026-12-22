@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 import rtfreporter as rr
+from os_paths import linux_paths
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = Path(__file__).parent / "xcheck_golden" / "samples"
@@ -38,7 +39,7 @@ def _golden(name):
 
 
 def _read(path):
-    return Path(path).read_text(encoding="ascii").replace("\r\n", "\n")
+    return linux_paths(Path(path).read_text(encoding="ascii").replace("\r\n", "\n"))
 
 
 def _blocks(page, section):

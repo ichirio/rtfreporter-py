@@ -2,6 +2,7 @@
 and the {BOOK_PAGE} slot (R #413); byte parity is in the xcheck case run_tokens."""
 
 import datetime as dt
+import os
 
 import pytest
 
@@ -65,7 +66,7 @@ def test_program_full_is_absolute_from_the_working_folder(fixed_time, tmp_path, 
     (tmp_path / "programs" / "t_dm.py").write_text("")
     monkeypatch.chdir(tmp_path)
     rtf = _doc("{PROGRAM_FULL}|{PROGRAM}", program="programs/t_dm.py").generate_rtfreport()
-    full = str((tmp_path / "programs" / "t_dm.py").resolve())
+    full = str((tmp_path / "programs" / "t_dm.py").resolve()).replace("\\", r"\\")  # RTF escape
     assert f"{full}|programs/t_dm.py" in rtf
 
 
@@ -73,10 +74,10 @@ def test_program_full_of_a_path_that_does_not_exist(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     base = str(tmp_path.resolve())
     full = _run_tokens._full_path
-    assert full("new/./sub/../t.py") == f"{base}/new/t.py"
-    assert full("../t.py") == f"{str(tmp_path.parent.resolve())}/t.py"
+    assert full("new/./sub/../t.py") == os.path.join(base, "new", "t.py")
+    assert full("../t.py") == os.path.join(str(tmp_path.parent.resolve()), "t.py")
     assert full(".") == base
-    assert full(str(tmp_path / "x" / "y.py")) == f"{base}/x/y.py"
+    assert full(str(tmp_path / "x" / "y.py")) == os.path.join(base, "x", "y.py")
 
 
 def test_program_full_is_listed_as_a_render_token():
