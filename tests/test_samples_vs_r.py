@@ -18,9 +18,9 @@ import re
 from pathlib import Path
 
 import pytest
-from os_paths import linux_paths
 
 import rtfreporter as rr
+from os_paths import linux_paths
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = Path(__file__).parent / "xcheck_golden" / "samples"

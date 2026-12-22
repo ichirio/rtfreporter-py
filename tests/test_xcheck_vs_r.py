@@ -16,9 +16,9 @@ import json
 import os
 
 import pytest
-from os_paths import linux_paths
 
 import rtfreporter as rr
+from os_paths import linux_paths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
